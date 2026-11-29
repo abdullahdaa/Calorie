@@ -245,6 +245,12 @@ function mockGemini(ctx, behaviour = {}) {
     if (ia && behaviour.iaUnsupported) return fail(404, 'Method not found.');
     if (!CURRENT.includes(model)) return fail(404, RETIRED_MSG(model));
     if (behaviour.down && behaviour.down[model]) { const d = behaviour.down[model]; return fail(d[0], d[1]); }
+    // (a) free key: the built-in search tools are answered with 429 (not 400)
+    if (behaviour.searchQuota && (v.search || v.url)) return route.fulfill({ status: 429, headers: h, body: JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaMetric: 'generativelanguage.googleapis.com/search_grounding_requests', quotaId: 'SearchGroundingRequestsPerDayPerProject-FreeTier' }] }] } }) });
+    // (b) a REAL quota 429 (per-minute free tier) with RetryInfo
+    if (behaviour.quota) return route.fulfill({ status: 429, headers: h, body: JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota, please check your plan and billing details. Please retry in 37.4s.', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaMetric: 'generativelanguage.googleapis.com/generate_content_free_tier_requests', quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }, { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '37s' }] } }) });
+    // YouTube video input refused
+    if (behaviour.videoFail && v.video) return fail(400, 'Request contains an invalid argument: cannot fetch the video at the provided file_uri.');
     const banned = ['temperature', 'top_p', 'topP', 'top_k', 'topK', 'thinkingConfig', 'thinking_budget', 'thinkingBudget'].filter((k) => k in gc);
     if (banned.length) return fail(400, `Invalid argument: ${banned[0]} is not supported for ${model}.`);
     if (ia && (!Array.isArray(body.input) || body.input.some((s) => !['user_input', 'model_output', 'thought', 'function_call', 'function_result', 'google_search_call', 'google_search_result', 'url_context_call', 'url_context_result'].includes(s.type)))) return fail(400, 'Invalid JSON payload received. Unknown step type in input.');
@@ -255,7 +261,7 @@ function mockGemini(ctx, behaviour = {}) {
       out = coachMock(v, behaviour);
       if (out.status) return fail(out.status, out.message);
       if (out.delay) await sleep(out.delay);
-    } else out = { text: otherMock(v, behaviour) };
+    } else out = v.forced && v.allowed.includes('ping') ? { calls: [{ name: 'ping', args: { ok: true } }] } : { text: otherMock(v, behaviour) };
     // ---- serialize ----
     if (ia) {
       let idx = 0; const steps = []; const events = [{ event_type: 'interaction.created', interaction: { id: 'int_' + log.length, status: 'in_progress' } }];
@@ -720,6 +726,9 @@ const SCAN_COLORS = () => {
     await page.evaluate(() => { openMealModal(); setEntryMode('barcode'); stopBarcodeScan(); });
     // label photo
     page.__answer = '40';
+    // the barcode step can leave the confirmation sheet open (milk) — close it so the label result is the one read
+    await page.evaluate(() => { if (!document.getElementById('modal-confirm').classList.contains('hidden')) closeConfirm(); openMealModal(); });
+    await page.waitForSelector('#modal-confirm.hidden', { state: 'attached', timeout: 5000 }).catch(() => {});
     await page.evaluate(() => setEntryMode('label'));
     await page.setInputFiles('#label-gallery-input', path.join(ROOT, 'icon-512.png'));
     await page.waitForSelector('#modal-confirm:not(.hidden)', { timeout: 8000 });
@@ -781,41 +790,108 @@ const SCAN_COLORS = () => {
     await page.evaluate(() => closeConfirm());
     // diagnostics panel
     await page.evaluate(() => { closeMealModal(); switchTab('settings'); });
-    await page.click('#btn-diag-run');
-    await page.waitForFunction(() => !Diagnostics.running && Diagnostics.rows.length >= 10, null, { timeout: 30000 });
-    const dg = await page.evaluate(() => ({ rows: Diagnostics.rows.map((r) => ({ n: r.name, ok: r.ok })), ui: document.querySelectorAll('#diag-results [data-diag]').length, report: Diagnostics.report() }));
-    ok('diagnostics: «تشخيص الاتصال» tests ListModels + every model on Interactions AND generateContent + Live + embeddings, each ✓/✗', dg.ui === dg.rows.length && ['ListModels', 'gemini-3.8-flash · Interactions API', 'gemini-3.6-flash · generateContent', 'gemini-3.5-flash-lite · Interactions API', 'gemini-3.8-live', 'gemini-embedding-001'].every((k) => dg.rows.some((r) => r.n.includes(k))) && dg.rows.filter((r) => /Interactions|generateContent/.test(r.n)).every((r) => r.ok), JSON.stringify(dg.rows).slice(0, 300));
+    await page.waitForTimeout(150);
+    const diagN = () => M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').length;
+    const diagUi = await page.evaluate(() => ({ models: [...document.querySelectorAll('#diag-model option')].map((o) => o.value), modes: [...document.querySelectorAll('#diag-card [data-diag-mode]')].map((b) => b.dataset.diagMode + ':' + b.innerText.trim()) }));
+    ok('diagnostics: one model picker (current models only) + three modes: عادي / استدعاء الدوال / البحث', diagUi.models.join() === 'gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite' && diagUi.modes.join() === 'plain:عادي,functions:استدعاء الدوال,search:البحث', JSON.stringify(diagUi));
+    await page.selectOption('#diag-model', 'gemini-3.6-flash');
+    let n0 = diagN();
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    ok('diagnostics: «عادي» = exactly ONE request to the chosen model → «يعمل ✓»', diagN() === n0 + 1 && M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').slice(-1)[0].model === 'gemini-3.6-flash' && await page.evaluate(() => Diagnostics.verdicts['gemini-3.6-flash'].plain.v === 'ok' && /يعمل ✓/.test(document.querySelector('[data-diag-verdict="plain"]').innerText)));
+    n0 = diagN();
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="functions"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const fnDiag = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').slice(-1)[0];
+    ok('diagnostics: «استدعاء الدوال» = one request with a function tool (forced) → «يعمل ✓ — النموذج استدعى الدالة»', diagN() === n0 + 1 && fnDiag.tools.join() === 'ping' && fnDiag.forced && await page.evaluate(() => /استدعى الدالة/.test(Diagnostics.verdicts['gemini-3.6-flash'].functions.text)));
+    n0 = diagN();
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="search"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const sDiag = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').slice(-1)[0];
+    ok('diagnostics: «البحث» really sends google_search (even with the switch OFF) — one request → verdict per mode shown', diagN() === n0 + 1 && sDiag.tools.includes('google_search') && await page.evaluate(() => document.querySelectorAll('[data-diag-verdict][data-v="ok"]').length === 3));
     await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
     await page.click('#btn-diag-copy');
     const copied = await page.evaluate(() => window.__copied || '');
-    ok('diagnostics: «نسخ التقرير» copies a full plain-text report (key masked)', /تقرير تشخيص سُعرة/.test(copied) && /gemini-3\.8-flash/.test(copied) && !/AIzaTEST-old-key/.test(copied) && /…-key/.test(copied), copied.slice(0, 120));
+    ok('diagnostics: «نسخ التقرير» copies a full plain-text report (key masked)', /تقرير تشخيص سُعرة/.test(copied) && /gemini-3\.6-flash/.test(copied) && !/AIzaTEST-old-key/.test(copied) && /…-key/.test(copied), copied.slice(0, 120));
     await shot(page, '06-diagnostics');
     await ctx.close();
   }
   {
     // (b) Every model fails differently → the user sees EACH model's own error (never only the last one)
-    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [429, 'Resource exhausted: quota for gemini-3.8-flash'], 'gemini-3.6-flash': [503, 'The model is overloaded. Please try again later.'], 'gemini-3.5-flash-lite': [500, 'Internal error encountered.'] } } });
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [404, 'models/gemini-3.8-flash is not found for API version v1beta, or is not supported for generateContent.'], 'gemini-3.6-flash': [503, 'The model is overloaded. Please try again later.'], 'gemini-3.5-flash-lite': [500, 'Internal error encountered.'] } } });
     const page = await ctx.newPage(); watch(page, 'gemini-errors');
     await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
     await send(page, 'هلا');
     const err = await lastMsg(page);
-    ok('errors: when all models fail, the chat shows every model with its own error', err.error && /gemini-3\.8-flash/.test(err.text) && /quota/.test(err.text) && /gemini-3\.6-flash/.test(err.text) && /overloaded/.test(err.text) && /gemini-3\.5-flash-lite/.test(err.text) && /Internal error/.test(err.text) && !/2\.5-flash-lite/.test(err.text), err.text);
-    await page.evaluate(() => switchTab('settings')); await page.click('#btn-diag-run');
-    await page.waitForFunction(() => !Diagnostics.running && Diagnostics.rows.length >= 7, null, { timeout: 30000 });
-    const bad = await page.evaluate(() => Diagnostics.rows.filter((r) => /gemini-3\.(8|6)-flash · /.test(r.name)).map((r) => r.ok + ':' + r.detail));
-    ok('diagnostics: shows ✗ + the exact API error per model', bad.length === 4 && bad.every((x) => /^false:/.test(x)) && bad.some((x) => /HTTP 429/.test(x) && /quota/.test(x)) && bad.some((x) => /HTTP 503/.test(x)), bad.join(' | '));
+    ok('errors: when all models fail (404 / 503 / 500), the chat shows every model with its own error', err.error && /gemini-3\.8-flash/.test(err.text) && /HTTP 404/.test(err.text) && /gemini-3\.6-flash/.test(err.text) && /overloaded/.test(err.text) && /gemini-3\.5-flash-lite/.test(err.text) && /Internal error/.test(err.text) && !/2\.5-flash-lite/.test(err.text), err.text);
+    await page.evaluate(() => switchTab('settings')); await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const d404 = await page.evaluate(() => ({ v: Diagnostics.verdicts['gemini-3.8-flash'].plain, json: document.querySelector('#diag-results .diag-json') && document.querySelector('#diag-results .diag-json').innerText }));
+    ok('diagnostics: a 404 model → «غير متاح ✗» + the full error JSON (status NOT_FOUND, Google\'s message)', d404.v.v === 'blocked' && /غير متاح/.test(d404.v.text) && /"NOT_FOUND"/.test(d404.json) && /is not found for API version/.test(d404.json), JSON.stringify(d404));
     await ctx.close();
   }
   {
     // (c) The coach model is down → 3.6 Flash answers (fallback), never an old model; analysis: lite → 3.6 fallback
-    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [503, 'overloaded'], 'gemini-3.5-flash-lite': [429, 'quota'] } } });
+    // TESTING (c): a 404 model → falls back to the next model
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [404, 'models/gemini-3.8-flash is not found for API version v1beta.'], 'gemini-3.5-flash-lite': [503, 'overloaded'] } } });
     const page = await ctx.newPage(); watch(page, 'gemini-fallback');
     await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
     await send(page, 'هلا');
     const fb = await lastMsg(page);
-    ok('fallback: coach 3.8 Flash down → answered by 3.6 Flash', fb.model === 'gemini-3.6-flash' && !fb.error, JSON.stringify({ m: fb.model }));
+    ok('(c) 404 model: coach 3.8 Flash 404 → answered by 3.6 Flash (fallback)', fb.model === 'gemini-3.6-flash' && !fb.error, JSON.stringify({ m: fb.model }));
     const und = await page.evaluate(async () => { const r = await understandMeal('كوب حليب', [], ''); return r.via; });
-    ok('fallback: meal analysis 3.5 Flash Lite busy → 3.6 Flash', /3\.6 Flash/.test(und), und);
+    ok('fallback: meal analysis 3.5 Flash Lite busy (503) → 3.6 Flash', /3\.6 Flash/.test(und), und);
+    await ctx.close();
+  }
+  {
+    // TESTING (a): free key — google_search / url_context answered with 429. Chat must still answer.
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { searchQuota: true } });
+    const page = await ctx.newPage(); watch(page, 'free-key-search');
+    await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
+    const coach = () => M.gemini.filter((l) => /أنت «سُعرة»/.test(l.sys || ''));
+    await send(page, 'هلا');
+    ok('(a) free key, search OFF (default): one request, no search tools, answer arrives', coach().length === 1 && !coach()[0].tools.includes('google_search') && /هلا والله/.test((await lastMsg(page)).text), JSON.stringify(coach().map((x) => x.tools.length)));
+    await page.evaluate(() => setWebSearch(true));
+    await send(page, 'وش أخبار المكملات؟');
+    const tr = coach().slice(1);
+    const a1 = await lastMsg(page);
+    ok('(a) free key, search ON → 429 → the SAME model retried once WITHOUT google_search / url_context (meal functions kept) and the chat still answers', tr.length === 2 && tr[0].tools.includes('google_search') && tr[1].model === tr[0].model && tr[1].api === tr[0].api && !tr[1].tools.includes('google_search') && !tr[1].tools.includes('url_context') && tr[1].tools.includes('add_meal') && !a1.error && /هلا والله/.test(a1.text), JSON.stringify(tr.map((x) => [x.model, x.api, x.tools.join('+')])));
+    const st = await page.evaluate(() => ({ toggle: state.webSearch, ls: localStorage.getItem('su3rah_web_search_v11'), blocked: searchBlockedKey(), toast: document.getElementById('toast-text').innerText, ui: (switchTab('settings'), document.getElementById('web-search-toggle').checked), note: document.getElementById('web-search-note').innerText }));
+    ok('(a) … «search blocked» remembered for this key, Settings switch turned OFF, message «البحث في الإنترنت غير متاح لمفتاحك المجاني» shown', st.toggle === false && st.ls === '0' && st.blocked && st.ui === false && /البحث في الإنترنت غير متاح لمفتاحك المجاني/.test(st.toast) && /رفض أدوات البحث/.test(st.note), JSON.stringify(st));
+    await page.evaluate(() => switchTab('chat'));
+    const n0 = coach().length;
+    await send(page, 'وش أتعشى؟');
+    ok('(a) … next message: a single request without search tools', coach().length === n0 + 1 && !coach().slice(-1)[0].tools.includes('google_search'));
+    await page.reload(); await booted(page);
+    await page.evaluate(() => switchTab('settings'));
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="search"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const dA = await page.evaluate(() => ({ s: Diagnostics.verdicts['gemini-3.8-flash'].search, p: Diagnostics.verdicts['gemini-3.8-flash'].plain, json: [...document.querySelectorAll('#diag-results .diag-json')].map((x) => x.textContent).join('\n') }));
+    ok('(a) diagnostics: «البحث» → «محجوب ✗» (free key, HTTP 429) with the full JSON; «عادي» → «يعمل ✓»', dA.s.v === 'blocked' && /محجوب/.test(dA.s.text) && /429/.test(dA.s.text) && /RESOURCE_EXHAUSTED/.test(dA.json) && /SearchGrounding/.test(dA.json) && dA.p.v === 'ok', JSON.stringify({ s: dA.s, p: dA.p }));
+    ok('(a) … still OFF after reload (stored per key, not the key itself)', await page.evaluate(() => !webSearchOn() && !/AIza/.test(localStorage.getItem('su3rah_search_blocked_v11') || '')));
+    await ctx.close();
+  }
+  {
+    // TESTING (b): a REAL quota 429 (no tools involved) → a clear wait message, no cascade through every model
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { quota: true } });
+    const page = await ctx.newPage(); watch(page, 'real-quota');
+    await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
+    await send(page, 'هلا');
+    const q = await lastMsg(page); const gen = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent');
+    ok('(b) real quota 429: «وصلت للحد المؤقت، حاول بعد 37 ثانية» + the model\'s own error', q.error && /وصلت للحد المؤقت، حاول بعد 37 ثانية/.test(q.text) && /gemini-3\.8-flash/.test(q.text) && /HTTP 429/.test(q.text), q.text);
+    ok('(b) … stopped after ONE request: no cascade to other models', gen.length === 1 && gen[0].model === 'gemini-3.8-flash', JSON.stringify(gen.map((x) => x.model)));
+    await page.evaluate(() => switchTab('settings')); await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const dQ = await page.evaluate(() => ({ v: Diagnostics.verdicts['gemini-3.8-flash'].plain, json: document.querySelector('#diag-results .diag-json').innerText }));
+    ok('(b) diagnostics: «عادي» → «الحصة ✗ — وصلت للحد المؤقت، حاول بعد 37 ثانية» + full JSON (RetryInfo)', dQ.v.v === 'quota' && /وصلت للحد المؤقت، حاول بعد 37 ثانية/.test(dQ.v.text) && /RetryInfo/.test(dQ.json) && /"37s"/.test(dQ.json), JSON.stringify(dQ.v));
+    const use = await page.evaluate(() => { const u = JSON.parse(localStorage.getItem('su3rah-usage')); return { c: u.c['gemini-3.8-flash'], e: u.e && u.e['gemini-3.8-flash'], ui: document.querySelector('#usage-widget [data-usage-model="gemini-3.8-flash"]').innerText, day: u.day }; });
+    ok('«استهلاك اليوم»: per-model counter in localStorage (today, requests + failed) shown per model', use.c === 2 && use.e === 2 && /2 req/.test(use.ui) && /2 failed/.test(use.ui) && use.day === (() => { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); })(), JSON.stringify(use));
+    await ctx.close();
+  }
+  {
+    // STEP 4: a YouTube link the API refuses → answered without it, and سُعرة says so briefly
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { videoFail: true } });
+    const page = await ctx.newPage(); watch(page, 'video-fail');
+    await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
+    await send(page, 'لخّص https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    const vr = M.gemini.filter((l) => /أنت «سُعرة»/.test(l.sys || ''));
+    const last = JSON.stringify(vr.slice(-1)[0].body.input.slice(-1)[0]);
+    ok('YouTube: sent as a video input (not url_context); refused → same model retried once WITHOUT the video, with a note to say so briefly; answer arrives', vr.length === 2 && JSON.stringify(vr[0].body.input).includes('"type":"video"') && !vr[0].tools.includes('url_context') && vr[1].model === vr[0].model && !last.includes('"type":"video"') && /تعذّر إرسال الفيديو/.test(last) && !(await lastMsg(page)).error && /تعذّر تحليل الفيديو/.test(await lastToast(page)), JSON.stringify({ n: vr.length, t: await lastToast(page) }));
     await ctx.close();
   }
   {
@@ -827,6 +903,10 @@ const SCAN_COLORS = () => {
     const reqs = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent');
     const g = reqs.find((l) => l.api === 'generateContent');
     ok('adapter: Interactions 404 → same model retried via generateContent (systemInstruction, x-goog-api-key, no sampling / thinking fields)', reqs[0].api === 'interactions' && g && g.model === reqs[0].model && g.sys && /أنت «سُعرة»/.test(g.sys) && !/temperature|thinkingConfig|responseMimeType/.test(JSON.stringify(g.body)) && /هلا والله/.test((await lastMsg(page)).text), JSON.stringify(reqs.map((r) => r.api + ':' + r.model)));
+    ok('step 6: generateContent parts with thought=true are skipped (no «Planning / Draft» text reaches the user)', !/Planning|Draft|Option A/.test((await lastMsg(page)).text), (await lastMsg(page)).text);
+    const thoughtPart = await page.evaluate(async () => { const orig = window.fetch; window.fetch = async () => new Response(JSON.stringify({ id: 'x', status: 'completed', steps: [{ type: 'thought', signature: 's', summary: [{ type: 'text', text: 'Thinking about it' }] }, { type: 'model_output', content: [{ type: 'text', text: 'Let me plan the answer.', thought: true }, { type: 'text', text: 'هلا والله' }] }] }), { headers: { 'Content-Type': 'application/json' } });
+      try { return (await Gem.interactions('gemini-3.8-flash', { input: [userStep('هلا')] }, { timeout: 5000 })).text; } finally { window.fetch = orig; } });
+    ok('step 6: Interactions thought steps AND content parts marked thought=true are skipped', thoughtPart === 'هلا والله', thoughtPart);
     await send(page, 'أضف 250 مل حليب');
     ok('adapter: function calling also works over generateContent (thoughtSignature echoed)', await page.evaluate(() => state.meals[0].title === 'حليب' && state.meals[0].calories === 153));
     await ctx.close();
@@ -836,7 +916,7 @@ const SCAN_COLORS = () => {
     const ctx = await newContext(browser); mockAll(ctx, { gemini: { listed: ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-embedding-001'] } });
     const page = await ctx.newPage(); watch(page, 'gemini-list');
     await seedLegacy(page); await openApp(page);
-    await page.waitForFunction(() => Gem.listed && Gem.listed.size > 0, null, { timeout: 8000 }); await page.evaluate(() => { populateModelDropdowns(); switchTab('settings'); });
+    await page.evaluate(async () => { await Gem.refreshModels(true); populateModelDropdowns(); switchTab('settings'); });   // as after «حفظ» / «اختبار الاتصال»
     const opts = await page.evaluate(() => ({ chat: [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value), meal: [...document.querySelectorAll('#select-gemini-model option')].map((o) => o.value), note: document.getElementById('models-available-note').textContent }));
     ok('ListModels: only the models my key can use are shown (3.8 Flash hidden when unavailable)', !opts.meal.includes('gemini-3.8-flash') && opts.meal.includes('gemini-3.5-flash-lite') && /3\.6 Flash/.test(opts.note), JSON.stringify(opts));
     await page.evaluate(() => switchTab('chat')); await send(page, 'هلا');
@@ -856,7 +936,24 @@ const SCAN_COLORS = () => {
     await seedLegacy(page); await openApp(page);
     await page.evaluate(() => VectorMemory.syncAll(true)); await page.waitForTimeout(800);
     const em = M.gemini.filter((l) => l.api === 'embed').map((l) => l.model);
-    ok('embeddings: semantic memory uses gemini-embedding-001 and falls back to gemini-embedding-2 when unavailable (key in header)', em[0] === 'gemini-embedding-001' && em.includes('gemini-embedding-2') && await page.evaluate(async () => (await VectorMemory.stats()).rows.length > 0) && M.gemini.filter((l) => l.api === 'embed').every((l) => l.key === 'AIzaTEST-old-key' && !/key=/.test(l.url)), em.join(','));
+    ok('embeddings: «فهرسة كل البيانات» (manual) uses gemini-embedding-001 and falls back to gemini-embedding-2 when unavailable (key in header)', em[0] === 'gemini-embedding-001' && em.includes('gemini-embedding-2') && await page.evaluate(async () => (await VectorMemory.stats()).rows.length > 0) && M.gemini.filter((l) => l.api === 'embed').every((l) => l.key === 'AIzaTEST-old-key' && !/key=/.test(l.url)), em.join(','));
+    await ctx.close();
+  }
+
+  {
+    // STEP 3: ZERO AI requests on page load or while idle (Gemini key + verified DeepSeek key saved)
+    const ctx = await newContext(browser); const M = mockAll(ctx);
+    const page = await ctx.newPage(); watch(page, 'zero-requests');
+    await seedLegacy(page, { dsKey: 'sk-test-123456' });   // an unverified DeepSeek key used to be auto-tested on load
+    await openApp(page); await page.waitForTimeout(4500);       // past the old 2.5 s auto-index + boot checks
+    const aiOnLoad = () => [...M.gemini.map((l) => l.api + ' ' + l.url.slice(0, 80)), ...M.ds.map((u) => 'deepseek ' + u.path)];
+    ok('startup: ZERO AI requests on page load (no ListModels, no generate, no embeddings, no DeepSeek check)', aiOnLoad().length === 0, aiOnLoad().join(' | '));
+    await page.evaluate(() => { switchTab('chat'); }); await page.waitForTimeout(1500);
+    ok('idle: still zero requests while the app sits open', aiOnLoad().length === 0, aiOnLoad().join(' | '));
+    await send(page, 'هلا');
+    const embedsSoon = () => M.gemini.filter((l) => l.api === 'embed').length;
+    await page.waitForTimeout(4500);
+    ok('memory: no embeddings request right after a chat (auto-index waits ≥ 60 s and never blocks the chat)', embedsSoon() === 0 && await page.evaluate(() => typeof scheduleMemoryIndex === 'function'), String(embedsSoon()));
     await ctx.close();
   }
 
@@ -915,7 +1012,7 @@ const SCAN_COLORS = () => {
     const page = await ctx.newPage(); watch(page, 'coach');
     await seedLegacy(page); await openApp(page);
     const fx = await page.evaluate(() => sanitizerFixtureResults());
-    ok('coach: sanitizer fixtures pass (Captain Su\'ra persona, «heading conclusion tables markdown formatting max 1», <think>, persona blocks, identity, legit Markdown kept)', fx.length >= 9 && fx.every((f) => f.pass), fx.filter((f) => !f.pass).map((f) => f.name + ' → ' + f.got).join(' | '));
+    ok('coach: sanitizer fixtures pass (Captain Su\'ra persona, «heading conclusion tables markdown formatting max 1», <think>, persona blocks, identity, echoed app notes / English instruction lines, legit Markdown kept)', fx.length >= 10 && fx.every((f) => f.pass), fx.filter((f) => !f.pass).map((f) => f.name + ' → ' + f.got).join(' | '));
     const keep = await page.evaluate(() => { const t = '## خطة الغداء\n**مهم**: كل بروتين 😀 😀\n- رز 150 جم\n- دجاج 150 جم\n\n## الخلاصة\nتمام'; return sanitizeCoachReply(t) === t; });
     ok('coach: Markdown (headings, bold, lists, «الخلاصة», emojis) is no longer stripped', keep);
     await page.evaluate(() => { state.x.weight = [{ id: 'w1', date: addDays(state.todayDate, -8), kg: 84 }, { id: 'w2', date: state.todayDate, kg: 83.2 }];
@@ -937,7 +1034,15 @@ const SCAN_COLORS = () => {
     ok('coach: deep expertise + evidence-based + see a doctor for medical symptoms', /علم التغذية/.test(sys) && /تغذية الرياضيين/.test(sys) && /الطبخ السعودي والخليجي والشامي والعالمي/.test(sys) && /المكملات/.test(sys) && /النوم/.test(sys) && /الأدلة العلمية/.test(sys) && /الطبيب/.test(sys));
     ok('coach: context includes goals, today\'s intake, remaining macros, my products, recent meals and weight trend', /المتبقي: \d+ سعرة، بروتين/.test(sys) && /شوفان بالحليب/.test(sys) && /الأيام الأخيرة/.test(sys) && /بيض وتوست/.test(sys) && /الوزن: آخر قياس 83.2/.test(sys) && /-0.8 كجم/.test(sys) && /حليب المراعي كامل الدسم/.test(sys) && /240 مل = 149 سعرة/.test(sys));
     ok('coach: detailed by default — max_output_tokens 8192', req.maxTokens === 8192, String(req.maxTokens));
-    ok('coach: tools = meal functions (compute_nutrition, add_meal, update_logged_meal, delete_logged_meal, ask_clarification) + google_search + url_context', ['compute_nutrition', 'add_meal', 'update_logged_meal', 'delete_logged_meal', 'ask_clarification', 'google_search', 'url_context'].every((n) => req.tools.includes(n)) && req.body.tools.filter((t) => t.type === 'function').every((t) => t.parameters && t.parameters.type === 'object'), req.tools.join(','));
+    ok('coach: tools by default = meal functions only (compute_nutrition, add_meal, update_logged_meal, delete_logged_meal, ask_clarification) — NO google_search / url_context (free keys answer them with 429)', ['compute_nutrition', 'add_meal', 'update_logged_meal', 'delete_logged_meal', 'ask_clarification'].every((n) => req.tools.includes(n)) && !req.tools.includes('google_search') && !req.tools.includes('url_context') && req.body.tools.filter((t) => t.type === 'function').every((t) => t.parameters && t.parameters.type === 'object'), req.tools.join(','));
+    ok('coach: with search OFF the system instruction says web search is off and never to invent links', /البحث في الإنترنت غير مفعّل حالياً/.test(sys) && !/استخدم البحث في الويب/.test(sys));
+    const wsUi = await page.evaluate(() => { switchTab('settings'); const t = document.getElementById('web-search-toggle'); const card = document.getElementById('web-search-card'); return { exists: !!t, checked: t && t.checked, text: card && card.innerText, inCoach: !!(card && card.closest('section[aria-labelledby="h-coach"]')) }; });
+    ok('settings → المدرب: «البحث في الإنترنت» switch exists, OFF by default, with «يتطلب مفتاحاً مدفوعاً. اتركه مغلقاً مع المفتاح المجاني.»', wsUi.exists && wsUi.checked === false && wsUi.inCoach && /البحث في الإنترنت/.test(wsUi.text) && /يتطلب مفتاحاً مدفوعاً\. اتركه مغلقاً مع المفتاح المجاني\./.test(wsUi.text), JSON.stringify(wsUi));
+    await page.evaluate(() => { const t = document.getElementById('web-search-toggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); switchTab('chat'); });
+    await send(page, 'وش آخر الدراسات عن الكرياتين؟');
+    const reqOn = lastStream(M);
+    ok('coach: switch ON → google_search + url_context added next to the meal functions, and saved', reqOn.tools.includes('google_search') && reqOn.tools.includes('url_context') && reqOn.tools.includes('add_meal') && /استخدم البحث في الويب/.test(reqOn.sys) && await page.evaluate(() => localStorage.getItem('su3rah_web_search_v11') === '1'), reqOn.tools.join(','));
+    await page.evaluate(() => setWebSearch(false));
     ok('coach: default chat model is Gemini 3.8 Flash', req.model === 'gemini-3.8-flash', req.model);
     // a detailed recipe answer renders in full (headings, steps, reasons, alternatives)
     await send(page, 'اقترح عشاء مفصل');
@@ -987,12 +1092,12 @@ const SCAN_COLORS = () => {
     // a model that cannot combine search with functions → falls back gracefully and remembers it
     const ctx3 = await newContext(browser); const M3 = mockAll(ctx3, { gemini: { noCombo: true } });
     const p3 = await ctx3.newPage(); watch(p3, 'coach-tools');
-    await seedLegacy(p3); await openApp(p3); await p3.evaluate(() => switchTab('chat'));
+    await seedLegacy(p3); await openApp(p3); await p3.evaluate(() => { setWebSearch(true, false); switchTab('chat'); });
     await send(p3, 'وش أخبار المكملات؟');
     const st = coachReqs(M3);
-    ok('coach: model rejects search+functions together → retried with Google Search only, answer still arrives', st.length === 2 && st[1].tools.includes('google_search') && !st[1].tools.includes('add_meal') && /هلا والله/.test((await lastMsg(p3)).text), JSON.stringify(st.map((x) => x.tools)));
+    ok('coach: (search ON) model rejects search+functions together (400) → same model retried WITHOUT google_search / url_context, meal functions kept, answer arrives', st.length === 2 && st[0].tools.includes('google_search') && st[1].model === st[0].model && !st[1].tools.includes('google_search') && !st[1].tools.includes('url_context') && st[1].tools.includes('add_meal') && /هلا والله/.test((await lastMsg(p3)).text), JSON.stringify(st.map((x) => x.tools)));
     await send(p3, 'وش أتعشى؟');
-    ok('coach: … and the fallback is remembered (no repeated 400)', coachReqs(M3).length === 3);
+    ok('coach: … and the fallback is remembered (no repeated 400; one tool family per request on that model)', coachReqs(M3).length === 3 && !(coachReqs(M3)[2].tools.includes('google_search') && coachReqs(M3)[2].tools.includes('add_meal')), JSON.stringify(coachReqs(M3).map((x) => [x.model, x.tools.length, x.tools.includes('google_search')])));
     await ctx3.close();
     // stop generating
     const ctx4 = await newContext(browser); mockAll(ctx4, { gemini: { slow: true } });
@@ -1100,10 +1205,20 @@ const SCAN_COLORS = () => {
     const ytReq = coachReqs(M).slice(-1)[0];
     const ytPart = ytReq.body.input.slice(-1)[0].content.find((c) => c.type === 'video');
     ok('YouTube: sent as video input { type: video, uri } so Gemini watches it; summary rendered', ytPart && ytPart.uri === 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' && /ملخص الفيديو/.test((await lastMsg(page)).text));
+    await page.evaluate(() => setWebSearch(true, false));
+    await send(page, 'لخّص https://www.youtube.com/shorts/dQw4w9WgXcQ');
+    const ytOn = coachReqs(M).slice(-1)[0];
+    await page.evaluate(() => setWebSearch(false, false));
+    ok('YouTube: even with search ON the link goes as a video input (shorts normalised), never through url_context', !ytOn.tools.includes('url_context') && JSON.stringify(ytOn.body.input.slice(-1)[0]).includes('"uri":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"'), ytOn.tools.join(','));
     ok('links: a link chip in my message', await page.evaluate(() => { const u = [...document.querySelectorAll('#chat-messages-container .msg-user')].pop(); return !!u.querySelector('a.link-chip[href*="youtu"]') && /YouTube/.test(u.innerText); }));
     await send(page, 'وش رأيك بهذا المقال https://example.com/protein-guide');
     const webReq = coachReqs(M).slice(-1)[0];
-    ok('links: normal web links use the url_context tool (no video part) + a link chip', webReq.tools.includes('url_context') && !JSON.stringify(webReq.body.input.slice(-1)[0]).includes('"type":"video"') && await page.evaluate(() => !![...document.querySelectorAll('#chat-messages-container .msg-user')].pop().querySelector('a.link-chip[href*="example.com"]')));
+    ok('links: (search OFF) a normal web link sends NO url_context; the coach is told to say briefly it did not open it', !webReq.tools.includes('url_context') && !webReq.tools.includes('google_search') && /قراءة الروابط غير مفعّلة/.test(JSON.stringify(webReq.body.input.slice(-1)[0])), webReq.tools.join(','));
+    await page.evaluate(() => setWebSearch(true, false));
+    await send(page, 'وش رأيك بهذا المقال https://example.com/article');
+    const webReq2 = coachReqs(M).slice(-1)[0];
+    await page.evaluate(() => setWebSearch(false, false));
+    ok('links: (search ON) normal web links use the url_context tool (no video part) + a link chip', webReq2.tools.includes('url_context') && /قرأت المقال/.test((await lastMsg(page)).text) && !JSON.stringify(webReq.body.input.slice(-1)[0]).includes('"type":"video"') && await page.evaluate(() => !![...document.querySelectorAll('#chat-messages-container .msg-user')].pop().querySelector('a.link-chip[href*="example.com"]')));
     // recipe: compute_nutrition → engine numbers; grounded YouTube video card (only the real one)
     await send(page, 'اعطني وصفة عشاء خفيفة');
     await page.waitForTimeout(400);
@@ -1230,6 +1345,7 @@ const SCAN_COLORS = () => {
     await page.fill('#settings-deepseek-key-input', 'sk-test-123456');
     await page.click('button:has-text("حفظ") >> nth=2');
     await page.waitForFunction(() => DeepSeek.isVerified(), null, { timeout: 8000 });
+    await page.waitForFunction(() => !!document.querySelector('#chat-model-select option[value^="deepseek:"]'), null, { timeout: 5000 }).catch(() => {});
     const opts1 = await page.evaluate(() => [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value));
     ok('deepseek: appears after saving + successful test', opts1.includes('deepseek:deepseek-chat') && await page.evaluate(() => state.chatModel.provider) === 'gemini', opts1.join(','));
     await page.evaluate(() => { switchTab('chat'); setChatModel('deepseek:deepseek-chat'); });
