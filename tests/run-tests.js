@@ -261,7 +261,7 @@ function mockGemini(ctx, behaviour = {}) {
       out = coachMock(v, behaviour);
       if (out.status) return fail(out.status, out.message);
       if (out.delay) await sleep(out.delay);
-    } else out = { text: otherMock(v, behaviour) };
+    } else out = v.forced && v.allowed.includes('ping') ? { calls: [{ name: 'ping', args: { ok: true } }] } : { text: otherMock(v, behaviour) };
     // ---- serialize ----
     if (ia) {
       let idx = 0; const steps = []; const events = [{ event_type: 'interaction.created', interaction: { id: 'int_' + log.length, status: 'in_progress' } }];
@@ -726,6 +726,9 @@ const SCAN_COLORS = () => {
     await page.evaluate(() => { openMealModal(); setEntryMode('barcode'); stopBarcodeScan(); });
     // label photo
     page.__answer = '40';
+    // the barcode step can leave the confirmation sheet open (milk) — close it so the label result is the one read
+    await page.evaluate(() => { if (!document.getElementById('modal-confirm').classList.contains('hidden')) closeConfirm(); openMealModal(); });
+    await page.waitForSelector('#modal-confirm.hidden', { state: 'attached', timeout: 5000 }).catch(() => {});
     await page.evaluate(() => setEntryMode('label'));
     await page.setInputFiles('#label-gallery-input', path.join(ROOT, 'icon-512.png'));
     await page.waitForSelector('#modal-confirm:not(.hidden)', { timeout: 8000 });
@@ -787,14 +790,26 @@ const SCAN_COLORS = () => {
     await page.evaluate(() => closeConfirm());
     // diagnostics panel
     await page.evaluate(() => { closeMealModal(); switchTab('settings'); });
-    await page.click('#btn-diag-run');
-    await page.waitForFunction(() => !Diagnostics.running && Diagnostics.rows.length >= 10, null, { timeout: 30000 });
-    const dg = await page.evaluate(() => ({ rows: Diagnostics.rows.map((r) => ({ n: r.name, ok: r.ok })), ui: document.querySelectorAll('#diag-results [data-diag]').length, report: Diagnostics.report() }));
-    ok('diagnostics: «تشخيص الاتصال» tests ListModels + every model on Interactions AND generateContent + Live + embeddings, each ✓/✗', dg.ui === dg.rows.length && ['ListModels', 'gemini-3.8-flash · Interactions API', 'gemini-3.6-flash · generateContent', 'gemini-3.5-flash-lite · Interactions API', 'gemini-3.8-live', 'gemini-embedding-001'].every((k) => dg.rows.some((r) => r.n.includes(k))) && dg.rows.filter((r) => /Interactions|generateContent/.test(r.n)).every((r) => r.ok), JSON.stringify(dg.rows).slice(0, 300));
+    await page.waitForTimeout(150);
+    const diagN = () => M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').length;
+    const diagUi = await page.evaluate(() => ({ models: [...document.querySelectorAll('#diag-model option')].map((o) => o.value), modes: [...document.querySelectorAll('#diag-card [data-diag-mode]')].map((b) => b.dataset.diagMode + ':' + b.innerText.trim()) }));
+    ok('diagnostics: one model picker (current models only) + three modes: عادي / استدعاء الدوال / البحث', diagUi.models.join() === 'gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite' && diagUi.modes.join() === 'plain:عادي,functions:استدعاء الدوال,search:البحث', JSON.stringify(diagUi));
+    await page.selectOption('#diag-model', 'gemini-3.6-flash');
+    let n0 = diagN();
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    ok('diagnostics: «عادي» = exactly ONE request to the chosen model → «يعمل ✓»', diagN() === n0 + 1 && M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').slice(-1)[0].model === 'gemini-3.6-flash' && await page.evaluate(() => Diagnostics.verdicts['gemini-3.6-flash'].plain.v === 'ok' && /يعمل ✓/.test(document.querySelector('[data-diag-verdict="plain"]').innerText)));
+    n0 = diagN();
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="functions"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const fnDiag = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').slice(-1)[0];
+    ok('diagnostics: «استدعاء الدوال» = one request with a function tool (forced) → «يعمل ✓ — النموذج استدعى الدالة»', diagN() === n0 + 1 && fnDiag.tools.join() === 'ping' && fnDiag.forced && await page.evaluate(() => /استدعى الدالة/.test(Diagnostics.verdicts['gemini-3.6-flash'].functions.text)));
+    n0 = diagN();
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="search"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const sDiag = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').slice(-1)[0];
+    ok('diagnostics: «البحث» really sends google_search (even with the switch OFF) — one request → verdict per mode shown', diagN() === n0 + 1 && sDiag.tools.includes('google_search') && await page.evaluate(() => document.querySelectorAll('[data-diag-verdict][data-v="ok"]').length === 3));
     await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
     await page.click('#btn-diag-copy');
     const copied = await page.evaluate(() => window.__copied || '');
-    ok('diagnostics: «نسخ التقرير» copies a full plain-text report (key masked)', /تقرير تشخيص سُعرة/.test(copied) && /gemini-3\.8-flash/.test(copied) && !/AIzaTEST-old-key/.test(copied) && /…-key/.test(copied), copied.slice(0, 120));
+    ok('diagnostics: «نسخ التقرير» copies a full plain-text report (key masked)', /تقرير تشخيص سُعرة/.test(copied) && /gemini-3\.6-flash/.test(copied) && !/AIzaTEST-old-key/.test(copied) && /…-key/.test(copied), copied.slice(0, 120));
     await shot(page, '06-diagnostics');
     await ctx.close();
   }
@@ -806,10 +821,9 @@ const SCAN_COLORS = () => {
     await send(page, 'هلا');
     const err = await lastMsg(page);
     ok('errors: when all models fail (404 / 503 / 500), the chat shows every model with its own error', err.error && /gemini-3\.8-flash/.test(err.text) && /HTTP 404/.test(err.text) && /gemini-3\.6-flash/.test(err.text) && /overloaded/.test(err.text) && /gemini-3\.5-flash-lite/.test(err.text) && /Internal error/.test(err.text) && !/2\.5-flash-lite/.test(err.text), err.text);
-    await page.evaluate(() => switchTab('settings')); await page.click('#btn-diag-run');
-    await page.waitForFunction(() => !Diagnostics.running && Diagnostics.rows.length >= 7, null, { timeout: 30000 });
-    const bad = await page.evaluate(() => Diagnostics.rows.filter((r) => /gemini-3\.(8|6)-flash · /.test(r.name)).map((r) => r.ok + ':' + r.detail));
-    ok('diagnostics: shows ✗ + the exact API error per model', bad.length === 4 && bad.every((x) => /^false:/.test(x)) && bad.some((x) => /HTTP 404/.test(x)) && bad.some((x) => /HTTP 503/.test(x)), bad.join(' | '));
+    await page.evaluate(() => switchTab('settings')); await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const d404 = await page.evaluate(() => ({ v: Diagnostics.verdicts['gemini-3.8-flash'].plain, json: document.querySelector('#diag-results .diag-json') && document.querySelector('#diag-results .diag-json').innerText }));
+    ok('diagnostics: a 404 model → «غير متاح ✗» + the full error JSON (status NOT_FOUND, Google\'s message)', d404.v.v === 'blocked' && /غير متاح/.test(d404.v.text) && /"NOT_FOUND"/.test(d404.json) && /is not found for API version/.test(d404.json), JSON.stringify(d404));
     await ctx.close();
   }
   {
@@ -845,6 +859,11 @@ const SCAN_COLORS = () => {
     await send(page, 'وش أتعشى؟');
     ok('(a) … next message: a single request without search tools', coach().length === n0 + 1 && !coach().slice(-1)[0].tools.includes('google_search'));
     await page.reload(); await booted(page);
+    await page.evaluate(() => switchTab('settings'));
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="search"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const dA = await page.evaluate(() => ({ s: Diagnostics.verdicts['gemini-3.8-flash'].search, p: Diagnostics.verdicts['gemini-3.8-flash'].plain, json: [...document.querySelectorAll('#diag-results .diag-json')].map((x) => x.textContent).join('\n') }));
+    ok('(a) diagnostics: «البحث» → «محجوب ✗» (free key, HTTP 429) with the full JSON; «عادي» → «يعمل ✓»', dA.s.v === 'blocked' && /محجوب/.test(dA.s.text) && /429/.test(dA.s.text) && /RESOURCE_EXHAUSTED/.test(dA.json) && /SearchGrounding/.test(dA.json) && dA.p.v === 'ok', JSON.stringify({ s: dA.s, p: dA.p }));
     ok('(a) … still OFF after reload (stored per key, not the key itself)', await page.evaluate(() => !webSearchOn() && !/AIza/.test(localStorage.getItem('su3rah_search_blocked_v11') || '')));
     await ctx.close();
   }
@@ -857,6 +876,11 @@ const SCAN_COLORS = () => {
     const q = await lastMsg(page); const gen = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent');
     ok('(b) real quota 429: «وصلت للحد المؤقت، حاول بعد 37 ثانية» + the model\'s own error', q.error && /وصلت للحد المؤقت، حاول بعد 37 ثانية/.test(q.text) && /gemini-3\.8-flash/.test(q.text) && /HTTP 429/.test(q.text), q.text);
     ok('(b) … stopped after ONE request: no cascade to other models', gen.length === 1 && gen[0].model === 'gemini-3.8-flash', JSON.stringify(gen.map((x) => x.model)));
+    await page.evaluate(() => switchTab('settings')); await page.evaluate(() => document.querySelector('#diag-card [data-diag-mode="plain"]').click()); await page.waitForFunction(() => !Diagnostics.running);
+    const dQ = await page.evaluate(() => ({ v: Diagnostics.verdicts['gemini-3.8-flash'].plain, json: document.querySelector('#diag-results .diag-json').innerText }));
+    ok('(b) diagnostics: «عادي» → «الحصة ✗ — وصلت للحد المؤقت، حاول بعد 37 ثانية» + full JSON (RetryInfo)', dQ.v.v === 'quota' && /وصلت للحد المؤقت، حاول بعد 37 ثانية/.test(dQ.v.text) && /RetryInfo/.test(dQ.json) && /"37s"/.test(dQ.json), JSON.stringify(dQ.v));
+    const use = await page.evaluate(() => { const u = JSON.parse(localStorage.getItem('su3rah-usage')); return { c: u.c['gemini-3.8-flash'], e: u.e && u.e['gemini-3.8-flash'], ui: document.querySelector('#usage-widget [data-usage-model="gemini-3.8-flash"]').innerText, day: u.day }; });
+    ok('«استهلاك اليوم»: per-model counter in localStorage (today, requests + failed) shown per model', use.c === 2 && use.e === 2 && /2 req/.test(use.ui) && /2 failed/.test(use.ui) && use.day === (() => { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); })(), JSON.stringify(use));
     await ctx.close();
   }
   {
@@ -1177,6 +1201,11 @@ const SCAN_COLORS = () => {
     const ytReq = coachReqs(M).slice(-1)[0];
     const ytPart = ytReq.body.input.slice(-1)[0].content.find((c) => c.type === 'video');
     ok('YouTube: sent as video input { type: video, uri } so Gemini watches it; summary rendered', ytPart && ytPart.uri === 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' && /ملخص الفيديو/.test((await lastMsg(page)).text));
+    await page.evaluate(() => setWebSearch(true, false));
+    await send(page, 'لخّص https://www.youtube.com/shorts/dQw4w9WgXcQ');
+    const ytOn = coachReqs(M).slice(-1)[0];
+    await page.evaluate(() => setWebSearch(false, false));
+    ok('YouTube: even with search ON the link goes as a video input (shorts normalised), never through url_context', !ytOn.tools.includes('url_context') && JSON.stringify(ytOn.body.input.slice(-1)[0]).includes('"uri":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"'), ytOn.tools.join(','));
     ok('links: a link chip in my message', await page.evaluate(() => { const u = [...document.querySelectorAll('#chat-messages-container .msg-user')].pop(); return !!u.querySelector('a.link-chip[href*="youtu"]') && /YouTube/.test(u.innerText); }));
     await send(page, 'وش رأيك بهذا المقال https://example.com/protein-guide');
     const webReq = coachReqs(M).slice(-1)[0];
