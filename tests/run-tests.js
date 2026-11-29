@@ -937,7 +937,15 @@ const SCAN_COLORS = () => {
     ok('coach: deep expertise + evidence-based + see a doctor for medical symptoms', /علم التغذية/.test(sys) && /تغذية الرياضيين/.test(sys) && /الطبخ السعودي والخليجي والشامي والعالمي/.test(sys) && /المكملات/.test(sys) && /النوم/.test(sys) && /الأدلة العلمية/.test(sys) && /الطبيب/.test(sys));
     ok('coach: context includes goals, today\'s intake, remaining macros, my products, recent meals and weight trend', /المتبقي: \d+ سعرة، بروتين/.test(sys) && /شوفان بالحليب/.test(sys) && /الأيام الأخيرة/.test(sys) && /بيض وتوست/.test(sys) && /الوزن: آخر قياس 83.2/.test(sys) && /-0.8 كجم/.test(sys) && /حليب المراعي كامل الدسم/.test(sys) && /240 مل = 149 سعرة/.test(sys));
     ok('coach: detailed by default — max_output_tokens 8192', req.maxTokens === 8192, String(req.maxTokens));
-    ok('coach: tools = meal functions (compute_nutrition, add_meal, update_logged_meal, delete_logged_meal, ask_clarification) + google_search + url_context', ['compute_nutrition', 'add_meal', 'update_logged_meal', 'delete_logged_meal', 'ask_clarification', 'google_search', 'url_context'].every((n) => req.tools.includes(n)) && req.body.tools.filter((t) => t.type === 'function').every((t) => t.parameters && t.parameters.type === 'object'), req.tools.join(','));
+    ok('coach: tools by default = meal functions only (compute_nutrition, add_meal, update_logged_meal, delete_logged_meal, ask_clarification) — NO google_search / url_context (free keys answer them with 429)', ['compute_nutrition', 'add_meal', 'update_logged_meal', 'delete_logged_meal', 'ask_clarification'].every((n) => req.tools.includes(n)) && !req.tools.includes('google_search') && !req.tools.includes('url_context') && req.body.tools.filter((t) => t.type === 'function').every((t) => t.parameters && t.parameters.type === 'object'), req.tools.join(','));
+    ok('coach: with search OFF the system instruction says web search is off and never to invent links', /البحث في الإنترنت غير مفعّل حالياً/.test(sys) && !/استخدم البحث في الويب/.test(sys));
+    const wsUi = await page.evaluate(() => { switchTab('settings'); const t = document.getElementById('web-search-toggle'); const card = document.getElementById('web-search-card'); return { exists: !!t, checked: t && t.checked, text: card && card.innerText, inCoach: !!(card && card.closest('section[aria-labelledby="h-coach"]')) }; });
+    ok('settings → المدرب: «البحث في الإنترنت» switch exists, OFF by default, with «يتطلب مفتاحاً مدفوعاً. اتركه مغلقاً مع المفتاح المجاني.»', wsUi.exists && wsUi.checked === false && wsUi.inCoach && /البحث في الإنترنت/.test(wsUi.text) && /يتطلب مفتاحاً مدفوعاً\. اتركه مغلقاً مع المفتاح المجاني\./.test(wsUi.text), JSON.stringify(wsUi));
+    await page.evaluate(() => { const t = document.getElementById('web-search-toggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); switchTab('chat'); });
+    await send(page, 'وش آخر الدراسات عن الكرياتين؟');
+    const reqOn = lastStream(M);
+    ok('coach: switch ON → google_search + url_context added next to the meal functions, and saved', reqOn.tools.includes('google_search') && reqOn.tools.includes('url_context') && reqOn.tools.includes('add_meal') && /استخدم البحث في الويب/.test(reqOn.sys) && await page.evaluate(() => localStorage.getItem('su3rah_web_search_v11') === '1'), reqOn.tools.join(','));
+    await page.evaluate(() => setWebSearch(false));
     ok('coach: default chat model is Gemini 3.8 Flash', req.model === 'gemini-3.8-flash', req.model);
     // a detailed recipe answer renders in full (headings, steps, reasons, alternatives)
     await send(page, 'اقترح عشاء مفصل');
@@ -987,12 +995,12 @@ const SCAN_COLORS = () => {
     // a model that cannot combine search with functions → falls back gracefully and remembers it
     const ctx3 = await newContext(browser); const M3 = mockAll(ctx3, { gemini: { noCombo: true } });
     const p3 = await ctx3.newPage(); watch(p3, 'coach-tools');
-    await seedLegacy(p3); await openApp(p3); await p3.evaluate(() => switchTab('chat'));
+    await seedLegacy(p3); await openApp(p3); await p3.evaluate(() => { setWebSearch(true, false); switchTab('chat'); });
     await send(p3, 'وش أخبار المكملات؟');
     const st = coachReqs(M3);
-    ok('coach: model rejects search+functions together → retried with Google Search only, answer still arrives', st.length === 2 && st[1].tools.includes('google_search') && !st[1].tools.includes('add_meal') && /هلا والله/.test((await lastMsg(p3)).text), JSON.stringify(st.map((x) => x.tools)));
+    ok('coach: (search ON) model rejects search+functions together (400) → same model retried WITHOUT google_search / url_context, meal functions kept, answer arrives', st.length === 2 && st[0].tools.includes('google_search') && st[1].model === st[0].model && !st[1].tools.includes('google_search') && !st[1].tools.includes('url_context') && st[1].tools.includes('add_meal') && /هلا والله/.test((await lastMsg(p3)).text), JSON.stringify(st.map((x) => x.tools)));
     await send(p3, 'وش أتعشى؟');
-    ok('coach: … and the fallback is remembered (no repeated 400)', coachReqs(M3).length === 3);
+    ok('coach: … and the fallback is remembered (no repeated 400; one tool family per request on that model)', coachReqs(M3).length === 3 && !(coachReqs(M3)[2].tools.includes('google_search') && coachReqs(M3)[2].tools.includes('add_meal')), JSON.stringify(coachReqs(M3).map((x) => [x.model, x.tools.length, x.tools.includes('google_search')])));
     await ctx3.close();
     // stop generating
     const ctx4 = await newContext(browser); mockAll(ctx4, { gemini: { slow: true } });
@@ -1103,7 +1111,12 @@ const SCAN_COLORS = () => {
     ok('links: a link chip in my message', await page.evaluate(() => { const u = [...document.querySelectorAll('#chat-messages-container .msg-user')].pop(); return !!u.querySelector('a.link-chip[href*="youtu"]') && /YouTube/.test(u.innerText); }));
     await send(page, 'وش رأيك بهذا المقال https://example.com/protein-guide');
     const webReq = coachReqs(M).slice(-1)[0];
-    ok('links: normal web links use the url_context tool (no video part) + a link chip', webReq.tools.includes('url_context') && !JSON.stringify(webReq.body.input.slice(-1)[0]).includes('"type":"video"') && await page.evaluate(() => !![...document.querySelectorAll('#chat-messages-container .msg-user')].pop().querySelector('a.link-chip[href*="example.com"]')));
+    ok('links: (search OFF) a normal web link sends NO url_context; the coach is told to say briefly it did not open it', !webReq.tools.includes('url_context') && !webReq.tools.includes('google_search') && /قراءة الروابط غير مفعّلة/.test(JSON.stringify(webReq.body.input.slice(-1)[0])), webReq.tools.join(','));
+    await page.evaluate(() => setWebSearch(true, false));
+    await send(page, 'وش رأيك بهذا المقال https://example.com/article');
+    const webReq2 = coachReqs(M).slice(-1)[0];
+    await page.evaluate(() => setWebSearch(false, false));
+    ok('links: (search ON) normal web links use the url_context tool (no video part) + a link chip', webReq2.tools.includes('url_context') && /قرأت المقال/.test((await lastMsg(page)).text) && !JSON.stringify(webReq.body.input.slice(-1)[0]).includes('"type":"video"') && await page.evaluate(() => !![...document.querySelectorAll('#chat-messages-container .msg-user')].pop().querySelector('a.link-chip[href*="example.com"]')));
     // recipe: compute_nutrition → engine numbers; grounded YouTube video card (only the real one)
     await send(page, 'اعطني وصفة عشاء خفيفة');
     await page.waitForTimeout(400);
