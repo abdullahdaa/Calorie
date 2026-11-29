@@ -903,6 +903,10 @@ const SCAN_COLORS = () => {
     const reqs = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent');
     const g = reqs.find((l) => l.api === 'generateContent');
     ok('adapter: Interactions 404 → same model retried via generateContent (systemInstruction, x-goog-api-key, no sampling / thinking fields)', reqs[0].api === 'interactions' && g && g.model === reqs[0].model && g.sys && /أنت «سُعرة»/.test(g.sys) && !/temperature|thinkingConfig|responseMimeType/.test(JSON.stringify(g.body)) && /هلا والله/.test((await lastMsg(page)).text), JSON.stringify(reqs.map((r) => r.api + ':' + r.model)));
+    ok('step 6: generateContent parts with thought=true are skipped (no «Planning / Draft» text reaches the user)', !/Planning|Draft|Option A/.test((await lastMsg(page)).text), (await lastMsg(page)).text);
+    const thoughtPart = await page.evaluate(async () => { const orig = window.fetch; window.fetch = async () => new Response(JSON.stringify({ id: 'x', status: 'completed', steps: [{ type: 'thought', signature: 's', summary: [{ type: 'text', text: 'Thinking about it' }] }, { type: 'model_output', content: [{ type: 'text', text: 'Let me plan the answer.', thought: true }, { type: 'text', text: 'هلا والله' }] }] }), { headers: { 'Content-Type': 'application/json' } });
+      try { return (await Gem.interactions('gemini-3.8-flash', { input: [userStep('هلا')] }, { timeout: 5000 })).text; } finally { window.fetch = orig; } });
+    ok('step 6: Interactions thought steps AND content parts marked thought=true are skipped', thoughtPart === 'هلا والله', thoughtPart);
     await send(page, 'أضف 250 مل حليب');
     ok('adapter: function calling also works over generateContent (thoughtSignature echoed)', await page.evaluate(() => state.meals[0].title === 'حليب' && state.meals[0].calories === 153));
     await ctx.close();
@@ -1008,7 +1012,7 @@ const SCAN_COLORS = () => {
     const page = await ctx.newPage(); watch(page, 'coach');
     await seedLegacy(page); await openApp(page);
     const fx = await page.evaluate(() => sanitizerFixtureResults());
-    ok('coach: sanitizer fixtures pass (Captain Su\'ra persona, «heading conclusion tables markdown formatting max 1», <think>, persona blocks, identity, legit Markdown kept)', fx.length >= 9 && fx.every((f) => f.pass), fx.filter((f) => !f.pass).map((f) => f.name + ' → ' + f.got).join(' | '));
+    ok('coach: sanitizer fixtures pass (Captain Su\'ra persona, «heading conclusion tables markdown formatting max 1», <think>, persona blocks, identity, echoed app notes / English instruction lines, legit Markdown kept)', fx.length >= 10 && fx.every((f) => f.pass), fx.filter((f) => !f.pass).map((f) => f.name + ' → ' + f.got).join(' | '));
     const keep = await page.evaluate(() => { const t = '## خطة الغداء\n**مهم**: كل بروتين 😀 😀\n- رز 150 جم\n- دجاج 150 جم\n\n## الخلاصة\nتمام'; return sanitizeCoachReply(t) === t; });
     ok('coach: Markdown (headings, bold, lists, «الخلاصة», emojis) is no longer stripped', keep);
     await page.evaluate(() => { state.x.weight = [{ id: 'w1', date: addDays(state.todayDate, -8), kg: 84 }, { id: 'w2', date: state.todayDate, kg: 83.2 }];
@@ -1341,6 +1345,7 @@ const SCAN_COLORS = () => {
     await page.fill('#settings-deepseek-key-input', 'sk-test-123456');
     await page.click('button:has-text("حفظ") >> nth=2');
     await page.waitForFunction(() => DeepSeek.isVerified(), null, { timeout: 8000 });
+    await page.waitForFunction(() => !!document.querySelector('#chat-model-select option[value^="deepseek:"]'), null, { timeout: 5000 }).catch(() => {});
     const opts1 = await page.evaluate(() => [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value));
     ok('deepseek: appears after saving + successful test', opts1.includes('deepseek:deepseek-chat') && await page.evaluate(() => state.chatModel.provider) === 'gemini', opts1.join(','));
     await page.evaluate(() => { switchTab('chat'); setChatModel('deepseek:deepseek-chat'); });

@@ -2918,6 +2918,11 @@
       t = lines.join('\n');
       // Arabic meta lines that describe the instructions themselves
       t = t.replace(/^\s*(?:[-*•]\s*)?(?:حسب|وفق|بناءً على)\s+(?:التعليمات|تعليماتي|القواعد)[^\n]*\n?/gm, '');
+      // The app's own bracketed notes (video / links / clarification) echoed back by the model
+      t = t.replace(/^\s*\((?:ملاحظة من التطبيق|قراءة الروابط غير مفعّلة|اقرأ محتوى الرابط المرفق)[^\n]*\)\s*$\n?/gm, '');
+      // English instruction / system-prompt echoes («System instruction:», «You are سُعرة…», «[INSTRUCTIONS]»)
+      t = t.replace(/^\s*(?:\*\*)?\s*(?:system(?: instruction| prompt)?|instructions?|you are (?:su['’]?rah|سُعرة|a (?:nutrition|fitness) coach))\b[^\n]*\n?/gim, (m) => /[؀-ۿ]{12}/.test(m.replace(/سُعرة/g, '')) ? m : '');
+      t = t.replace(/^\s*\[(?:INSTRUCTIONS?|SYSTEM|CONTEXT)\][^\n]*\n?/gim, '');
       // Identity: سُعرة never introduces itself as another model / company (unless the user asked about the technology)
       if (!opts.allowTech) t = t.replace(/(?:أنا|انا)\s+(?:Gemini|جيميني|جمناي|DeepSeek|ديب ?سيك|Gemma|جيما|نموذج (?:لغوي|ذكاء اصطناعي))(?:[^.\n!؟?]{0,60}?(?:Google|جوجل|قوقل|غوغل|DeepSeek|ديب ?سيك))?/gi, 'أنا سُعرة');
       return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim();
@@ -2938,6 +2943,7 @@
       { name: '<think> block + thinking process', input: '<think>The user wants dinner ideas. Plan: give a recipe.</think>\nThinking Process:\n1. Analyze the request.\n2. Draft the answer.\n## عشاء خفيف\n- 150 جم صدر دجاج', expected: '## عشاء خفيف\n- 150 جم صدر دجاج' },
       { name: 'persona / constraints block in bold', input: '**Persona:** Su\'ra, nutrition coach. **Constraints:** Saudi dialect, markdown allowed.\n**Tone:** friendly\nأهلاً بك! أنا سُعرة، مدربك للتغذية واللياقة.', expected: 'أهلاً بك! أنا سُعرة، مدربك للتغذية واللياقة.' },
       { name: 'identity: never Gemini', input: 'أنا Gemini، نموذج لغوي من Google. أقدر أساعدك في وجباتك.', expected: 'أنا سُعرة. أقدر أساعدك في وجباتك.' },
+      { name: 'echoed app note + English instruction line', input: '(ملاحظة من التطبيق: تعذّر إرسال الفيديو المرفق إلى سُعرة. ابدأ ردك بجملة قصيرة.)\nSystem instruction: You are Su3rah, answer in Arabic.\nما قدرت أشوف الفيديو، بس أقدر أساعدك بوصفة مشابهة.', expected: 'ما قدرت أشوف الفيديو، بس أقدر أساعدك بوصفة مشابهة.' },
       { name: 'legit Markdown with English exercise names and a table is kept', input: `## تمرين الصدر\n| التمرين | الجولات | التكرارات |\n|---|---|---|\n| Bench Press | 4 | 8 |\n| Incline Dumbbell Press | 3 | 10 |\n\n- **Cable Fly**: 3 × 12\n- راحة 90 ثانية بين الجولات`, expected: `## تمرين الصدر\n| التمرين | الجولات | التكرارات |\n|---|---|---|\n| Bench Press | 4 | 8 |\n| Incline Dumbbell Press | 3 | 10 |\n\n- **Cable Fly**: 3 × 12\n- راحة 90 ثانية بين الجولات` }
     ];
     const COACH_SANITIZE_FIXTURE = COACH_SANITIZE_FIXTURES[0].input;
