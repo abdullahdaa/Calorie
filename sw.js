@@ -1,18 +1,18 @@
-/* سُعرة — Service Worker (app-shell cache) — V9
+/* سُعرة — Service Worker (app-shell cache) — V10
  * - index.html / navigations: network-first (updates arrive immediately), cache fallback offline.
- * - Other same-origin files + fonts / Tailwind / barcode-reader CDN: stale-while-revalidate.
- * - API calls are NEVER intercepted or cached: Gemini (googleapis.com), USDA (api.nal.usda.gov),
+ * - Other same-origin files + fonts / Tailwind / barcode-reader CDN (ZXing, pinned 0.1.5): stale-while-revalidate.
+ * - API calls are NEVER intercepted or cached: Gemini (googleapis.com — Interactions API, generateContent, Live), USDA (api.nal.usda.gov),
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v9.0.0';
+const VERSION = 'v10.0.0';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
 const SHELL_FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-512.png', './icon-maskable.png'];
 
 // Static asset hosts that may be cached for offline use.
-const CACHEABLE_CDN = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.tailwindcss.com', 'cdn.jsdelivr.net']);
+const CACHEABLE_CDN = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'unpkg.com']);
 // API hosts: never cached, never intercepted.
 const API_HOSTS = ['api.nal.usda.gov', 'world.openfoodfacts.org', 'openfoodfacts.org', 'api.deepseek.com', 'deepseek.com'];
 
