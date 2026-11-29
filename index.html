@@ -5427,10 +5427,11 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       renderApp();
       setTimeout(hideSplash, Math.max(0, 900 - (Date.now() - t0)));
       if (rescue && (rescue.addedMeals || rescue.addedChats)) setTimeout(() => showToast(`تم استرجاع ${rescue.addedMeals} وجبة و${rescue.addedChats} محادثة من إصدار سابق — يمكنك التراجع من الإعدادات`, { icon: 'shield' }), 1200);
-      if (state.deepseekKey && !DeepSeek.isVerified() && navigator.onLine !== false) testDeepseekConnection(true);
-      else if (DeepSeek.isVerified()) DeepSeek.refreshModels().then(() => { populateModelDropdowns(); renderUsage(); });
+      // ZERO AI requests at startup or while idle (free keys have tiny per-minute quotas): only the cached model lists are
+      // read here. ListModels / DeepSeek checks run when the user saves a key, taps «اختبار الاتصال», or sends a message.
+      if (DeepSeek.isVerified()) DeepSeek.loadCachedModels();
+      if (state.apiKey) { Gem.loadCachedList(); populateModelDropdowns(); renderUsage(); }
       if (typeof Snacks !== 'undefined') Snacks.refresh();
-      if (state.apiKey && navigator.onLine !== false) Gem.refreshModels(false).then(() => { populateModelDropdowns(); renderUsage(); }).catch(() => {});
       if (typeof checkAchievements === 'function') setTimeout(() => checkAchievements(true), 1500);
     }
 
@@ -7544,7 +7545,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     };
 
     // ---------- Embeddings API ----------
-    async function embedBatch(texts, taskType) {
+    async function embedBatch(texts, taskType, { auto = false } = {}) {
       const k = key(); if (!k) throw new Error('أدخل مفتاح Gemini API في الإعدادات أولاً');
       // gemini-embedding-001 (current, text) → gemini-embedding-2 if the saved/first one is unavailable for this key.
       const saved = String(V5Config.v.embedModel || '').trim();
@@ -7555,11 +7556,13 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         const chunk = texts.slice(i, i + 50);
         let attempt = 0, r;
         while (true) {
+          if (typeof countGeminiUse === 'function') countGeminiUse(model);
           r = await fetch(`${API_BASE}/models/${model}:batchEmbedContents`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
             body: JSON.stringify({ requests: chunk.map((t) => ({ model: `models/${model}`, content: { parts: [{ text: t }] }, taskType, outputDimensionality: 768 })) })
           });
-          if ((r.status === 429 || r.status >= 500) && attempt < 3) { attempt++; await new Promise((s) => setTimeout(s, 1500 * 2 ** attempt + Math.random() * 500)); continue; }
+          if (!r.ok && typeof countGeminiUse === 'function') countGeminiUse(model, true);
+          if ((r.status === 429 || r.status >= 500) && attempt < (auto ? 0 : 2)) { attempt++; await new Promise((s) => setTimeout(s, 1500 * 2 ** attempt + Math.random() * 500)); continue; }
           if ((r.status === 404 || r.status === 400) && models.indexOf(model) < models.length - 1 && !embedBatch.ok) { model = models[models.indexOf(model) + 1]; continue; }
           break;
         }
@@ -7616,8 +7619,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         $('cc-vec-dim').textContent = rows[0]?.vec?.length || '—';
         return { rows, docs, ids };
       },
-      async syncAll(manual = false) {
+      async syncAll(manual = false, auto = false) {
         if (this.busy || !key()) { if (manual && !key()) showToast('أدخل مفتاح Gemini API أولاً'); return; }
+        if (auto && (state.isChatThinking || document.hidden || navigator.onLine === false)) return;   // never competes with the chat
         this.busy = true;
         try {
           const { docs, rows } = await this.stats();
@@ -7627,7 +7631,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
           for (let i = 0; i < todo.length; i += 50) {
             const part = todo.slice(i, i + 50);
             progress(`فهرسة ${Math.min(i + 50, todo.length)}/${todo.length}`, (i / todo.length) * 100);
-            const vecs = await embedBatch(part.map((d) => d.text), 'RETRIEVAL_DOCUMENT');
+            const vecs = await embedBatch(part.map((d) => d.text), 'RETRIEVAL_DOCUMENT', { auto });
+            if (auto && i + 50 < todo.length) break;      // background: one batch per run, the rest on the next (≥ 60 s later)
             await VDB.put(part.map((d, j) => ({ ...d, vec: vecs[j], at: Date.now() })));
           }
           progress('اكتملت الفهرسة', 100);
@@ -7847,7 +7852,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         this.inCtx = this.outCtx = null; this.analyser = null; CallViz.analyser = null;
         const el = $('cc-live-state'); if (el) el.textContent = 'غير متصل';
         if (state.currentTab === 'chat') renderActiveChat();
-        VectorMemory.syncAll();
+        scheduleMemoryIndex();
       }
     };
 
@@ -7858,16 +7863,24 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     window.endLiveCall = () => { if (Live.on || Live.ws) Live.stop(); legacyEnd(); };
     window.addEventListener('pagehide', () => Live.on && Live.stop());
 
-    // Auto-index new meals and chats (debounced)
-    let t = null; const schedule = () => { clearTimeout(t); t = setTimeout(() => VectorMemory.syncAll(), 4000); };
-    const origAdd = window.addNewMeal; window.addNewMeal = function (...a) { const r = origAdd.apply(this, a); schedule(); return r; };
-    const origSend = window.sendChatMessage; window.sendChatMessage = async function (...a) { const r = await origSend.apply(this, a); schedule(); return r; };
+    // Auto-index new meals and chats: throttled to at most ONE embeddings request per 60 s, only after something the user
+    // did (never at startup, never while idle), skipped while سُعرة is answering. «فهرسة كل البيانات» stays manual.
+    const MEMORY_GAP = 60000; let memT = null, memLast = 0;
+    function scheduleMemoryIndex() {
+      if (!key()) return;
+      clearTimeout(memT);
+      memT = setTimeout(() => { memT = null; if (state.isChatThinking) return scheduleMemoryIndex(); memLast = Date.now(); VectorMemory.syncAll(false, true); }, Math.max(MEMORY_GAP, memLast + MEMORY_GAP - Date.now()));
+    }
+    window.scheduleMemoryIndex = scheduleMemoryIndex;
+    const origAdd = window.addNewMeal; window.addNewMeal = function (...a) { const r = origAdd.apply(this, a); scheduleMemoryIndex(); return r; };
+    const origSend = window.sendChatMessage; window.sendChatMessage = async function (...a) { const r = await origSend.apply(this, a); scheduleMemoryIndex(); return r; };
 
     // Render Command Center when opened
     const origSwitch = window.switchTab;
     window.switchTab = function (name) { origSwitch(name); if (name === 'command') { V5Config.fill(); VectorMemory.stats(); } };
 
-    window.addEventListener('load', () => setTimeout(() => { PatternEngine.restore(); if (key()) VectorMemory.syncAll(); }, 2500));
+    // Startup: only the saved insights are shown (local). No embeddings / AI request on load.
+    window.addEventListener('load', () => setTimeout(() => { PatternEngine.restore(); }, 2500));
   })();
   </script>
 </body>

@@ -888,7 +888,7 @@ const SCAN_COLORS = () => {
     const ctx = await newContext(browser); mockAll(ctx, { gemini: { listed: ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-embedding-001'] } });
     const page = await ctx.newPage(); watch(page, 'gemini-list');
     await seedLegacy(page); await openApp(page);
-    await page.waitForFunction(() => Gem.listed && Gem.listed.size > 0, null, { timeout: 8000 }); await page.evaluate(() => { populateModelDropdowns(); switchTab('settings'); });
+    await page.evaluate(async () => { await Gem.refreshModels(true); populateModelDropdowns(); switchTab('settings'); });   // as after «حفظ» / «اختبار الاتصال»
     const opts = await page.evaluate(() => ({ chat: [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value), meal: [...document.querySelectorAll('#select-gemini-model option')].map((o) => o.value), note: document.getElementById('models-available-note').textContent }));
     ok('ListModels: only the models my key can use are shown (3.8 Flash hidden when unavailable)', !opts.meal.includes('gemini-3.8-flash') && opts.meal.includes('gemini-3.5-flash-lite') && /3\.6 Flash/.test(opts.note), JSON.stringify(opts));
     await page.evaluate(() => switchTab('chat')); await send(page, 'هلا');
@@ -908,7 +908,24 @@ const SCAN_COLORS = () => {
     await seedLegacy(page); await openApp(page);
     await page.evaluate(() => VectorMemory.syncAll(true)); await page.waitForTimeout(800);
     const em = M.gemini.filter((l) => l.api === 'embed').map((l) => l.model);
-    ok('embeddings: semantic memory uses gemini-embedding-001 and falls back to gemini-embedding-2 when unavailable (key in header)', em[0] === 'gemini-embedding-001' && em.includes('gemini-embedding-2') && await page.evaluate(async () => (await VectorMemory.stats()).rows.length > 0) && M.gemini.filter((l) => l.api === 'embed').every((l) => l.key === 'AIzaTEST-old-key' && !/key=/.test(l.url)), em.join(','));
+    ok('embeddings: «فهرسة كل البيانات» (manual) uses gemini-embedding-001 and falls back to gemini-embedding-2 when unavailable (key in header)', em[0] === 'gemini-embedding-001' && em.includes('gemini-embedding-2') && await page.evaluate(async () => (await VectorMemory.stats()).rows.length > 0) && M.gemini.filter((l) => l.api === 'embed').every((l) => l.key === 'AIzaTEST-old-key' && !/key=/.test(l.url)), em.join(','));
+    await ctx.close();
+  }
+
+  {
+    // STEP 3: ZERO AI requests on page load or while idle (Gemini key + verified DeepSeek key saved)
+    const ctx = await newContext(browser); const M = mockAll(ctx);
+    const page = await ctx.newPage(); watch(page, 'zero-requests');
+    await seedLegacy(page, { dsKey: 'sk-test-123456' });   // an unverified DeepSeek key used to be auto-tested on load
+    await openApp(page); await page.waitForTimeout(4500);       // past the old 2.5 s auto-index + boot checks
+    const aiOnLoad = () => [...M.gemini.map((l) => l.api + ' ' + l.url.slice(0, 80)), ...M.ds.map((u) => 'deepseek ' + u.path)];
+    ok('startup: ZERO AI requests on page load (no ListModels, no generate, no embeddings, no DeepSeek check)', aiOnLoad().length === 0, aiOnLoad().join(' | '));
+    await page.evaluate(() => { switchTab('chat'); }); await page.waitForTimeout(1500);
+    ok('idle: still zero requests while the app sits open', aiOnLoad().length === 0, aiOnLoad().join(' | '));
+    await send(page, 'هلا');
+    const embedsSoon = () => M.gemini.filter((l) => l.api === 'embed').length;
+    await page.waitForTimeout(4500);
+    ok('memory: no embeddings request right after a chat (auto-index waits ≥ 60 s and never blocks the chat)', embedsSoon() === 0 && await page.evaluate(() => typeof scheduleMemoryIndex === 'function'), String(embedsSoon()));
     await ctx.close();
   }
 
