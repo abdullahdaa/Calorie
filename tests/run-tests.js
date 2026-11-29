@@ -245,6 +245,12 @@ function mockGemini(ctx, behaviour = {}) {
     if (ia && behaviour.iaUnsupported) return fail(404, 'Method not found.');
     if (!CURRENT.includes(model)) return fail(404, RETIRED_MSG(model));
     if (behaviour.down && behaviour.down[model]) { const d = behaviour.down[model]; return fail(d[0], d[1]); }
+    // (a) free key: the built-in search tools are answered with 429 (not 400)
+    if (behaviour.searchQuota && (v.search || v.url)) return route.fulfill({ status: 429, headers: h, body: JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaMetric: 'generativelanguage.googleapis.com/search_grounding_requests', quotaId: 'SearchGroundingRequestsPerDayPerProject-FreeTier' }] }] } }) });
+    // (b) a REAL quota 429 (per-minute free tier) with RetryInfo
+    if (behaviour.quota) return route.fulfill({ status: 429, headers: h, body: JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota, please check your plan and billing details. Please retry in 37.4s.', details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaMetric: 'generativelanguage.googleapis.com/generate_content_free_tier_requests', quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }, { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '37s' }] } }) });
+    // YouTube video input refused
+    if (behaviour.videoFail && v.video) return fail(400, 'Request contains an invalid argument: cannot fetch the video at the provided file_uri.');
     const banned = ['temperature', 'top_p', 'topP', 'top_k', 'topK', 'thinkingConfig', 'thinking_budget', 'thinkingBudget'].filter((k) => k in gc);
     if (banned.length) return fail(400, `Invalid argument: ${banned[0]} is not supported for ${model}.`);
     if (ia && (!Array.isArray(body.input) || body.input.some((s) => !['user_input', 'model_output', 'thought', 'function_call', 'function_result', 'google_search_call', 'google_search_result', 'url_context_call', 'url_context_result'].includes(s.type)))) return fail(400, 'Invalid JSON payload received. Unknown step type in input.');
@@ -794,28 +800,74 @@ const SCAN_COLORS = () => {
   }
   {
     // (b) Every model fails differently → the user sees EACH model's own error (never only the last one)
-    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [429, 'Resource exhausted: quota for gemini-3.8-flash'], 'gemini-3.6-flash': [503, 'The model is overloaded. Please try again later.'], 'gemini-3.5-flash-lite': [500, 'Internal error encountered.'] } } });
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [404, 'models/gemini-3.8-flash is not found for API version v1beta, or is not supported for generateContent.'], 'gemini-3.6-flash': [503, 'The model is overloaded. Please try again later.'], 'gemini-3.5-flash-lite': [500, 'Internal error encountered.'] } } });
     const page = await ctx.newPage(); watch(page, 'gemini-errors');
     await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
     await send(page, 'هلا');
     const err = await lastMsg(page);
-    ok('errors: when all models fail, the chat shows every model with its own error', err.error && /gemini-3\.8-flash/.test(err.text) && /quota/.test(err.text) && /gemini-3\.6-flash/.test(err.text) && /overloaded/.test(err.text) && /gemini-3\.5-flash-lite/.test(err.text) && /Internal error/.test(err.text) && !/2\.5-flash-lite/.test(err.text), err.text);
+    ok('errors: when all models fail (404 / 503 / 500), the chat shows every model with its own error', err.error && /gemini-3\.8-flash/.test(err.text) && /HTTP 404/.test(err.text) && /gemini-3\.6-flash/.test(err.text) && /overloaded/.test(err.text) && /gemini-3\.5-flash-lite/.test(err.text) && /Internal error/.test(err.text) && !/2\.5-flash-lite/.test(err.text), err.text);
     await page.evaluate(() => switchTab('settings')); await page.click('#btn-diag-run');
     await page.waitForFunction(() => !Diagnostics.running && Diagnostics.rows.length >= 7, null, { timeout: 30000 });
     const bad = await page.evaluate(() => Diagnostics.rows.filter((r) => /gemini-3\.(8|6)-flash · /.test(r.name)).map((r) => r.ok + ':' + r.detail));
-    ok('diagnostics: shows ✗ + the exact API error per model', bad.length === 4 && bad.every((x) => /^false:/.test(x)) && bad.some((x) => /HTTP 429/.test(x) && /quota/.test(x)) && bad.some((x) => /HTTP 503/.test(x)), bad.join(' | '));
+    ok('diagnostics: shows ✗ + the exact API error per model', bad.length === 4 && bad.every((x) => /^false:/.test(x)) && bad.some((x) => /HTTP 404/.test(x)) && bad.some((x) => /HTTP 503/.test(x)), bad.join(' | '));
     await ctx.close();
   }
   {
     // (c) The coach model is down → 3.6 Flash answers (fallback), never an old model; analysis: lite → 3.6 fallback
-    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [503, 'overloaded'], 'gemini-3.5-flash-lite': [429, 'quota'] } } });
+    // TESTING (c): a 404 model → falls back to the next model
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { down: { 'gemini-3.8-flash': [404, 'models/gemini-3.8-flash is not found for API version v1beta.'], 'gemini-3.5-flash-lite': [503, 'overloaded'] } } });
     const page = await ctx.newPage(); watch(page, 'gemini-fallback');
     await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
     await send(page, 'هلا');
     const fb = await lastMsg(page);
-    ok('fallback: coach 3.8 Flash down → answered by 3.6 Flash', fb.model === 'gemini-3.6-flash' && !fb.error, JSON.stringify({ m: fb.model }));
+    ok('(c) 404 model: coach 3.8 Flash 404 → answered by 3.6 Flash (fallback)', fb.model === 'gemini-3.6-flash' && !fb.error, JSON.stringify({ m: fb.model }));
     const und = await page.evaluate(async () => { const r = await understandMeal('كوب حليب', [], ''); return r.via; });
-    ok('fallback: meal analysis 3.5 Flash Lite busy → 3.6 Flash', /3\.6 Flash/.test(und), und);
+    ok('fallback: meal analysis 3.5 Flash Lite busy (503) → 3.6 Flash', /3\.6 Flash/.test(und), und);
+    await ctx.close();
+  }
+  {
+    // TESTING (a): free key — google_search / url_context answered with 429. Chat must still answer.
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { searchQuota: true } });
+    const page = await ctx.newPage(); watch(page, 'free-key-search');
+    await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
+    const coach = () => M.gemini.filter((l) => /أنت «سُعرة»/.test(l.sys || ''));
+    await send(page, 'هلا');
+    ok('(a) free key, search OFF (default): one request, no search tools, answer arrives', coach().length === 1 && !coach()[0].tools.includes('google_search') && /هلا والله/.test((await lastMsg(page)).text), JSON.stringify(coach().map((x) => x.tools.length)));
+    await page.evaluate(() => setWebSearch(true));
+    await send(page, 'وش أخبار المكملات؟');
+    const tr = coach().slice(1);
+    const a1 = await lastMsg(page);
+    ok('(a) free key, search ON → 429 → the SAME model retried once WITHOUT google_search / url_context (meal functions kept) and the chat still answers', tr.length === 2 && tr[0].tools.includes('google_search') && tr[1].model === tr[0].model && tr[1].api === tr[0].api && !tr[1].tools.includes('google_search') && !tr[1].tools.includes('url_context') && tr[1].tools.includes('add_meal') && !a1.error && /هلا والله/.test(a1.text), JSON.stringify(tr.map((x) => [x.model, x.api, x.tools.join('+')])));
+    const st = await page.evaluate(() => ({ toggle: state.webSearch, ls: localStorage.getItem('su3rah_web_search_v11'), blocked: searchBlockedKey(), toast: document.getElementById('toast-text').innerText, ui: (switchTab('settings'), document.getElementById('web-search-toggle').checked), note: document.getElementById('web-search-note').innerText }));
+    ok('(a) … «search blocked» remembered for this key, Settings switch turned OFF, message «البحث في الإنترنت غير متاح لمفتاحك المجاني» shown', st.toggle === false && st.ls === '0' && st.blocked && st.ui === false && /البحث في الإنترنت غير متاح لمفتاحك المجاني/.test(st.toast) && /رفض أدوات البحث/.test(st.note), JSON.stringify(st));
+    await page.evaluate(() => switchTab('chat'));
+    const n0 = coach().length;
+    await send(page, 'وش أتعشى؟');
+    ok('(a) … next message: a single request without search tools', coach().length === n0 + 1 && !coach().slice(-1)[0].tools.includes('google_search'));
+    await page.reload(); await booted(page);
+    ok('(a) … still OFF after reload (stored per key, not the key itself)', await page.evaluate(() => !webSearchOn() && !/AIza/.test(localStorage.getItem('su3rah_search_blocked_v11') || '')));
+    await ctx.close();
+  }
+  {
+    // TESTING (b): a REAL quota 429 (no tools involved) → a clear wait message, no cascade through every model
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { quota: true } });
+    const page = await ctx.newPage(); watch(page, 'real-quota');
+    await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
+    await send(page, 'هلا');
+    const q = await lastMsg(page); const gen = M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent');
+    ok('(b) real quota 429: «وصلت للحد المؤقت، حاول بعد 37 ثانية» + the model\'s own error', q.error && /وصلت للحد المؤقت، حاول بعد 37 ثانية/.test(q.text) && /gemini-3\.8-flash/.test(q.text) && /HTTP 429/.test(q.text), q.text);
+    ok('(b) … stopped after ONE request: no cascade to other models', gen.length === 1 && gen[0].model === 'gemini-3.8-flash', JSON.stringify(gen.map((x) => x.model)));
+    await ctx.close();
+  }
+  {
+    // STEP 4: a YouTube link the API refuses → answered without it, and سُعرة says so briefly
+    const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { videoFail: true } });
+    const page = await ctx.newPage(); watch(page, 'video-fail');
+    await seedLegacy(page); await openApp(page); await page.evaluate(() => switchTab('chat'));
+    await send(page, 'لخّص https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    const vr = M.gemini.filter((l) => /أنت «سُعرة»/.test(l.sys || ''));
+    const last = JSON.stringify(vr.slice(-1)[0].body.input.slice(-1)[0]);
+    ok('YouTube: sent as a video input (not url_context); refused → same model retried once WITHOUT the video, with a note to say so briefly; answer arrives', vr.length === 2 && JSON.stringify(vr[0].body.input).includes('"type":"video"') && !vr[0].tools.includes('url_context') && vr[1].model === vr[0].model && !last.includes('"type":"video"') && /تعذّر إرسال الفيديو/.test(last) && !(await lastMsg(page)).error && /تعذّر تحليل الفيديو/.test(await lastToast(page)), JSON.stringify({ n: vr.length, t: await lastToast(page) }));
     await ctx.close();
   }
   {

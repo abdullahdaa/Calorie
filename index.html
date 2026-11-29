@@ -3018,10 +3018,12 @@
     const GEM_LS_MODELS = 'su3rah_gemini_models_v10';      // NEW cache key: ListModels for the saved key (no user data)
     const GEM_LS_NOREV = 'su3rah_ia_norev_v10';            // '1' if this browser's CORS preflight rejected Api-Revision
     const gemModelName = (id) => (SUPPORTED_MODELS.find((m) => m.id === id) || {}).name || id;
-    function countGeminiUse(model) {
+    // Per-model request counter for «استهلاك اليوم» (localStorage 'su3rah-usage', reset daily). c = requests, e = failed ones.
+    function countGeminiUse(model, failed = false) {
       try { const t = new Date(); const day = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate();
-        let u = JSON.parse(localStorage.getItem('su3rah-usage') || 'null') || {}; if (u.day !== day) u = { day, c: {} };
-        u.c[model] = (u.c[model] || 0) + 1; localStorage.setItem('su3rah-usage', JSON.stringify(u)); window.dispatchEvent(new Event('su3rah-usage')); } catch (_) {}
+        let u = JSON.parse(localStorage.getItem('su3rah-usage') || 'null') || {}; if (u.day !== day || !u.c) u = { day, c: {} };
+        if (failed) { u.e = u.e || {}; u.e[model] = (u.e[model] || 0) + 1; } else u.c[model] = (u.c[model] || 0) + 1;
+        localStorage.setItem('su3rah-usage', JSON.stringify(u)); window.dispatchEvent(new Event('su3rah-usage')); } catch (_) {}
     }
     // OpenAPI-style schema (type: 'OBJECT') ⇄ JSON Schema (type: 'object')
     function toJsonSchema(s) {
@@ -3076,6 +3078,41 @@
     const SEARCH_TOOL_TYPES = ['google_search', 'url_context'];
     const hasSearchTools = (tools) => Array.isArray(tools) && tools.some((t) => t && SEARCH_TOOL_TYPES.includes(t.type));
     const stripSearchTools = (tools) => (tools || []).filter((t) => !(t && SEARCH_TOOL_TYPES.includes(t.type)));
+    // A failed HTTP response → GemError with the exact message AND the full error JSON (shown in تشخيص الاتصال).
+    async function gemHttpError(api, r) {
+      const txt = await r.text().catch(() => ''); let j = null; try { j = JSON.parse(txt); } catch (_) {}
+      const er = (j && j.error) || {};
+      let retryAfter = null; try { retryAfter = r.headers.get('retry-after'); } catch (_) {}
+      return new GemError({ api, status: r.status, message: er.message || er.status || (txt && !j ? txt.slice(0, 300) : '') || `HTTP ${r.status}`, raw: j || (txt ? txt.slice(0, 4000) : null), retryAfter });
+    }
+    // 429 → seconds to wait (RetryInfo.retryDelay, «retry in 37s», Retry-After) + whether it is a per-day limit.
+    function quotaInfo(e) {
+      const details = (e && e.raw && e.raw.error && Array.isArray(e.raw.error.details)) ? e.raw.error.details : [];
+      let sec = null;
+      const ri = details.find((d) => d && d.retryDelay != null); if (ri) sec = parseFloat(String(ri.retryDelay));
+      if (!(sec > 0)) { const m = String((e && e.message) || '').match(/retry in\s*([\d.]+)\s*(ms|s)/i); if (m) sec = m[2].toLowerCase() === 'ms' ? Number(m[1]) / 1000 : Number(m[1]); }
+      if (!(sec > 0) && e && e.retryAfter) sec = parseFloat(e.retryAfter);
+      sec = sec > 0 && isFinite(sec) ? Math.ceil(sec) : null;
+      const ids = details.flatMap((d) => (d && d.violations) || []).map((v) => `${v.quotaId || ''} ${v.quotaMetric || ''}`).join(' ');
+      const daily = /PerDay|per[ _-]?day|daily/i.test(ids + ' ' + ((e && e.message) || ''));
+      return { sec, daily };
+    }
+    function quotaText(e) {
+      const q = quotaInfo(e);
+      if (q.daily) return `وصلت للحد اليومي المجاني لنموذج ${shortModelName(e.model || '')}. حاول بعد ${q.sec || 60} ثانية، أو اختر نموذجاً آخر من الإعدادات، أو انتظر حتى الغد.`;
+      return `وصلت للحد المؤقت، حاول بعد ${q.sec || 60} ثانية`;
+    }
+    // A YouTube video attached as a video input (fileData.fileUri / { type: 'video', uri })
+    const inputHasVideo = (input) => (input || []).some((st) => st && st.type === 'user_input' && (st.content || []).some((c) => c && c.type === 'video'));
+    // Removes the video IN PLACE (so later tool rounds do not resend it) and asks سُعرة to say so briefly.
+    function dropVideoInput(input) {
+      (input || []).forEach((st) => {
+        if (!st || st.type !== 'user_input' || !(st.content || []).some((c) => c && c.type === 'video')) return;
+        st.content = st.content.filter((c) => !(c && c.type === 'video'));
+        st.content.push({ type: 'text', text: '(ملاحظة من التطبيق: تعذّر إرسال الفيديو المرفق إلى سُعرة. ابدأ ردك بجملة قصيرة تقول فيها إنك لم تتمكن من مشاهدة الفيديو، ثم أجب بما تستطيع.)' });
+      });
+    }
+    const isVideoRefusal = (e) => !!e && [400, 403, 413, 429, 500].includes(e.status);
     const isToolRefusal = (e) => !!e && (e.status === 429 || e.status === 403 || (e.status === 400 && /tool|function|search|url_context|url context|grounding|retrieval/i.test(String(e.message || ''))));
     // Short Arabic reason + the exact API text (never hidden)
     function gemReason(e) {
@@ -3142,11 +3179,11 @@
           // A rejected CORS preflight looks like a network TypeError: retry once without Api-Revision and remember it.
           r = await send(false); this.noRev = true; try { localStorage.setItem(GEM_LS_NOREV, '1'); } catch (_) {}
         }
-        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new GemError({ api: 'interactions', status: r.status, message: (j.error && (j.error.message || j.error.status)) || `HTTP ${r.status}` }); }
+        if (!r.ok) throw await gemHttpError('interactions', r);
         const steps = []; const citations = []; let failure = null, status = '';
         const addText = (st, t) => { st.content = st.content || []; const last = st.content[st.content.length - 1]; if (last && last.type === 'text') last.text += t; else st.content.push({ type: 'text', text: t }); };
         const collect = (anns) => (anns || []).forEach((a) => { if (a && a.url) citations.push({ uri: a.url, title: a.title || '' }); });
-        const modelText = () => steps.filter((s) => s && s.type === 'model_output').map((s) => (s.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('')).join('');
+        const modelText = () => steps.filter((s) => s && s.type === 'model_output').map((s) => (s.content || []).filter((c) => c && c.type === 'text' && !c.thought).map((c) => c.text).join('')).join('');
         const onEvent = (ev) => {
           if (!ev || typeof ev !== 'object') return;
           const t = ev.event_type;
@@ -3187,7 +3224,7 @@
         if (req.toolChoice && req.toolChoice.allowed_tools) body.toolConfig = { functionCallingConfig: { mode: String(req.toolChoice.allowed_tools.mode || 'any').toUpperCase(), allowedFunctionNames: req.toolChoice.allowed_tools.tools } };
         const url = `${API_BASE}/models/${model}:${o.stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`;
         const r = await fetchWithTimeout(url, { method: 'POST', signal: o.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.key() }, body: JSON.stringify(body) }, o.timeout);
-        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new GemError({ api: 'generateContent', status: r.status, message: (j.error && j.error.message) || `HTTP ${r.status}` }); }
+        if (!r.ok) throw await gemHttpError('generateContent', r);
         let text = ''; const steps = []; const citations = []; let finish = '';
         const take = (p) => {
           if (!p || p.thought) return;
@@ -3224,36 +3261,58 @@
         if (hasSearchTools(req.tools) && !webSearchOn()) req = { ...req, tools: stripSearchTools(req.tools) };
         const chain = (o.only ? [o.only] : this.chain(o.model, o.fallback)).slice(0, o.maxModels || 3);
         const attempts = [];
+        // Every model's own error, never only the last one.
+        const fail = (code, head) => {
+          const lines = attempts.map((a) => `• ${a.model} (${a.api}): ${gemReason(a)} — ${a.status ? 'HTTP ' + a.status + ' · ' : ''}${String(a.message || '').slice(0, 220)}`);
+          return Object.assign(new AIError(code, 'gemini', head + (lines.length ? '\n' + lines.join('\n') : '')), { attempts });
+        };
         const trustList = chain.some((m) => this.isAvailable(m));   // a list with none of the current ids is not trusted
+        let videoDropped = false;
         for (const model of chain) {
           if (!o.only && trustList && !this.isAvailable(model)) { attempts.push({ model, api: 'ListModels', kind: 'unlisted', message: 'غير موجود في ListModels لهذا المفتاح' }); continue; }
           const opts = { stream: !!o.stream, onDelta: o.onDelta, signal: o.signal, timeout: o.timeout || 120000 };
           const tries = [];
           if (this.mode[model] !== 'gc') tries.push('interactions');
           tries.push('generateContent');
-          let noFormat = false, tools = req.tools;
+          let noFormat = false, tools = req.tools, searchCut = null;
           for (let i = 0; i < tries.length; i++) {
             const api = tries[i];
             try {
               countGeminiUse(model);
-              const res = api === 'interactions' ? await this.interactions(model, { ...req, tools }, { ...opts, noFormat }) : await this.generateContent(model, { ...req, tools }, opts);
+              const r2 = { ...req, tools };
+              const res = api === 'interactions' ? await this.interactions(model, r2, { ...opts, noFormat }) : await this.generateContent(model, r2, opts);
               if (!res.text.trim() && !res.calls.length) throw new GemError({ api, status: 0, message: `رد فارغ${res.finish ? ' (' + res.finish + ')' : ''}` });
               if (api === 'generateContent' && tries[0] === 'interactions') this.mode[model] = 'gc';
-              return { ...res, model, attempts };
+              // It worked only after the search tools were removed → this key cannot use them: remember, switch OFF, say it once.
+              if (searchCut && searchCut.blocked) markSearchBlocked(searchCut.status);
+              return { ...res, model, attempts, searchDropped: !!searchCut, videoDropped };
             } catch (e0) {
               if (isStop(e0) || (e0 && e0.name === 'StopError')) throw e0;
               const e = e0 instanceof GemError ? e0 : new GemError({ api, status: 0, kind: e0 && e0.name === 'AbortError' ? 'timeout' : 'network', message: e0 && e0.name === 'AbortError' ? 'انتهت المهلة' : `تعذّر الاتصال (${(e0 && e0.message) || 'network'})` });
-              e.api = api; attempts.push({ model, api, status: e.status, kind: e.kind, message: e.message });
+              e.api = api; e.model = model; countGeminiUse(model, true);
+              attempts.push({ model, api, status: e.status, kind: e.kind, message: e.message, raw: e.raw, tools: (tools || []).map((t) => t.type === 'function' ? t.name : t.type) });
+              // 1) Search tools refused (free keys: 429 / 403; some models: a 400 about tools) → the SAME model and API,
+              //    once, without google_search / url_context. Function tools (meal actions) are kept.
+              if (!searchCut && hasSearchTools(tools) && isToolRefusal(e)) {
+                const hadFns = tools.some((t) => t.type === 'function');
+                searchCut = { status: e.status, blocked: e.status !== 400 || !hadFns };   // 400 + functions = «no combo» on this model, not the key
+                tools = stripSearchTools(o.reduceTools ? o.reduceTools(tools, e) : tools);
+                tries.splice(i + 1, 0, api); continue;
+              }
+              // 2) The attached YouTube video was refused / too heavy → the same model once without it (سُعرة says so).
+              if (!videoDropped && inputHasVideo(req.input) && isVideoRefusal(e)) { dropVideoInput(req.input); videoDropped = true; tries.splice(i + 1, 0, api); continue; }
+              // 3) The key itself is refused → stop.
               if (e.status === 401 || e.status === 403 || /API key not valid|API_KEY_INVALID/i.test(e.message)) throw Object.assign(new AIError('badkey', 'gemini', 'مفتاح Gemini مرفوض: ' + e.message), { attempts });
-              // Same model, smaller request: a rejected structured-output schema or tool combination.
+              // 4) A REAL quota 429 (no search tools involved any more) → stop with the wait time. No cascade through every model.
+              if (e.status === 429 || /RESOURCE_EXHAUSTED/i.test(e.message)) throw Object.assign(fail('quota', quotaText(e)), { retryAfter: quotaInfo(e).sec });
+              // 5) Same model, smaller request: a rejected structured-output schema.
               if (api === 'interactions' && e.status === 400 && /response_format|schema/i.test(e.message) && req.schema && !noFormat) { noFormat = true; tries.splice(i + 1, 0, 'interactions'); continue; }
-              if (e.status === 400 && tools && tools.length > 1 && /tool|function|search|url_context|grounding/i.test(e.message) && o.reduceTools) { tools = o.reduceTools(tools); tries.splice(i + 1, 0, api); continue; }
-              if (api === 'interactions' && !this.unsupported(e)) break;     // a model-level error: move on to the next model
+              // 6) Interactions endpoint unsupported here → generateContent; any other model-level error (404 / 503 / 500 …) → next model.
+              if (api === 'interactions' && !this.unsupported(e)) break;
             }
           }
         }
-        const lines = attempts.map((a) => `• ${a.model} (${a.api}): ${gemReason(a)} — ${a.status ? 'HTTP ' + a.status + ' · ' : ''}${String(a.message || '').slice(0, 220)}`);
-        throw Object.assign(new AIError('busy', 'gemini', 'تعذّر الوصول لكل نماذج Gemini:\n' + lines.join('\n')), { attempts });
+        throw fail('busy', 'تعذّر الوصول لكل نماذج Gemini:');
       }
     };
 
@@ -4648,6 +4707,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
               level: forced ? 'functions' : 'all', prefer: recipeish ? 'functions' : 'search',
               toolChoice: forced && round === 0 ? { allowed_tools: { mode: 'any', tools: intent.allowed } } : null });
             used = r.model; citations.push(...(r.citations || []));
+            if (r.videoDropped && !run.videoDropped) { run.videoDropped = true; showToast('تعذّر تحليل الفيديو — أجاب سُعرة بدونه', { icon: 'info', ms: 3500 }); }
             if (r.calls.length && round < 4) {
               input.push(...r.steps);                       // the model's own steps (thoughts + signatures + calls) go back unchanged
               for (const fc of r.calls) { const res = await executeCoachFunction(fc, run); input.push({ type: 'function_result', call_id: fc.id, name: fc.name, result: JSON.stringify(res) }); }
@@ -4761,7 +4821,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         const res = await Gem.run({ input: [userStep('أجب بكلمة واحدة فقط: متصل')], maxTokens: 1024 }, { model: state.selectedModel || ANALYSIS_MODEL, fallback: ANALYSIS_FALLBACK, timeout: 45000 });
         KeyStatus.gemini = { ok: true, text: `متصل · ${shortModelName(res.model)} · ${res.api === 'interactions' ? 'Interactions API' : 'generateContent'}` };
       } catch (e) {
-        KeyStatus.gemini = { ok: false, text: e.code === 'badkey' ? 'المفتاح مرفوض — ' + String(e.message).replace(/^مفتاح Gemini مرفوض: /, '').slice(0, 120) : e.code === 'offline' ? 'لا يوجد اتصال بالإنترنت' : 'فشل الاختبار — افتح «تشخيص الاتصال» لترى خطأ كل نموذج' };
+        KeyStatus.gemini = { ok: false, text: e.code === 'badkey' ? 'المفتاح مرفوض — ' + String(e.message).replace(/^مفتاح Gemini مرفوض: /, '').slice(0, 120) : e.code === 'offline' ? 'لا يوجد اتصال بالإنترنت' : e.code === 'quota' ? String(e.message).split('\n')[0] : 'فشل الاختبار — افتح «تشخيص الاتصال» لترى خطأ كل نموذج' };
       }
       renderApp();
     }
