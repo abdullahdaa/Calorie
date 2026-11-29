@@ -4573,7 +4573,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       if (level === 'functions') return fnTools();
       return [];
     }
-    async function geminiCoachRequest({ input, system, model, only, level, toolChoice, maxTokens, signal, onDelta, prefer }) {
+    async function geminiCoachRequest({ input, system, model, only, level, toolChoice, maxTokens, signal, onDelta, prefer, noUrlContext }) {
       const m0 = only || model;
       // A model that refused search+functions together: use one family — search only if it is ON and preferred, else functions.
       const lv = level === 'all' && ToolSupport[m0] === false ? (prefer === 'search' && webSearchOn() ? 'search' : 'functions') : level;
@@ -4583,7 +4583,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         if ((!err || err.status === 400) && tools.some((t) => t.type === 'function')) ToolSupport[(err && err.model) || m0] = false;
         return stripSearchTools(tools);
       };
-      return Gem.run({ input, system, tools: coachToolsFor(lv), toolChoice, maxTokens },
+      // A YouTube link travels as a video input (fileData.fileUri) — never through url_context.
+      let tools = coachToolsFor(lv); if (noUrlContext) tools = tools.filter((t) => t.type !== 'url_context');
+      return Gem.run({ input, system, tools, toolChoice, maxTokens },
         { model, fallback: COACH_FALLBACK, only, stream: true, onDelta, signal, timeout: 180000, reduceTools: reduce });
     }
 
@@ -4702,9 +4704,10 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
           const forced = intent.kind === 'add' || intent.kind === 'edit' || intent.kind === 'answer';
           const recipeish = /وصف|طبخ|اطبخ|مكونات|سعرات|ماكروز|عشاء|غداء|فطور|سناك|وجب/.test(userMsg.text || '') || !!pending || !!att.images;
           let final = null, used = null; const citations = [];
+          const links = userMsg.links || []; const ytOnly = links.length > 0 && links.every((u) => !!youTubeId(u));
           for (let round = 0; round < 5; round++) {
             const r = await geminiCoachRequest({ input, system: sys, model: choice.model, only: used, maxTokens, signal, onDelta: (t) => paintStreaming(t),
-              level: forced ? 'functions' : 'all', prefer: recipeish ? 'functions' : 'search',
+              level: forced ? 'functions' : 'all', prefer: recipeish ? 'functions' : 'search', noUrlContext: ytOnly,
               toolChoice: forced && round === 0 ? { allowed_tools: { mode: 'any', tools: intent.allowed } } : null });
             used = r.model; citations.push(...(r.citations || []));
             if (r.videoDropped && !run.videoDropped) { run.videoDropped = true; showToast('تعذّر تحليل الفيديو — أجاب سُعرة بدونه', { icon: 'info', ms: 3500 }); }
