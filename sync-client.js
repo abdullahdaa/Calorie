@@ -53,7 +53,7 @@
     if (code === 'db_not_configured') return new SyncError('قاعدة البيانات السحابية غير مربوطة على الخادم (DB).', code);
     if (status === 413) return new SyncError('سجل أكبر من الحد المسموح (512 كيلوبايت) — لم يُرفع.', 'too_large');
     if (code === 'encryption_not_configured') return new SyncError('تشفير المفاتيح غير مهيّأ على الخادم (ENCRYPTION_KEY).', code);
-    if (status === 400) return new SyncError('رفض الخادم البيانات (' + (code || 'bad_request') + ').', code);
+    if (status === 400) { const e = new SyncError('رفض الخادم البيانات (' + (code || 'bad_request') + ').', code); e.status = 400; e.index = body && Number.isInteger(body.index) ? body.index : -1; return e; }
     if (status === 404 || status === 405) return new SyncError('مسار المزامنة غير منشور على الخادم.', 'not_deployed');
     return new SyncError('تعذّرت المزامنة (HTTP ' + status + ').', 'http_' + status);
   }
@@ -176,18 +176,32 @@
   const wire = (r) => ({ type: r.type, id: r.id, updated_at: r.updated_at, deleted: r.deleted, payload: r.payload });
   // Pushes in batches of 100. After each batch the marker is saved (`onBatch`), so a refresh resumes instead of re-sending.
   async function pushAll(recs, m, onBatch) {
-    const res = { applied: 0, skipped: 0, tooBig: [] , sent: 0 };
+    const res = { applied: 0, skipped: 0, tooBig: [] , sent: 0, rejected: [] };
     const ok = [];
-    for (const r of recs) { if (enc.encode(JSON.stringify(r.payload)).length > MAX_BYTES - 64) res.tooBig.push(r.type + ':' + r.id); else ok.push(r); }
+    // One record the server can never accept (empty / non-string / over-200-char id) must not block the whole account: it is left out and reported.
+    const idOk = (r) => typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 200;
+    for (const r of recs) {
+      if (!idOk(r)) { res.rejected.push(r.type + ' (id length ' + String(r.id).length + ')'); continue; }
+      if (enc.encode(JSON.stringify(r.payload)).length > MAX_BYTES - 64) res.tooBig.push(r.type + ':' + r.id); else ok.push(r);
+    }
     for (let i = 0; i < ok.length; i += BATCH) {
-      const chunk = ok.slice(i, i + BATCH);
-      const j = await api('/api/sync/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ records: chunk.map(wire) }) }, PUSH_TIMEOUT_MS);
+      let chunk = ok.slice(i, i + BATCH), j;
+      // If the server still refuses one record of the batch (400 + its index), drop just that record and resend the rest.
+      for (let tries = 0; ; tries++) {
+        try { j = await api('/api/sync/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ records: chunk.map(wire) }) }, PUSH_TIMEOUT_MS); break; }
+        catch (e) {
+          if (!(e && e.status === 400 && e.index >= 0 && e.index < chunk.length && tries < 25)) throw e;
+          const bad = chunk[e.index]; res.rejected.push(bad.type + ' (' + e.code + ', id length ' + String(bad.id).length + ')');
+          chunk = chunk.filter((_, n) => n !== e.index); if (!chunk.length) { j = { applied: 0, skipped: 0 }; break; }
+        }
+      }
       res.applied += j.applied || 0; res.skipped += j.skipped || 0; res.sent += chunk.length;
       chunk.forEach((r) => { const k = key(r.type, r.id); m.rec[k] = { ...(m.rec[k] || {}), p: r.updated_at }; });
       if (onBatch) onBatch(i / BATCH + 1, Math.ceil(ok.length / BATCH));
       await saveMeta();
     }
     if (res.tooBig.length) console.warn(TAG + ' not uploaded (over 512 KB):', res.tooBig.join(', '));
+    if (res.rejected.length) console.warn(TAG + ' not uploaded (refused by the server):', res.rejected.join('; '));
     return res;
   }
   async function pullAll(since) {
@@ -418,7 +432,8 @@
     locals.forEach((r) => { if (!r.deleted && r.type !== 'settings' && rk.has(key(r.type, r.id))) cloud[r.type]++; });
     const report = { before, cloud, remoteTotal: countsOf(remote), sent: pr.sent, applied: pr.applied, skipped: pr.skipped, tooBig: pr.tooBig };
     S.lastReport = report; m.first.check = report;
-    if (Object.keys(before).some((t) => cloud[t] !== before[t])) {
+    const missing = Object.keys(before).reduce((a, t) => a + Math.max(0, before[t] - cloud[t]), 0);
+    if (Object.keys(before).some((t) => cloud[t] !== before[t]) && missing > (pr.rejected || []).length) {   // records the server refused (bad id) are reported in the console, not a failure
       await saveMeta();
       setStatus(`لم يكتمل الرفع — عدم تطابق: على جهازك ${before.meals} وجبة و${before.chats} محادثة و${before.weights} وزن، ووُجد في السحابة ${cloud.meals} و${cloud.chats} و${cloud.weights}.${pr.tooBig.length ? ' (' + pr.tooBig.length + ' سجل أكبر من 512KB)' : ''}`, 'err');
       return { mismatch: report };

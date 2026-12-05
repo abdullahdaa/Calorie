@@ -212,14 +212,15 @@ t('FIX5 the server key was used upstream; Settings has no USDA key field', usdaU
 for (const [step, hang] of [['config', '/api/config'], ['gsi-load', '/gsi/client'], ['post', '/api/auth/google'], ['me', '/api/me']]) {
   const D = await device('T-' + step, { hang: step === 'me' ? null : hang });
   if (step === 'me') await D.ctx.route('**/api/me', () => {});   // installed after startup: the post-login /api/me never answers
-  await D.pg.evaluate(() => { window.__SUB = 'user-T'; });
+  await D.pg.evaluate(() => { window.__SUB = 'user-T'; window.__AUTH_STEP_MS = 3000; window.__AUTH_GSI_MS = 3000; });   // production: 20 s / 30 s + one automatic retry
   const s0 = Date.now();
   await D.pg.evaluate(() => { openSignIn(); });
   if (step !== 'config' && step !== 'gsi-load') { await D.pg.waitForSelector('#fake-gsi', { timeout: 15000 }); await D.pg.click('#fake-gsi'); }
-  const got = await waitFor(D.pg, () => document.getElementById('signin-status').textContent === 'انتهت مهلة الاتصال، حاول مرة ثانية', null, 16000);
+  const got = await waitFor(D.pg, () => document.getElementById('signin-status').textContent.startsWith('انتهت مهلة الاتصال، حاول مرة ثانية'), null, 20000);
   const ms = Date.now() - s0;
   const log = D.logs.find((l) => l.startsWith('[su3rah-auth] ' + step + ': timeout'));
-  t(`FIX6 ${step} hangs → Arabic timeout message after ~10 s, logged with the step name`, got && ms >= 9500 && ms < 14000 && !!log, `${ms} ms · ${log}`);
+  const retryBtn = await D.pg.evaluate(() => !document.getElementById('signin-retry').classList.contains('hidden'));
+  t(`FIX6 ${step} hangs → Arabic timeout message (+ retry button), logged with the step name`, got && !!log && retryBtn, `${ms} ms · ${log}`);
   await D.ctx.close();
 }
 

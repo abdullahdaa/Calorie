@@ -5,7 +5,7 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v13.0.0';
+const VERSION = 'v14.0.0';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
@@ -52,6 +52,14 @@ async function networkFirst(request) {
   }
 }
 
+// App scripts (sync-client.js …) are network-first: stale-while-revalidate kept serving the OLD script for one extra launch after a deploy,
+// so a fix could appear «not applied» (e.g. sync still failing with invalid_id after the fix was published).
+async function networkFirstAsset(request) {
+  const cache = await caches.open(SHELL_CACHE);
+  try { const fresh = await fetch(request, { cache: 'no-store' }); if (fresh && fresh.ok) cache.put(request, fresh.clone()).catch(() => {}); return fresh; }
+  catch (err) { return (await cache.match(request)) || Response.error(); }
+}
+
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
@@ -74,6 +82,7 @@ self.addEventListener('fetch', (event) => {
   const isShellDoc = request.mode === 'navigate' || (sameOrigin && /\/(index\.html)?$/.test(url.pathname));
   if (sameOrigin && isShellDoc) { event.respondWith(networkFirst(request)); return; }
   if (sameOrigin && url.pathname.endsWith('/sw.js')) return;
+  if (sameOrigin && url.pathname.endsWith('.js')) { event.respondWith(networkFirstAsset(request)); return; }
   if (sameOrigin) { event.respondWith(staleWhileRevalidate(request, SHELL_CACHE)); return; }
   if (CACHEABLE_CDN.has(url.hostname)) { event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE)); return; }
   // Everything else: default browser behaviour.
