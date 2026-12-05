@@ -75,7 +75,7 @@ const ctxM = { basics: male, goal: 'cut', activity: 'moderate' }; const TD = C.t
 const mk = (cal) => ({ calories: cal, protein: Math.round(cal * 0.3 / 4), carbs: Math.round(cal * 0.45 / 4), fat: Math.round(cal * 0.25 / 9) });
 t('check: in range (−15 % cut) accepted', C.checkPlan(mk(Math.round(TD * 0.85)), ctxM).accepted === true);
 t('check: exactly on the −20 % and +20 % edges accepted', C.checkPlan(mk(Math.ceil(TD * 0.8)), ctxM).accepted && C.checkPlan(mk(Math.floor(TD * 1.2)), ctxM).accepted);
-t('check: just outside (−21 % / +21 %) rejected → local numbers + note', ['range'].every((r) => { const a = C.checkPlan(mk(Math.floor(TD * 0.79)), ctxM), b = C.checkPlan(mk(Math.ceil(TD * 1.21)), ctxM); return !a.accepted && a.reason === r && a.note && !b.accepted && b.reason === r && a.plan.source === 'local'; }));
+t('check: Gemini decides — a plan far from the formula (−30 % / +30 %) is accepted, only absurd (>6000) or unsafe (<= floor) numbers are refused', C.checkPlan(mk(Math.floor(TD * 0.7)), ctxM).accepted && C.checkPlan(mk(Math.ceil(TD * 1.3)), ctxM).accepted && C.checkPlan(mk(7000), ctxM).reason === 'range');
 t('check: crash diet (1000 kcal) rejected', C.checkPlan(mk(1000), ctxM).accepted === false);
 t('check: man at 1500 kcal rejected (must be ABOVE 1500), 1501 on a low TDEE passes the floor', C.checkPlan(mk(1500), { basics: male, goal: 'cut', activity: 'sedentary' }).reason !== 'ok');
 const smallM = { age: 50, sex: 'male', height: 160, weight: 50 };   // TDEE sedentary ≈ 1.2*(500+1000-250+5)=1506
@@ -83,7 +83,7 @@ t('check: man floor — 1500 → floor, 1520 → floor passes', (() => { const c
 const smallF = { age: 50, sex: 'female', height: 150, weight: 45 };   // TDEE sedentary ≈ 1.2*(450+937.5-250-161)=1171
 t('check: woman floor — 1200 is rejected, even if inside ±20 % of TDEE', (() => { const c = { basics: smallF, goal: 'maintain', activity: 'light' }; const td = C.tdee(smallF, 'light'); return C.checkPlan(mk(1200), c).reason === 'floor' && td * 1.2 > 1200; })());
 t('check: woman 1250 accepted when inside the band', (() => { const c = { basics: smallF, goal: 'maintain', activity: 'light' }; return C.checkPlan(mk(1250), c).accepted; })());
-t('check: bulk — +10 % accepted, +40 % rejected', C.checkPlan(mk(Math.round(TD * 1.1)), { ...ctxM, goal: 'bulk' }).accepted && !C.checkPlan(mk(Math.round(TD * 1.4)), { ...ctxM, goal: 'bulk' }).accepted);
+t('check: bulk — +10 % and +40 % both accepted (no formula band)', C.checkPlan(mk(Math.round(TD * 1.1)), { ...ctxM, goal: 'bulk' }).accepted && C.checkPlan(mk(Math.round(TD * 1.4)), { ...ctxM, goal: 'bulk' }).accepted);
 // Obesity (BMI >= 30): the full body weight must not drive calories / protein (155 cm, 200 kg used to get 2940 kcal, 294 g protein on a cut).
 const big = { age: 19, sex: 'male', height: 155, weight: 200 };
 const bigCut = C.localPlan(big, 'cut', 'sedentary');
@@ -91,7 +91,7 @@ t('obese: BMI and adjusted weight (ideal + 25 % of the excess)', C.isObese(big) 
 t('obese 155 cm / 200 kg, cut: about 1500-1800 kcal, not ~3000', bigCut.calories >= 1500 && bigCut.calories <= 1800, JSON.stringify(bigCut));
 t('obese cut: protein 100-190 g (not 294), carbs lower than protein x 1.2, macros add up', bigCut.protein >= 100 && bigCut.protein <= 190 && bigCut.carbs < bigCut.protein * 1.2 && Math.abs(bigCut.protein * 4 + bigCut.carbs * 4 + bigCut.fat * 9 - bigCut.calories) < 25);
 t('obese woman cut stays above the 1200 floor', C.localPlan({ age: 30, sex: 'female', height: 155, weight: 200 }, 'cut', 'sedentary').calories > 1200);
-t('obese: a 3000 kcal AI plan is rejected, a 1600 one is accepted', C.checkPlan({ calories: 3000, protein: 200, carbs: 300, fat: 100 }, { basics: big, goal: 'cut', activity: 'sedentary' }).accepted === false && C.checkPlan({ calories: 1600, protein: 140, carbs: 140, fat: 53 }, { basics: big, goal: 'cut', activity: 'sedentary' }).accepted === true);
+t('obese: a sensible Gemini plan (1600 kcal) is ACCEPTED, not replaced by the formula', C.checkPlan({ calories: 1600, protein: 140, carbs: 140, fat: 53 }, { basics: big, goal: 'cut', activity: 'sedentary' }).accepted === true);
 t('non-obese people are unchanged (BMI < 30 uses the real weight)', C.effWeight(male) === male.weight && !C.isObese(male));
 t('check: garbage (NaN, missing, negative, strings) rejected', [null, {}, { calories: NaN, protein: 1, carbs: 1, fat: 1 }, { calories: 2000, protein: -5, carbs: 1, fat: 1 }, { calories: '2000', protein: 1, carbs: 1, fat: 1 }].every((x) => C.checkPlan(x, ctxM).accepted === false));
 t('check: macros that do not add up to the calories rejected', C.checkPlan({ calories: 2300, protein: 10, carbs: 10, fat: 5 }, ctxM).reason === 'macros');
@@ -105,6 +105,12 @@ t('payload: only whitelisted saved answers', eq(Object.keys(pp).sort(), ['age', 
 t('payload: never carries the key, name, email or tokens', !/AIzaSECRET|عبدالله|a@b\.c|apiKey|token/.test(ps));
 t('payload: goal task sends only the basics', eq(Object.keys(C.buildPayload('goal', full, 'en')).sort(), ['age', 'height_cm', 'language', 'sex', 'weight_kg']));
 t('payload: no gym → no days / time', !('gym_days_per_week' in C.buildPayload('plan', { ...full, gym: false }, 'ar')));
+// Duration step + Gemini contract
+t('order: «duration» appears only for cut / bulk', C.stepsFor({ goal: 'cut' }).includes('duration') && C.stepsFor({ goal: 'bulk' }).includes('duration') && !C.stepsFor({ goal: 'maintain' }).includes('duration') && !C.stepsFor({}).includes('duration'));
+t('order: goal → duration → training for a cut; goal → training for maintain', C.nextStep('goal', { goal: 'cut' }) === 'duration' && C.nextStep('duration', { goal: 'cut' }) === 'training' && C.nextStep('goal', { goal: 'maintain' }) === 'training');
+t('payload: goal_months is sent for cut / bulk only, and only when valid', C.buildPayload('plan', { ...full, goal: 'cut', months: 3 }, 'ar').goal_months === 3 && !('goal_months' in C.buildPayload('plan', { ...full, goal: 'maintain', months: 3 }, 'ar')) && !('goal_months' in C.buildPayload('plan', { ...full, goal: 'cut', months: 'x' }, 'ar')) && !('goal_months' in C.buildPayload('plan', { ...full, goal: 'cut' }, 'ar')));
+t('gemini prompt: asks it to think (BMI / body composition, goal_months, outlook) — no fixed numbers', /dietitian/.test(C.FORMAT_PLAN) && /BMI/.test(C.FORMAT_PLAN) && /goal_months/.test(C.FORMAT_PLAN) && /outlook/.test(C.FORMAT_PLAN) && !/\d+%/.test(C.FORMAT_PLAN));
+t('parse: outlook is kept (short)', C.parsePlan('{"status":"plan","calories":1600,"protein":140,"carbs":140,"fat":53,"training":"a","outlook":"about 6 kg in 3 months, you can edit later"}').outlook.length > 5);
 t('parse: plan JSON (also inside a code fence)', C.parsePlan('```json\n{"status":"plan","calories":2200,"protein":160,"carbs":230,"fat":70,"training":"a b c"}\n```').calories === 2200);
 t('parse: ask JSON', C.parsePlan('{"status":"ask","question":"متى تتمرن؟"}').status === 'ask');
 t('parse: bad JSON → null', C.parsePlan('not json') === null && C.parseGoal('{"goal":"fly"}') === null && C.parseGoal('{"goal":"cut","reason":"r"}').goal === 'cut');

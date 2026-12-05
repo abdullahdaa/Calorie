@@ -51,8 +51,9 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     await page.waitForSelector('#onb:not(.hidden)', { timeout: 6000 }); await track(page);
     t('fresh profile: intro appears, dashboard hidden behind it', await onbVisible(page));
     t('welcome: first screen', await step(page) === 'welcome');
-    const t0 = Date.now(); await waitStep(page, 'lang', 5000); const dt = Date.now() - t0;
-    t('welcome: auto-advances in under 4 s', dt < 4000, dt + 'ms');
+    await page.waitForTimeout(5500);
+    t('welcome: STAYS until the user taps (no auto-advance after 5.5 s), with a visible button', await step(page) === 'welcome' && await page.locator('#onb .onb-welcome [data-act="skip"]').count() === 1);
+    await page.click('#onb .onb-welcome [data-act="skip"]'); await waitStep(page, 'lang', 3000);
     t('language: English is the default on a non-Arabic phone, two cards', await page.evaluate(() => document.getElementById('onb').lang === 'en' && document.querySelectorAll('#onb [data-act="lang"]').length === 2));
     await click(page, 'lang', 'en');
     t('language: saved in su3rah_lang_v1', (await ls(page, 'su3rah_lang_v1')) === 'en');
@@ -73,7 +74,9 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     t('key: input is a password field, empty, never prefilled', await page.evaluate(() => { const i = document.getElementById('f-key'); return i.type === 'password' && i.value === ''; }));
     await click(page, 'key-skip'); await waitStep(page, 'goal');
     t('goal: three cards, no suggestion without a key', await page.locator('#onb [data-act="goal"]').count() === 3 && await page.locator('#onb .onb-badge').count() === 0);
-    await click(page, 'goal', 'cut'); await waitStep(page, 'training');
+    await click(page, 'goal', 'cut'); await waitStep(page, 'duration');
+    t('duration: «how many months to cut» — four choices (1 / 2 / 3 / 6)', await page.locator('#onb [data-act="months"]').count() === 4 && /cut/i.test(await page.innerText('#onb .onb-h')));
+    await click(page, 'months', '3'); await waitStep(page, 'training');
     await click(page, 'training-next');
     t('training: gym / activity required', (await page.locator('#onb .onb-err:not(:empty)').count()) >= 2 && await step(page) === 'training');
     await click(page, 'gym', 'true'); await click(page, 'activity', 'moderate'); await click(page, 'training-next');
@@ -91,7 +94,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     t('manual: saved values shown with a «Manual» badge', /Manual/.test(await page.innerText('#onb .onb-h')) && await page.innerText('#onb .onb-kcal b') === '2100');
     await click(page, 'approve'); await page.waitForSelector('#onb', { state: 'hidden' });
     const seq = await steps(page);
-    t('ACCEPTANCE order (guest): welcome → lang → account → name → basics → key → goal → training → plan', JSON.stringify(seq) === JSON.stringify(['welcome', 'lang', 'account', 'name', 'basics', 'key', 'goal', 'training', 'plan']), seq.join('>'));
+    t('ACCEPTANCE order (guest): welcome → lang → account → name → basics → key → goal → duration → training → plan', JSON.stringify(seq) === JSON.stringify(['welcome', 'lang', 'account', 'name', 'basics', 'key', 'goal', 'duration', 'training', 'plan']), seq.join('>'));
     const plan = await ls(page, 'su3rah_plan_v1');
     t('plan saved to su3rah_plan_v1, marked manual', plan && plan.calories === 2100 && plan.protein === 160 && plan.manual === true && plan.source === 'manual', JSON.stringify(plan));
     t('intro flag su3rah_intro_v2 set', !!(await ls(page, 'su3rah_intro_v2')));
@@ -171,7 +174,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     await page.fill('#f-name', 'نورة'); await click(page, 'name-save');
     t('name: changed name saved', (await ls(page, 'su3rah_username')) === 'نورة');
     await waitStep(page, 'goal'); t('basics already saved + key already saved: both steps skipped (name → goal)', true);
-    await click(page, 'goal', 'cut'); await waitStep(page, 'training');
+    await click(page, 'goal', 'cut'); await waitStep(page, 'duration'); await click(page, 'months', '2'); await waitStep(page, 'training');
     await fillTraining(page); await click(page, 'training-next');
     await page.waitForSelector('#f-ask', { timeout: 6000 });
     t('Gemini needs a detail → ONE question card, waits for the answer', /أي أيام تتمرن؟/.test(await page.innerText('#onb')) && await page.isDisabled('#onb-ask-go'));
@@ -191,7 +194,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     await page.waitForSelector('#onb:not(.hidden)', { timeout: 6000 }); await stub(page, ['THROW']);
     await click(page, 'guest'); await waitStep(page, 'name'); await click(page, 'name-keep'); await waitStep(page, 'goal');
     t('goal: Gemini failure → three cards + friendly note, no suggestion', await page.locator('#onb [data-act="goal"]').count() === 3 && /couldn't reach Gemini/.test(await page.innerText('#onb')) && await page.locator('#onb .onb-badge').count() === 0);
-    await click(page, 'goal', 'bulk'); await waitStep(page, 'training');
+    await click(page, 'goal', 'bulk'); await waitStep(page, 'duration'); await click(page, 'months', '6'); await waitStep(page, 'training');
     await click(page, 'gym', 'false'); await click(page, 'activity', 'light'); await click(page, 'training-next'); await page.waitForSelector('#onb [data-act="approve"]', { timeout: 6000 });
     t('plan: Gemini failure → local numbers with an explanation', /on-device calculation/.test(await page.innerText('#onb')) && Number(await page.innerText('#onb .onb-kcal b')) > 1200);
     await ctx.close();

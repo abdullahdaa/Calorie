@@ -8114,12 +8114,14 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   C.KEYS = { onboarding: 'su3rah_onboarding_v1', lang: 'su3rah_lang_v1', intro: 'su3rah_intro_v2', plan: 'su3rah_plan_v1' };
 
   // ---------- step order ----------
-  C.STEPS = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'key', 'goal', 'training', 'plan'];
+  C.STEPS = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'key', 'goal', 'duration', 'training', 'plan'];
+  C.MONTHS = [1, 2, 3, 6];
   // ctx: { newGoogle, basicsValid, hasKey, langSet }
   C.stepsFor = function (ctx) {
     ctx = ctx || {};
     return C.STEPS.filter((s) => {
       if (s === 'consent') return !!ctx.newGoogle;          // only after a NEW Google sign-in
+      if (s === 'duration') return ctx.goal === 'cut' || ctx.goal === 'bulk';   // «how many months» only makes sense for losing / gaining
       if (s === 'basics') return !ctx.basicsValid;          // never asked again once valid basics are saved
       if (s === 'key') return !ctx.hasKey;                  // a saved key is never shown or asked for again
       if (s === 'welcome' || s === 'lang') return !ctx.langSet;
@@ -8203,7 +8205,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     let reason = 'ok';
     if (!g || !fin(g.calories) || !fin(g.protein) || !fin(g.carbs) || !fin(g.fat)) reason = 'invalid';
     else if (g.calories <= C.floorKcal(ctx.basics.sex)) reason = 'floor';
-    else if (g.calories < (C.isObese(ctx.basics) ? Math.min(local.tdee * 0.8, local.calories * 0.9) : local.tdee * 0.8) || g.calories > local.tdee * 1.2) reason = 'range';
+    else if (g.calories > 6000) reason = 'range';             // Gemini decides the plan; only absurd numbers are refused (no ±% band around a formula)
     else { const k = g.protein * 4 + g.carbs * 4 + g.fat * 9; if (Math.abs(k - g.calories) > g.calories * 0.25) reason = 'macros'; }
     if (reason === 'ok') return { accepted: true, reason, plan: Object.assign({}, g, { tdee: local.tdee, source: 'gemini' }), local };
     return { accepted: false, reason, plan: local, local, note: true };
@@ -8212,14 +8214,15 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   // ---------- Gemini contract ----------
   C.SYSTEM = 'Use only the data provided. Never guess body data or schedule. If the gym schedule is missing, ask one short question first. Respond in the selected language, under 150 words.';
   C.FORMAT_GOAL = 'Task: from the basics only, suggest the best goal. Return JSON only: {"goal":"cut|maintain|bulk","reason":"one short sentence"}.';
-  C.FORMAT_PLAN = 'Task: state the daily plan. Return JSON only: {"status":"plan","calories":number,"protein":number,"carbs":number,"fat":number,"training":"2-3 sentences"} (grams for macros). If BMI (weight_kg / (height_cm/100)^2) is 30 or more, base calories and protein on an adjusted body weight (ideal weight + 25% of the excess), not on the full weight: for a goal of cut use about 25% below maintenance, protein about 1.6 g per kg of adjusted weight, and fewer carbs. If the gym schedule is missing, return {"status":"ask","question":"one short question"} instead.';
+  C.FORMAT_PLAN = 'Task: state the daily plan. Return JSON only: {"status":"plan","calories":number,"protein":number,"carbs":number,"fat":number,"training":"2-3 sentences","outlook":"one short sentence"} (grams for macros). Think like a careful dietitian about THIS person: use age, sex, height, weight (consider BMI and body composition: when BMI is high, do not size calories or protein from total body weight), the goal, activity and training. If goal_months is given, choose a safe pace that fits that time frame, and in "outlook" say roughly what change to expect over it and that the plan can be edited later. If the gym schedule is missing, return {"status":"ask","question":"one short question"} instead.';
   C.GOAL_SCHEMA = { type: 'OBJECT', properties: { goal: { type: 'STRING', enum: ['cut', 'maintain', 'bulk'] }, reason: { type: 'STRING' } }, required: ['goal', 'reason'] };
-  C.PLAN_SCHEMA = { type: 'OBJECT', properties: { status: { type: 'STRING', enum: ['plan', 'ask'] }, question: { type: 'STRING' }, calories: { type: 'NUMBER' }, protein: { type: 'NUMBER' }, carbs: { type: 'NUMBER' }, fat: { type: 'NUMBER' }, training: { type: 'STRING' } }, required: ['status'] };
+  C.PLAN_SCHEMA = { type: 'OBJECT', properties: { status: { type: 'STRING', enum: ['plan', 'ask'] }, question: { type: 'STRING' }, calories: { type: 'NUMBER' }, protein: { type: 'NUMBER' }, carbs: { type: 'NUMBER' }, fat: { type: 'NUMBER' }, training: { type: 'STRING' }, outlook: { type: 'STRING' } }, required: ['status'] };
   // Whitelist: ONLY saved answers. No key, no name, no email, no account data — ever.
   C.buildPayload = function (task, a, lang, extra) {
     a = a || {}; const p = { language: lang === 'en' ? 'English' : 'Arabic', age: a.age, sex: a.sex, height_cm: a.height, weight_kg: a.weight };
     if (task === 'plan') {
       p.goal = a.goal; p.goes_to_gym = a.gym === true; p.daily_activity = a.activity;
+      if ((a.goal === 'cut' || a.goal === 'bulk') && Number.isInteger(a.months) && a.months >= 1 && a.months <= 24) p.goal_months = a.months;
       if (a.gym === true) { p.gym_days_per_week = a.days; p.gym_time = a.time; }
       if (a.schedule) p.schedule_note = String(a.schedule).slice(0, 300);
       if (extra && extra.length) p.extra_answers = extra.map((e) => ({ question: String(e.q).slice(0, 200), answer: String(e.a).slice(0, 300) }));
@@ -8237,7 +8240,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     const j = C.parseJson(text); if (!j) return null;
     if (j.status === 'ask' && String(j.question || '').trim()) return { status: 'ask', question: C.clampWords(j.question, 30) };
     const n = (v) => (typeof v === 'number' ? v : C.toNum(v));
-    return { status: 'plan', calories: Math.round(n(j.calories)), protein: Math.round(n(j.protein)), carbs: Math.round(n(j.carbs)), fat: Math.round(n(j.fat)), training: C.clampWords(j.training, 90) };
+    return { status: 'plan', calories: Math.round(n(j.calories)), protein: Math.round(n(j.protein)), carbs: Math.round(n(j.carbs)), fat: Math.round(n(j.fat)), training: C.clampWords(j.training, 90), outlook: C.clampWords(j.outlook, 40) };
   };
   // plan → the existing goal profile (ratios of calories)
   C.toGoalConfig = function (p, goal, manual) {
@@ -8249,7 +8252,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   C.GREETINGS = ['Welcome to سُعرة', 'أهلاً بك في سُعرة', 'Bienvenue à سُعرة', '欢迎来到 سُعرة'];
   C.I18N = {
     ar: {
-      skip_hint: 'اضغط للتخطي', start: 'ابدأ', next: 'متابعة', back: 'رجوع', loading: 'لحظة…',
+      skip_hint: 'اضغط للمتابعة', start: 'ابدأ', next: 'متابعة', back: 'رجوع', loading: 'لحظة…',
       lang_title: 'اختر لغتك', lang_sub: 'تقدر تغيّرها لاحقاً من الإعدادات.',
       acct_title: 'خلنا نبدأ', acct_sub: 'سجّل بحسابك عشان تنحفظ بياناتك، أو كمّل كضيف.',
       btn_google: 'تسجيل الدخول بجوجل', btn_guest: 'المتابعة كضيف', signing: 'جاري تسجيل الدخول', retry: 'أعد المحاولة',
@@ -8270,12 +8273,14 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       approve: 'اعتماد الخطة', manual: 'تعديل يدوي', manual_save: 'حفظ', manual_badge: 'يدوي', err_manual: 'رقم غير صحيح',
       plan_nokey: 'هذي حسبة تقريبية على جهازك بمعادلة Mifflin–St Jeor، لأنك ما أضفت مفتاح Gemini. أضفه من الإعدادات وتتحسّن الخطة.',
       plan_fail: 'ما قدرت أوصل لجيميني، فعرضت لك الحسبة المحلية.',
+      dur_cut: 'كم شهر تبغى تنشّف؟', dur_bulk: 'كم شهر تبغى تضخّم؟', dur_sub: 'عشان نحدد السرعة المناسبة لك.', m1: 'شهر', m2: 'شهرين', m3: '3 أشهر', m6: '6 أشهر',
+      plan_edit: 'تقدر تعدّل الخطة أو المدة في أي وقت من الإعدادات ← الأهداف.',
       ask_title: 'سؤال سريع', ask_ph: 'جوابك', ask_send: 'إرسال',
       rec_gym: 'ركّز على تمارين المقاومة {days} أيام بالأسبوع، وخلّ يوم راحة بين الجلسات الثقيلة، وامش يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين بالأسبوع، وزِد تدريجياً.',
       resume: 'متابعة الإعداد', done_toast: 'جاهز! خطتك محفوظة.', empty_name: 'صديقي'
     },
     en: {
-      skip_hint: 'Tap to skip', start: 'Start', next: 'Continue', back: 'Back', loading: 'One moment…',
+      skip_hint: 'Tap to continue', start: 'Start', next: 'Continue', back: 'Back', loading: 'One moment…',
       lang_title: 'Choose your language', lang_sub: 'You can change it later in Settings.',
       acct_title: "Let's get started", acct_sub: 'Sign in so your data is kept safe, or carry on as a guest.',
       btn_google: 'Sign in with Google', btn_guest: 'Continue as guest', signing: 'Signing you in', retry: 'Try again',
@@ -8296,6 +8301,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       approve: 'Approve plan', manual: 'Edit manually', manual_save: 'Save', manual_badge: 'Manual', err_manual: 'Invalid number',
       plan_nokey: "This is an on-device estimate (Mifflin–St Jeor) because you haven't added a Gemini key. Add one in Settings and your plan gets better.",
       plan_fail: "I couldn't reach Gemini, so here is the on-device calculation.",
+      dur_cut: 'How many months do you want to cut?', dur_bulk: 'How many months do you want to bulk?', dur_sub: 'So we can pick the right pace for you.', m1: '1 month', m2: '2 months', m3: '3 months', m6: '6 months',
+      plan_edit: 'You can change the plan or the time frame any time in Settings → Goals.',
       ask_title: 'Quick question', ask_ph: 'Your answer', ask_send: 'Send',
       rec_gym: 'Focus on resistance training {days} days a week, keep a rest day between heavy sessions, and walk daily.', rec_nogym: 'Start with a 30-minute daily walk and bodyweight training twice a week, then build up gradually.',
       resume: 'Resume setup', done_toast: "You're all set! Your plan is saved.", empty_name: 'friend'
@@ -8328,17 +8335,17 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   // ---------- saved answers ----------
   async function loadSaved() {
     const o = (await StorageEngine.get(K.onboarding, null)) || {};
-    S.ans = Object.assign({}, o.basics || {}, o.goal ? { goal: o.goal } : {}, o.training || {});
+    S.ans = Object.assign({}, o.basics || {}, o.goal ? { goal: o.goal } : {}, o.months ? { months: o.months } : {}, o.training || {});
     S.consentAt = o.consentAt || null;
   }
   function saveAnswers(extra) {
     const a = S.ans;
-    const o = { v: 1, basics: { age: a.age, sex: a.sex, height: a.height, weight: a.weight }, goal: a.goal || null,
+    const o = { v: 1, basics: { age: a.age, sex: a.sex, height: a.height, weight: a.weight }, goal: a.goal || null, months: a.months || null,
       training: { gym: a.gym, days: a.days, time: a.time, activity: a.activity, schedule: a.schedule || '' }, consentAt: S.consentAt || null, savedAt: Date.now() };
     return store(K.onboarding, Object.assign(o, extra || {}));
   }
   const basicsValid = () => C.isBasicsValid({ age: S.ans.age, sex: S.ans.sex, height: S.ans.height, weight: S.ans.weight });
-  const ctx = () => ({ newGoogle: S.newGoogle, basicsValid: basicsValid(), hasKey: hasKey() });
+  const ctx = () => ({ newGoogle: S.newGoogle, basicsValid: basicsValid(), hasKey: hasKey(), goal: S.ans.goal });
 
   // ---------- shell ----------
   function applyLang() {
@@ -8378,11 +8385,10 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       <div class="onb-glow" aria-hidden="true"><i></i><i></i></div>
       <svg class="onb-mark ${r ? 'static' : ''}" viewBox="0 0 320 120" role="img" aria-label="سُعرة"><text x="160" y="88" text-anchor="middle" class="onb-stroke">سُعرة</text></svg>
       <p class="onb-greet" aria-live="off" dir="auto">${esc(G[r ? 1 : 0])}</p>
-      <p class="onb-hint">${esc(tr('skip_hint'))}</p>${r ? `<div class="onb-actions" style="position:relative">${btn('skip', tr('start'))}</div>` : ''}</div>`;
+      <p class="onb-hint">${esc(tr('skip_hint'))}</p><div class="onb-actions" style="position:relative">${btn('skip', tr('start'))}</div></div>`;
     if (r) return;
     let i = 0; const g = card().querySelector('.onb-greet'); const tok = S.tok;
     const cyc = setInterval(() => { if (S.tok !== tok || S.step !== 'welcome') return clearInterval(cyc); i++; if (i >= G.length) return clearInterval(cyc); g.classList.add('out'); setTimeout(() => { if (S.tok !== tok) return; g.textContent = G[i]; g.classList.remove('out'); }, 180); }, 900);
-    setTimeout(() => { if (S.tok === tok && S.step === 'welcome') next(); }, 3700);
   };
   R.lang = function () {
     frame(`<h1 class="onb-h">${esc(tr('lang_title'))}</h1><p class="onb-sub">${esc(tr('lang_sub'))}</p>
@@ -8481,6 +8487,11 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     if (S.tok !== tok) return;
     S.suggestion = sug; draw(sug, !sug);
   };
+  R.duration = function () {
+    const cut = S.ans.goal === 'cut';
+    frame(`<h1 class="onb-h">${esc(tr(cut ? 'dur_cut' : 'dur_bulk'))}</h1><p class="onb-sub">${esc(tr('dur_sub'))}</p>
+      <div class="onb-chips" id="f-months" role="radiogroup" aria-label="${esc(tr(cut ? 'dur_cut' : 'dur_bulk'))}">${chips('months', C.MONTHS, S.ans.months, (v) => tr('m' + v))}</div>`);
+  };
   const chips = (act, list, cur, lblFn) => list.map((v) => `<button type="button" class="onb-chip ${String(cur) === String(v) ? 'on' : ''}" role="radio" aria-checked="${String(cur) === String(v)}" data-act="${act}" data-v="${v}">${esc(lblFn(v))}</button>`).join('');
   R.training = function () {
     const a = S.ans;
@@ -8498,7 +8509,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   // ---------- Gemini ----------
   async function askGemini(task, format, schema, extra) {
     const a = S.ans;
-    const payload = C.buildPayload(task, { age: a.age, sex: a.sex, height: a.height, weight: a.weight, goal: a.goal, gym: a.gym, days: a.days, time: a.time, activity: a.activity, schedule: a.schedule }, S.lang, extra);
+    const payload = C.buildPayload(task, { age: a.age, sex: a.sex, height: a.height, weight: a.weight, goal: a.goal, months: a.months, gym: a.gym, days: a.days, time: a.time, activity: a.activity, schedule: a.schedule }, S.lang, extra);
     const sys = C.SYSTEM + '\n' + format + '\n' + (S.lang === 'en' ? 'Selected language: English.' : 'اللغة المختارة: العربية.');
     const r = await geminiGenerate({ messages: [{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify(payload) }], json: true, responseSchema: schema, maxTokens: 2048, model: COACH_MODEL, fallback: COACH_FALLBACK, timeout: 45000 });
     return r.text;
@@ -8509,7 +8520,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     const p = planInput();
     if (!g) return { plan: Object.assign(C.localPlan(p.basics, p.goal, p.activity), { training: localTraining() }), note: false, source: 'local', failed: true };
     const res = C.checkPlan(g, p);
-    if (res.accepted) return { plan: Object.assign({}, res.plan, { training: g.training || localTraining() }), note: false, source: 'gemini' };
+    if (res.accepted) return { plan: Object.assign({}, res.plan, { training: g.training || localTraining(), outlook: g.outlook || '' }), note: false, source: 'gemini' };
     return { plan: Object.assign({}, res.plan, { training: g.training || localTraining() }), note: true, source: 'local', reason: res.reason };
   }
   R.plan = async function () {
@@ -8542,6 +8553,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     } else {
       inner += `<div class="onb-kcal"><b>${p.calories}</b><span>${esc(tr('kcal'))}</span></div><div class="onb-macros">${macro('protein', p.protein, 'p')}${macro('carbs', p.carbs, 'c')}${macro('fat', p.fat, 'f')}</div>
         ${p.training ? `<div class="onb-train"><small>${esc(tr('plan_training'))}</small><p>${esc(C.clampWords(p.training, 90))}</p></div>` : ''}
+        ${p.outlook ? `<p class="onb-note" role="note">${esc(p.outlook)}</p>` : ''}<p class="onb-note" role="note">${esc(tr('plan_edit'))}</p>
         ${r.note ? `<p class="onb-note" role="note">${esc(C.NOTE[S.lang])}</p>` : ''}
         ${r.nokey ? `<p class="onb-note" role="note">${esc(tr('plan_nokey'))}</p>` : ''}${r.failed ? `<p class="onb-note" role="note">${esc(tr('plan_fail'))}</p>` : ''}
         <div class="onb-actions">${btn('approve', tr('approve'), 'primary', 'data-focus')}${btn('manual', tr('manual'), 'ghost')}</div>`;
@@ -8553,9 +8565,10 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   // ---------- finishing ----------
   async function approve() {
     const r = S.planResult, p = r.plan;
-    const rec = { v: 1, calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, goal: S.ans.goal || null, training: p.training || '', source: p.manual ? 'manual' : r.source, manual: !!p.manual, lang: S.lang, savedAt: Date.now() };
+    const rec = { v: 1, calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, goal: S.ans.goal || null, months: S.ans.months || null, training: p.training || '', source: p.manual ? 'manual' : r.source, manual: !!p.manual, lang: S.lang, savedAt: Date.now() };
     await store(K.plan, rec);
     const gc = C.toGoalConfig(Object.assign({ tdee: p.tdee }, p), S.ans.goal, !!p.manual);
+    if (S.ans.months && (S.ans.goal === 'cut' || S.ans.goal === 'bulk')) gc.months = S.ans.months; else gc.months = undefined;
     state.goalConfig = Object.assign({}, state.goalConfig, gc); state.hasSavedGoal = true;
     await store(KEY_GOAL, state.goalConfig);
     await finish();
@@ -8626,7 +8639,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         document.getElementById('f-key').value = ''; next(); break;
       }
       case 'key-skip': next(); break;
-      case 'goal': S.ans.goal = v; S.planResult = null; await saveAnswers(); next(); break;
+      case 'goal': S.ans.goal = v; if (v === 'maintain') S.ans.months = null; S.planResult = null; await saveAnswers(); next(); break;
+      case 'months': S.ans.months = Number(v); S.planResult = null; await saveAnswers(); next(); break;
       case 'gym': S.ans.gym = v === 'true'; document.querySelectorAll('[data-act="gym"]').forEach((b) => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); document.getElementById('gym-more').hidden = !S.ans.gym; setErr('gym', ''); break;
       case 'days': case 'time': case 'activity': S.ans[act] = act === 'days' ? Number(v) : v; document.querySelectorAll(`[data-act="${act}"]`).forEach((b) => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); setErr(act, ''); break;
       case 'training-next': {
