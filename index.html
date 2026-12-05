@@ -5709,6 +5709,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       if (/baby food|infant|formula|imitation|fast food/i.test(d)) s -= 20;
       return s;
     }
+    // USDA goes through the app's own server (/api/usda/search, server key) for every user — signed in or not.
     async function usdaSearch(query, st = 'n/a', { force = false } = {}) {
       const q = String(query || '').trim().toLowerCase().slice(0, 80); if (!q) return [];
       const ck = 'search:' + q;
@@ -5743,7 +5744,6 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       if (r.status === 404) return null;
       const j = await r.json().catch(() => ({}));
       if (!j || j.status !== 1 || !j.product) return null;
-    // USDA goes through the app's own server (/api/usda/search, server key) for every user — signed in or not.
       const p = j.product, n = p.nutriments || {};
       let kcal = num(n['energy-kcal_100g']);
       if (!kcal && n.energy_100g) kcal = num(n.energy_100g) / 4.184;
@@ -7967,8 +7967,24 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Tokens / cookies are never logged.
     const KEY_SUB = 'su3rah_google_sub';
     const TAG = '[su3rah-auth]';
+    const STEP_TIMEOUT = 10000;                          // every network call in sign-in
+    const TIMEOUT_MSG = 'انتهت مهلة الاتصال، حاول مرة ثانية';
     const el = (id) => document.getElementById(id);
     let me = null, gsiPromise = null;
+    // Per-step timings (ms) of the last sign-in, also logged: window.Su3rahAuthTimings
+    const timings = (window.Su3rahAuthTimings = {});
+    const mark = (step, t0) => { timings[step] = Math.round(performance.now() - t0); console.info(TAG + ' timing ' + step + '=' + timings[step] + 'ms'); };
+    class StepTimeout extends Error {}
+    // fetch with a hard 10 s limit; a timeout throws StepTimeout (logged by the caller with the step name)
+    async function fetchStep(url, init) {
+      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), STEP_TIMEOUT);
+      try { return await fetch(url, { ...(init || {}), signal: ctrl.signal }); }
+      catch (e) { if (ctrl.signal.aborted) throw new StepTimeout('timeout after ' + STEP_TIMEOUT + 'ms'); throw e; }
+      finally { clearTimeout(t); }
+    }
+    // reading the body is part of the step and is bounded too
+    function bodyStep(promise) { return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new StepTimeout('body timeout after ' + STEP_TIMEOUT + 'ms')), STEP_TIMEOUT))]); }
+    const timedOut = (step, e) => fail(step, TIMEOUT_MSG, e.message);
 
     function setStatus(t) { const st = el('signin-status'); if (st) st.textContent = t || ''; }
     function fail(step, msg, detail) {
@@ -7977,7 +7993,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       return null;
     }
 
-    function paint() {
+    function paint(fresh) {
       const out = el('account-out'), inn = el('account-in'), w = el('welcome-signin'), hs = el('hdr-signin'), ha = el('hdr-avatar');
       if (out) out.classList.toggle('hidden', !!me);
       if (inn) inn.classList.toggle('hidden', !me);
@@ -7989,22 +8005,27 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       }
       if (me) { el('account-name').textContent = me.name || ''; el('account-email').textContent = me.email || ''; }
       // Cloud sync listens to this (sync-client.js). Only the public Google id goes out — never a token or the cookie.
-      try { window.dispatchEvent(new CustomEvent('su3rah-auth', { detail: { user: me ? { sub: me.sub } : null } })); } catch (_) {}
+      try { window.dispatchEvent(new CustomEvent('su3rah-auth', { detail: { user: me ? { sub: me.sub } : null, fresh: !!(fresh && me) } })); } catch (_) {}
     }
 
     // Returns the verified user or null. `why` tells the caller what went wrong (status / reason), for diagnostics.
-    async function fetchMe() {
+    async function fetchMe(fresh) {
       let why = '';
+      const t0 = performance.now();
       try {
-        const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
+        const r = await fetchStep('/api/me', { credentials: 'same-origin', cache: 'no-store' });
         if (r.ok) {
-          const j = await r.json();                      // a static-hosting fallback returns HTML → throws → treated as signed-out
+          const j = await bodyStep(r.json());            // a static-hosting fallback returns HTML → throws → treated as signed-out
           me = j && j.sub ? j : null;
           if (!me) why = 'bad_json';
         } else { me = null; why = 'http_' + r.status; }
-      } catch (_) { me = null; why = 'unreachable_or_not_json'; }
+      } catch (e) {
+        me = null; why = e instanceof StepTimeout ? 'timeout' : 'unreachable_or_not_json';
+        
+      }
+      mark('me', t0);
       if (me) { try { localStorage.setItem(KEY_SUB, me.sub); } catch (_) {} }
-      paint();
+      paint(fresh);
       fetchMe.why = why;
       return me;
     }
@@ -8012,12 +8033,14 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Step 1 — GET /api/config
     async function getClientId() {
       let r;
-      try { r = await fetch('/api/config', { cache: 'no-store' }); }
-      catch (e) { return fail('config', 'تعذّر الاتصال بالخادم (/api/config). تأكد من الإنترنت.', 'fetch /api/config failed: ' + (e && e.message)); }
+      const t0 = performance.now();
+      try { r = await fetchStep('/api/config', { cache: 'no-store' }); }
+      catch (e) { mark('config', t0); if (e instanceof StepTimeout) return timedOut('config', e); return fail('config', 'تعذّر الاتصال بالخادم (/api/config). تأكد من الإنترنت.', 'fetch /api/config failed: ' + (e && e.message)); }
       if (!r.ok) return fail('config', 'الخادم لا يردّ على /api/config (HTTP ' + r.status + '). تأكد أن مجلد functions منشور على Cloudflare Pages.', '/api/config HTTP ' + r.status);
       let j;
-      try { j = await r.json(); }
-      catch (_) { return fail('config', 'المسار /api/config لا يرجع JSON — دوال الخادم غير منشورة (الموقع يخدم ملفات ثابتة فقط).', '/api/config did not return JSON (static fallback? functions/ not deployed)'); }
+      try { j = await bodyStep(r.json()); }
+      catch (e) { mark('config', t0); if (e instanceof StepTimeout) return timedOut('config', e); return fail('config', 'المسار /api/config لا يرجع JSON — دوال الخادم غير منشورة (الموقع يخدم ملفات ثابتة فقط).', '/api/config did not return JSON (static fallback? functions/ not deployed)'); }
+      mark('config', t0);
       const id = String((j && j.googleClientId) || '').trim();
       if (!id) return fail('config', 'المتغير GOOGLE_CLIENT_ID غير مضبوط في Cloudflare Pages (أضفه ثم أعد النشر).', '/api/config returned an empty googleClientId — env GOOGLE_CLIENT_ID missing');
       return id;
@@ -8031,7 +8054,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         const s = document.createElement('script');
         let done = false;
         const finish = (ok, msg, detail) => { if (done) return; done = true; clearTimeout(t); if (!ok) { gsiPromise = null; s.remove(); fail('gsi-load', msg, detail); } resolve(ok); };
-        const t = setTimeout(() => finish(false, 'انتهت مهلة تحميل خدمة جوجل. تأكد من الإنترنت أو من أن accounts.google.com غير محجوب.', 'timeout loading https://accounts.google.com/gsi/client'), 12000);
+        const t = setTimeout(() => finish(false, TIMEOUT_MSG, 'timeout after ' + STEP_TIMEOUT + 'ms loading https://accounts.google.com/gsi/client'), STEP_TIMEOUT);
         s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
         s.onload = () => (window.google && google.accounts && google.accounts.id) ? finish(true) : finish(false, 'حُمّل سكربت جوجل لكن الواجهة غير متاحة.', 'gsi script loaded but window.google.accounts.id is undefined');
         s.onerror = () => finish(false, 'تعذّر تحميل خدمة جوجل (accounts.google.com). تأكد من الإنترنت.', 'failed to load https://accounts.google.com/gsi/client');
@@ -8045,10 +8068,12 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       if (!resp || !resp.credential) return fail('callback', 'لم تُرجع جوجل بيانات الدخول. حاول مرة أخرى.', 'GSI callback fired without a credential' + (resp && resp.select_by ? ' (select_by=' + resp.select_by + ')' : ''));
       setStatus('جارٍ التحقق…');
       let r, body = null;
+      const t0 = performance.now();
       try {
-        r = await fetch('/api/auth/google', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: resp.credential }) });
-      } catch (e) { return fail('post', 'تعذّر الاتصال بالخادم أثناء التحقق.', 'POST /api/auth/google network error: ' + (e && e.message)); }
-      try { body = await r.json(); } catch (_) {}
+        r = await fetchStep('/api/auth/google', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: resp.credential }) });
+      } catch (e) { mark('post', t0); if (e instanceof StepTimeout) return timedOut('post', e); return fail('post', 'تعذّر الاتصال بالخادم أثناء التحقق.', 'POST /api/auth/google network error: ' + (e && e.message)); }
+      try { body = await bodyStep(r.json()); } catch (e) { if (e instanceof StepTimeout) { mark('post', t0); return timedOut('post', e); } }
+      mark('post', t0);
       const code = body && body.error;
       if (!r.ok) {
         const msg = code === 'server_not_configured' ? 'الخادم غير مهيّأ: تأكد من GOOGLE_CLIENT_ID و SESSION_SECRET في Cloudflare Pages.'
@@ -8058,8 +8083,22 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
           : 'تعذّر تسجيل الدخول (HTTP ' + r.status + ').';
         return fail('post', msg, 'POST /api/auth/google HTTP ' + r.status + (code ? ' error=' + code : ' (no JSON body)'));
       }
-      const u = await fetchMe();
+      const u = await fetchMe(true);
+      if (!u && fetchMe.why === 'timeout') return fail('me', TIMEOUT_MSG, 'timeout after ' + STEP_TIMEOUT + 'ms');
       if (!u) return fail('cookie', 'قُبل الدخول لكن الجلسة لم تُحفظ (الكوكي لم يصل). تأكد من تفعيل الكوكيز ومن استخدام https.', '/api/me after login: ' + fetchMe.why + ' — session cookie not accepted by the browser');
+      // Restore runs automatically (sync-client.js): one status line here, then the panel closes. Every request in it has a 10 s limit.
+      const restore = window.Su3rahSync && Su3rahSync.whenRestored && Su3rahSync.whenRestored();
+      if (restore) {
+        setStatus('جارٍ استعادة بياناتك…');
+        const t1 = performance.now();
+        const res = await Promise.race([restore, new Promise((r) => setTimeout(() => r({ slow: true }), 45000))]);
+        mark('restore', t1);
+        if (res && res.error) { setStatus(res.error === 'timeout' ? TIMEOUT_MSG : (Su3rahSync._state.status || 'تعذّرت الاستعادة.')); console.error(TAG + ' restore: ' + res.error); return; }
+        setStatus(res && res.slow ? 'جارٍ استعادة بياناتك…' : 'تمت الاستعادة');
+        await new Promise((r) => setTimeout(r, 900));
+      }
+      timings.total = Math.round(Object.entries(timings).filter(([k]) => k !== 'total').reduce((a, [, v]) => a + v, 0));
+      console.info(TAG + ' timings ' + JSON.stringify(timings));
       setStatus('');
       closeSignIn();
       if (u.name) showToast('أهلاً يا ' + u.name, { icon: 'sparkles' });
@@ -8070,8 +8109,12 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       const m = el('modal-signin'); m.classList.remove('hidden'); m.classList.add('flex');
       const wrap = el('g-btn-wrap'); wrap.innerHTML = '';
       setStatus('جارٍ التحميل…');
+      for (const k of Object.keys(timings)) delete timings[k];
       const cid = await getClientId(); if (!cid) return;
-      if (!(await loadGsi())) return;
+      const tg = performance.now();
+      const gsiOk = await loadGsi(); mark('gsi', tg);
+      if (!gsiOk) return;
+      const tr = performance.now();
       try {
         google.accounts.id.initialize({ client_id: cid, callback: onCredential, auto_select: false, ux_mode: 'popup' });
       } catch (e) { return fail('gsi-init', 'تعذّر تهيئة تسجيل الدخول (initialize).', 'google.accounts.id.initialize threw: ' + (e && e.message)); }
@@ -8079,6 +8122,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         wrap.innerHTML = '';
         google.accounts.id.renderButton(wrap, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ar', width: 260 });
       } catch (e) { return fail('gsi-render', 'تعذّر رسم زر جوجل (renderButton).', 'google.accounts.id.renderButton threw: ' + (e && e.message)); }
+      mark('render', tr);
       setStatus('');
       console.info(TAG + ' origin that must be listed in Google "Authorized JavaScript origins": ' + location.origin);
       setTimeout(() => {   // the button is an iframe; if nothing was drawn, say so
@@ -8093,7 +8137,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     };
 
     window.signOutGoogle = async function () {
-      try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { console.error(TAG + ' logout: network error: ' + (e && e.message)); }
+      try { await fetchStep('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { console.error(TAG + ' logout: ' + (e instanceof StepTimeout ? e.message : 'network error: ' + (e && e.message))); }
       try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (_) {}
       me = null; paint();   // local data (meals, chats, goals, settings, su3rah_google_sub) is deliberately untouched
       showToast('تم تسجيل الخروج', { icon: 'check' });
