@@ -57,6 +57,7 @@
   </script>
 
   <!-- Fonts: El Messiri (headings) + Tajawal (body) -->
+  <link rel="preconnect" href="https://accounts.google.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
@@ -8014,6 +8015,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       <p class="text-xs text-muted mb-4">سجّل بحسابك في جوجل. بياناتك الحالية على جهازك تبقى كما هي.</p>
       <div id="g-btn-wrap" class="flex justify-center min-h-[44px]" dir="ltr"></div>
       <p id="signin-status" class="text-[12px] text-muted mt-3" aria-live="polite"></p>
+      <button id="signin-retry" type="button" onclick="openSignIn()" class="hidden mt-3 px-5 py-2 rounded-2xl text-sm font-bold border border-current text-ink">إعادة المحاولة</button>
     </div>
   </div>
   <script>
@@ -8024,10 +8026,11 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Tokens / cookies are never logged.
     const KEY_SUB = 'su3rah_google_sub';
     const TAG = '[su3rah-auth]';
-    const STEP_TIMEOUT = 10000;                          // every network call in sign-in
+    const STEP_TIMEOUT = 20000;                          // every network call in sign-in (a slow phone connection needs more than 10 s — 10 s made sign-in fail where it used to just take a while)
+    const GSI_TIMEOUT = 30000;                           // the Google script (~280 KB) is the slowest step
     const TIMEOUT_MSG = 'انتهت مهلة الاتصال، حاول مرة ثانية';
     const el = (id) => document.getElementById(id);
-    let me = null, gsiPromise = null;
+    let me = null, gsiPromise = null, clientId = '', lastFailTimeout = false;
     // Per-step timings (ms) of the last sign-in, also logged: window.Su3rahAuthTimings
     const timings = (window.Su3rahAuthTimings = {});
     const mark = (step, t0) => { timings[step] = Math.round(performance.now() - t0); console.info(TAG + ' timing ' + step + '=' + timings[step] + 'ms'); };
@@ -8043,10 +8046,12 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     function bodyStep(promise) { return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new StepTimeout('body timeout after ' + STEP_TIMEOUT + 'ms')), STEP_TIMEOUT))]); }
     const timedOut = (step, e) => fail(step, TIMEOUT_MSG, e.message);
 
-    function setStatus(t) { const st = el('signin-status'); if (st) st.textContent = t || ''; }
+    function setStatus(t) { const st = el('signin-status'); if (st) st.textContent = t || ''; if (!t) { const rb = el('signin-retry'); if (rb) rb.classList.add('hidden'); } }
     function fail(step, msg, detail) {
       console.error(TAG + ' ' + step + ': ' + (detail || msg));
-      setStatus(msg);
+      lastFailTimeout = msg === TIMEOUT_MSG;
+      setStatus(msg + (lastFailTimeout ? ' [' + step + ']' : ''));
+      const rb = el('signin-retry'); if (rb) rb.classList.remove('hidden');
       return null;
     }
 
@@ -8095,6 +8100,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
 
     // Step 1 — GET /api/config
     async function getClientId() {
+      if (clientId) return clientId;
       let r;
       const t0 = performance.now();
       try { r = await fetchStep('/api/config', { cache: 'no-store' }); }
@@ -8106,6 +8112,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       mark('config', t0);
       const id = String((j && j.googleClientId) || '').trim();
       if (!id) return fail('config', 'المتغير GOOGLE_CLIENT_ID غير مضبوط في Cloudflare Pages (أضفه ثم أعد النشر).', '/api/config returned an empty googleClientId — env GOOGLE_CLIENT_ID missing');
+      clientId = id;
       return id;
     }
 
@@ -8117,7 +8124,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         const s = document.createElement('script');
         let done = false;
         const finish = (ok, msg, detail) => { if (done) return; done = true; clearTimeout(t); if (!ok) { gsiPromise = null; s.remove(); fail('gsi-load', msg, detail); } resolve(ok); };
-        const t = setTimeout(() => finish(false, TIMEOUT_MSG, 'timeout after ' + STEP_TIMEOUT + 'ms loading https://accounts.google.com/gsi/client'), STEP_TIMEOUT);
+        const t = setTimeout(() => finish(false, TIMEOUT_MSG, 'timeout after ' + GSI_TIMEOUT + 'ms loading https://accounts.google.com/gsi/client'), GSI_TIMEOUT);
         s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
         s.onload = () => (window.google && google.accounts && google.accounts.id) ? finish(true) : finish(false, 'حُمّل سكربت جوجل لكن الواجهة غير متاحة.', 'gsi script loaded but window.google.accounts.id is undefined');
         s.onerror = () => finish(false, 'تعذّر تحميل خدمة جوجل (accounts.google.com). تأكد من الإنترنت.', 'failed to load https://accounts.google.com/gsi/client');
@@ -8173,9 +8180,15 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       const wrap = el('g-btn-wrap'); wrap.innerHTML = '';
       setStatus('جارٍ التحميل…');
       for (const k of Object.keys(timings)) delete timings[k];
-      const cid = await getClientId(); if (!cid) return;
+      // A slow connection is not a failure: tell the user, and retry once automatically after a timeout.
+      const slow = setTimeout(() => { if (!el('modal-signin').classList.contains('hidden') && !me) setStatus('الاتصال بطيء… ما زلنا ننتظر'); }, 6000);
+      let cid = await getClientId();
+      if (!cid && lastFailTimeout) { setStatus('الاتصال بطيء… نعيد المحاولة'); cid = await getClientId(); }
+      if (!cid) { clearTimeout(slow); return; }
       const tg = performance.now();
-      const gsiOk = await loadGsi(); mark('gsi', tg);
+      let gsiOk = await loadGsi();
+      if (!gsiOk && lastFailTimeout) { setStatus('الاتصال بطيء… نعيد المحاولة'); gsiOk = await loadGsi(); }
+      clearTimeout(slow); mark('gsi', tg);
       if (!gsiOk) return;
       const tr = performance.now();
       try {
@@ -8208,6 +8221,10 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('modal-signin').classList.contains('hidden')) closeSignIn(); });
     paint();
+    // Warm-up: fetch the client id and the Google script in the background while the user reads the app, so the sign-in sheet opens instantly.
+    // Silent: a failure here only clears the cache; tapping «تسجيل الدخول» retries with visible status.
+    const warmUp = () => { if (me) return; getClientId().then((id) => id && loadGsi()).catch(() => {}).finally(() => { const st = el('signin-status'); if (el('modal-signin').classList.contains('hidden') && st) { st.textContent = ''; const rb = el('signin-retry'); if (rb) rb.classList.add('hidden'); } }); };
+    window.addEventListener('load', () => setTimeout(warmUp, 2500));
     // Boot check: retry transient failures; if a previously signed-in user ends up signed out, say why (so «logged out after an update» is diagnosable).
     fetchMe(false, 2).then((u) => {
       let was = false; try { was = !!localStorage.getItem(KEY_SUB); } catch (_) {}
