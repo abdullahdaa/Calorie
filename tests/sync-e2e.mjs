@@ -13,9 +13,11 @@ const A = await import(FN + '_lib/auth.js');
 const routes = {
   '/api/me': await import(FN + 'api/me.js'), '/api/logout': await import(FN + 'api/logout.js'), '/api/config': await import(FN + 'api/config.js'),
   '/api/sync/push': await import(FN + 'api/sync/push.js'), '/api/sync/pull': await import(FN + 'api/sync/pull.js'),
+  '/api/sync/photo': await import(FN + 'api/sync/photo.js'), '/api/sync/photos': await import(FN + 'api/sync/photos.js'),
+  '/api/me/secrets': await import(FN + 'api/me/secrets.js'), '/api/usda/search': await import(FN + 'api/usda/search.js'),
 };
 const SECRET = 'e2e-test-secret-'.padEnd(40, 'q');
-const DB = makeD1(); const env = { SESSION_SECRET: SECRET, GOOGLE_CLIENT_ID: 'cid', DB };
+const DB = makeD1(); const env = { SESSION_SECRET: SECRET, GOOGLE_CLIENT_ID: 'cid', DB, ENCRYPTION_KEY: Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 53 + 7) & 255)).toString('base64') };
 const TW = process.env.TW_CSS && fs.existsSync(process.env.TW_CSS) ? fs.readFileSync(process.env.TW_CSS, 'utf8') : '';
 const SHOTS = process.env.SHOTS || '';
 const apiLog = [];
@@ -25,7 +27,7 @@ const srv = http.createServer(async (q, s) => {
   if (routes[p]) {
     const chunks = []; for await (const c of q) chunks.push(c);
     const req = new Request('http://localhost' + q.url, { method: q.method, headers: q.headers, body: ['GET', 'HEAD'].includes(q.method) ? undefined : Buffer.concat(chunks) });
-    const mod = routes[p]; const h = q.method === 'GET' ? mod.onRequestGet : q.method === 'POST' ? mod.onRequestPost : null;
+    const mod = routes[p]; const h = q.method === 'GET' ? mod.onRequestGet : q.method === 'POST' ? mod.onRequestPost : q.method === 'PUT' ? mod.onRequestPut : null;
     const res = h ? await h({ request: req, env }) : await mod.onRequest();
     apiLog.push(q.method + ' ' + p + ' ' + res.status);
     s.writeHead(res.status, Object.fromEntries(res.headers)); return s.end(await res.text());
@@ -91,7 +93,8 @@ const cnt = (sub) => Object.fromEntries(['meals', 'chats', 'weights'].map((T) =>
 t('A: D1 rows = local counts', JSON.stringify(cnt('user-A')) === JSON.stringify({ meals: 3, chats: 1, weights: 2 }), JSON.stringify(cnt('user-A')));
 const allPayloads = sql('select payload from meals union all select payload from chats union all select payload from weights union all select payload from settings').map((r) => r.payload).join('\n');
 t('no Gemini / USDA / DeepSeek key, token or cookie in D1', !/AIzaSyTEST|USDA-TEST|sk-TEST|su3rah_session/.test(allPayloads));
-t('photos not uploaded (meal mA3 stored text-only)', !/AAAAAAAAAA/.test(allPayloads) && /_imgStripped/.test(sql("select payload from meals where id='mA3'")[0].payload));
+// v13: photos are uploaded separately (table photos); the meal record keeps only the photo id.
+t('meal mA3 stored with its photo id only (no image bytes in the record)', !/AAAAAAAAAA/.test(allPayloads) && /"photoIds":\["ph_/.test(sql("select payload from meals where id='mA3'")[0].payload));
 t('A: local photo kept on the device', await A1.pg.evaluate(() => !!state.meals.find((m) => m.id === 'mA3').image));
 t('A: first-upload marked done', await A1.pg.evaluate(() => !!Su3rahSync._meta().first.done));
 

@@ -7,29 +7,41 @@
  *      su3rah_cloud_deleted_v1   full copies of soft-deleted records (deleted here or on another device)
  *      su3rah_cloud_replaced_v1  the previous local version of any record a newer cloud version replaced
  *  - A record is hidden locally only AFTER its full copy is saved in su3rah_cloud_deleted_v1.
- *  - Never uploads API keys, tokens or the session: payloads are meals / chats / weights and
- *    settings = { goal, userName, replyLength } only. Photos are not uploaded (size); they stay on the device.
+ *      su3rah_photo_alias_v1     content hash of a downloaded photo → its cloud photo id (so it is never re-uploaded)
+ *      su3rah_gemini_key_sync_v1 { updatedAt } of the local Gemini key (time only, never the key)
+ *      su3rah_gemini_key_prev_v1 the previous local Gemini key, kept if a newer key from the account replaced it
+ *  - Sync payloads never carry API keys, tokens or the session: meals / chats / weights / products / recipes and
+ *    settings = { goal, userName, replyLength } only. The Gemini key travels ONLY through the authenticated
+ *    /api/me/secrets (encrypted at rest on the server), never inside /api/sync/*.
+ *  - Photos: records carry only photo ids (meals.photoIds, products.thumbId). Bytes go one by one to /api/sync/photo
+ *    (compressed: WebP, longest side 1024, < 150 KB) and are downloaded lazily, only when a photo is shown.
+ *  - Sign-in: pull + merge automatically ("جارٍ استعادة بياناتك…" → "تمت الاستعادة"). Every request has a timeout.
  *  - Signed out → nothing runs, everything stays local.
  */
 (function () {
   'use strict';
   const M = window.Su3rahSyncMerge;
   const META_KEY = 'su3rah_cloud_sync_v1', ARCHIVE_KEY = 'su3rah_cloud_deleted_v1', REPLACED_KEY = 'su3rah_cloud_replaced_v1';
-  const KEY_WEIGHT = 'su3rah_weight_log';
+  const ALIAS_KEY = 'su3rah_photo_alias_v1', SECRET_META_KEY = 'su3rah_gemini_key_sync_v1', SECRET_PREV_KEY = 'su3rah_gemini_key_prev_v1';
+  const KEY_WEIGHT = 'su3rah_weight_log', KEY_PRODUCTS = 'su3rah_my_products', KEY_RECIPES = 'su3rah_recipes';
   const BATCH = 100, DEBOUNCE_MS = 3000, MAX_BYTES = 512 * 1024, OVERLAP_MS = 24 * 3600e3;
-  const TYPES = ['meals', 'chats', 'weights', 'settings'];
+  const TIMEOUT_MS = 10000, PUSH_TIMEOUT_MS = 30000, MAX_PHOTO_REQ = 300 * 1024, PHOTO_TARGET = 150 * 1024;
+  const TYPES = ['meals', 'chats', 'weights', 'settings', 'products', 'recipes'];
+  const LISTS = ['products', 'recipes'];                       // state.x lists synced record by record
+  const TIMEOUT_MSG = 'انتهت مهلة الاتصال، حاول مرة ثانية';
   const TAG = '[su3rah-sync]';
   const $ = (id) => document.getElementById(id);
   const enc = new TextEncoder();
 
   let user = null, all = null, archive = null, replacedStore = null;
-  let running = null, again = false, timer = null, applying = false, askedThisSession = false;
-  const cache = { meals: new Map(), chats: new Map() };
-  const S = { lastReport: null, status: '' };
+  let running = null, again = false, timer = null, applying = false, askedThisSession = false, applyingSecret = false;
+  let restoring = null, secretTimer = null;
+  const cache = { meals: new Map(), chats: new Map(), products: new Map(), recipes: new Map() };
+  const S = { lastReport: null, status: '', lastRestore: null, photoLog: [], lastPhotos: null, lastSecrets: null };
 
   // ---------- status ----------
   function setStatus(text, kind) {
-    S.status = text || '';
+    S.status = text || ''; S.kind = kind || '';
     const el = $('sync-status');
     if (el) { el.textContent = S.status; el.dataset.kind = kind || ''; el.classList.toggle('text-ok', kind === 'ok'); el.classList.toggle('text-warn', kind === 'err'); }
     const av = $('hdr-avatar'); if (av && user) av.title = S.status;
@@ -40,6 +52,7 @@
     if (status === 401) return new SyncError('انتهت جلسة الدخول — سجّل الدخول من جديد للمزامنة.', 'unauthorized');
     if (code === 'db_not_configured') return new SyncError('قاعدة البيانات السحابية غير مربوطة على الخادم (DB).', code);
     if (status === 413) return new SyncError('سجل أكبر من الحد المسموح (512 كيلوبايت) — لم يُرفع.', 'too_large');
+    if (code === 'encryption_not_configured') return new SyncError('تشفير المفاتيح غير مهيّأ على الخادم (ENCRYPTION_KEY).', code);
     if (status === 400) return new SyncError('رفض الخادم البيانات (' + (code || 'bad_request') + ').', code);
     if (status === 404 || status === 405) return new SyncError('مسار المزامنة غير منشور على الخادم.', 'not_deployed');
     return new SyncError('تعذّرت المزامنة (HTTP ' + status + ').', 'http_' + status);
@@ -68,10 +81,31 @@
     }) };
   }
   const clean = (o) => JSON.parse(JSON.stringify(o));          // drop undefined, plain JSON
+
+  // ---------- photo ids (content-addressed; a downloaded copy maps back to its original id through `alias`) ----------
+  let alias = {};
+  const idMemo = new Map();
+  const isData = (v) => typeof v === 'string' && /^data:image\//.test(v);
+  const validPhotoId = (v) => typeof v === 'string' && /^ph_[A-Za-z0-9_-]{6,80}$/.test(v);
+  function fnv(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  const contentHash = (s) => fnv(s, 0x811c9dc5) + fnv(s, 0x9e3779b9) + s.length.toString(36);
+  function photoIdOf(data) {
+    let h = idMemo.get(data);
+    if (!h) { h = contentHash(data); idMemo.set(data, h); }
+    return alias[h] || 'ph_' + h;
+  }
+  const rawImgs = (m) => (Array.isArray(m.images) && m.images.length ? m.images : (m.image ? [m.image] : [])).filter(isData);
+  function mealPhotoIds(m) { const imgs = rawImgs(m); if (imgs.length) return imgs.map(photoIdOf); return Array.isArray(m.photoIds) ? m.photoIds.filter(validPhotoId) : []; }
+  function thumbIdOf(p) { if (isData(p.thumb)) return photoIdOf(p.thumb); return validPhotoId(p.thumbId) ? p.thumbId : null; }
+  const dataBytes = (s) => { const b = String(s || '').split(',')[1] || ''; return Math.floor(b.length * 3 / 4) - (b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0); };
+
   const payloadOf = {
-    meals: (m) => clean(stripMealImages(m)),
+    // A meal keeps only its photo ids — never image bytes.
+    meals: (m) => { const ids = mealPhotoIds(m); return clean({ ...m, image: undefined, images: undefined, _imgStripped: undefined, photoIds: ids.length ? ids : undefined }); },
     chats: (c) => clean(stripChat(c)),
     weights: (w) => clean(w),
+    products: (p) => { const id = thumbIdOf(p); return clean({ ...p, thumb: undefined, thumbId: id || undefined }); },
+    recipes: (r) => { const id = thumbIdOf(r); return clean({ ...r, thumb: undefined, image: undefined, thumbId: id || undefined }); },
   };
   const settingsPayload = () => clean({ goal: state.goalConfig, userName: state.hasSavedName ? state.userName : undefined, replyLength: typeof replyLength === 'function' ? replyLength() : undefined });
   const key = (type, id) => type + ':' + id;
@@ -107,16 +141,32 @@
     for (const id of DataGuard.tomb.chats) if (!chatIds.has(id)) out.push(mkDeleted(m, 'chats', id));
     for (const w of (state.x && state.x.weight) || []) { if (w && w.id != null) out.push(mk(m, 'weights', String(w.id), payloadOf.weights(w), num(w.updatedAt || w.at))); }
     for (const id of Object.keys(archive.weights)) if (!(state.x.weight || []).some((w) => String(w.id) === id)) out.push(mkDeleted(m, 'weights', id));
+    for (const type of LISTS) {
+      if (typeof ExtraStore !== 'undefined' && !ExtraStore.verified[type]) continue;   // never infer deletions from a list we could not read
+      const ids = new Set();
+      for (const x of (state.x && state.x[type]) || []) { if (!x || x.id == null) continue; const id = String(x.id); ids.add(id); out.push(mk(m, type, id, payloadOf[type](x), num(x.updatedAt || x.at))); }
+      const pre = type + ':';
+      for (const k of Object.keys(m.rec)) {
+        if (!k.startsWith(pre)) continue;
+        const id = k.slice(pre.length), r = m.rec[k];
+        if (!ids.has(id) && (r.d || r.p)) out.push(mkDeleted(m, type, id));   // removed here after it was synced → soft delete
+      }
+    }
     if (state.hasSavedGoal) out.push(mk(m, 'settings', 'settings', settingsPayload(), 0));
     return out;
   }
-  const countsOf = (recs) => recs.reduce((a, r) => { if (!r.deleted && r.type !== 'settings') a[r.type]++; return a; }, { meals: 0, chats: 0, weights: 0 });
+  const zero = () => ({ meals: 0, chats: 0, weights: 0, products: 0, recipes: 0 });
+  const countsOf = (recs) => recs.reduce((a, r) => { if (!r.deleted && r.type !== 'settings') a[r.type]++; return a; }, zero());
 
   // ---------- network ----------
-  async function api(path, opts) {
+  async function api(path, opts, ms) {
     let r;
-    try { r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts }); }
-    catch (e) { throw new SyncError('تعذّر الاتصال بالخادم — ستُعاد المحاولة تلقائياً.', 'network'); }
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms || TIMEOUT_MS);
+    try { r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts, signal: ctrl.signal }); }
+    catch (e) {
+      if (ctrl.signal.aborted) throw new SyncError(TIMEOUT_MSG, 'timeout');
+      throw new SyncError('تعذّر الاتصال بالخادم — ستُعاد المحاولة تلقائياً.', 'network');
+    } finally { clearTimeout(t); }
     let body = null; try { body = await r.json(); } catch (_) {}
     if (!r.ok || !body) { const e = httpError(r.ok ? 404 : r.status, body); if (e.code === 'unauthorized') { user = null; } throw e; }
     return body;
@@ -129,7 +179,7 @@
     for (const r of recs) { if (enc.encode(JSON.stringify(r.payload)).length > MAX_BYTES - 64) res.tooBig.push(r.type + ':' + r.id); else ok.push(r); }
     for (let i = 0; i < ok.length; i += BATCH) {
       const chunk = ok.slice(i, i + BATCH);
-      const j = await api('/api/sync/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ records: chunk.map(wire) }) });
+      const j = await api('/api/sync/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ records: chunk.map(wire) }) }, PUSH_TIMEOUT_MS);
       res.applied += j.applied || 0; res.skipped += j.skipped || 0; res.sent += chunk.length;
       chunk.forEach((r) => { const k = key(r.type, r.id); m.rec[k] = { ...(m.rec[k] || {}), p: r.updated_at }; });
       if (onBatch) onBatch(i / BATCH + 1, Math.ceil(ok.length / BATCH));
@@ -150,6 +200,13 @@
   // ---------- apply remote records locally (add / merge only; a soft delete archives first, then hides) ----------
   function restoreMealImages(p, cur) {
     if (p._imgStripped && cur && (cur.image || (cur.images || []).length)) return { ...p, image: cur.image, images: cur.images, _imgStripped: cur._imgStripped };
+    // Same photo ids as the local copy → keep the local bytes (nothing to download).
+    if (Array.isArray(p.photoIds) && cur && rawImgs(cur).length && mealPhotoIds(cur).join() === p.photoIds.join()) return { ...p, image: cur.image, images: cur.images };
+    if (Array.isArray(p.photoIds)) return { ...p, image: null, images: [] };
+    return p;
+  }
+  function restoreThumb(p, cur) {
+    if (p.thumbId && cur && isData(cur.thumb) && thumbIdOf(cur) === p.thumbId) return { ...p, thumb: cur.thumb };
     return p;
   }
   function restoreChatImages(p, cur) {
@@ -174,9 +231,9 @@
 
   // mode 'merge': newer wins (the replaced local version is archived first).  mode 'add': only records missing locally.
   async function applyRemote(list, m, mode) {
-    const counts = { added: { meals: 0, chats: 0, weights: 0 }, replaced: { meals: 0, chats: 0, weights: 0 }, deleted: { meals: 0, chats: 0, weights: 0 }, settings: 0 };
+    const counts = { added: zero(), replaced: zero(), deleted: zero(), settings: 0 };
     if (!list.length) return counts;
-    const by = { meals: [], chats: [], weights: [], settings: [] };
+    const by = { meals: [], chats: [], weights: [], settings: [], products: [], recipes: [] };
     list.forEach((r) => by[r.type] && by[r.type].push(r));
     applying = true;
     try {
@@ -233,6 +290,23 @@
         if (hide.size) state.x.weight = list.filter((w) => !hide.has(String(w.id)));
         await saveX('weight');
       }
+      for (const type of LISTS) {
+        if (!by[type].length) continue;
+        const list = (state.x[type] = state.x[type] || []); const hide = new Set();
+        for (const r of by[type]) {
+          const id = String(r.id), i = list.findIndex((x) => x && String(x.id) === id), cur = i >= 0 ? list[i] : null;
+          if (cur && mode !== 'merge') continue;                    // restore: never touch a record that exists here
+          if (r.deleted) { if (!archive[type][id]) archive[type][id] = cur || r.payload; if (cur) { hide.add(id); counts.deleted[type]++; } }
+          else if (cur) { replacedStore[type][id] = cur; list[i] = restoreThumb({ ...r.payload }, cur); counts.replaced[type]++; }
+          else { list.push({ ...r.payload }); counts.added[type]++; }
+          const now = list.find((x) => x && String(x.id) === id);
+          setRec(m, type, id, r, r.deleted || hide.has(id) ? null : now);
+        }
+        await saveArchive(); await saveReplaced();
+        if (hide.size) state.x[type] = list.filter((x) => !hide.has(String(x.id)));
+        cache[type] = new Map((state.x[type] || []).map((x) => [String(x.id), x]));
+        await saveX(type);
+      }
       for (const r of by.settings) {
         // Local settings are never overwritten: cloud settings only fill a device that has none yet.
         if (!state.hasSavedGoal && r.payload && r.payload.goal && typeof r.payload.goal === 'object') {
@@ -247,7 +321,7 @@
     // Record what the local copy now hashes to, so applied records are not pushed back.
     localRecords(m);
     const n = Object.values(counts.added).reduce((a, b) => a + b, 0) + Object.values(counts.replaced).reduce((a, b) => a + b, 0) + Object.values(counts.deleted).reduce((a, b) => a + b, 0) + counts.settings;
-    if (n) { try { renderApp(); if (typeof renderActiveChat === 'function') renderActiveChat(); } catch (_) {} }
+    if (n) { try { renderApp(); if (typeof renderActiveChat === 'function') renderActiveChat(); if (typeof renderProductsList === 'function') renderProductsList(); } catch (_) {} }
     return counts;
   }
 
@@ -274,6 +348,16 @@
   function refreshCache() {
     cache.meals = new Map((state.meals || []).map((x) => [String(x.id), x]));
     cache.chats = new Map((state.chatSessions || []).map((x) => [String(x.id), x]));
+    for (const t of LISTS) cache[t] = new Map(((state.x && state.x[t]) || []).filter((x) => x && x.id != null).map((x) => [String(x.id), x]));
+  }
+  // products / recipes have no tombstones: keep a full copy of anything removed from the list before it is written.
+  async function noteExtra(type, list) {
+    if (!archive) await loadStores();
+    const now = new Set((list || []).map((x) => String(x && x.id)));
+    let changed = false;
+    for (const [id, rec] of cache[type]) if (!now.has(id) && !archive[type][id]) { archive[type][id] = rec; changed = true; }
+    cache[type] = new Map((list || []).filter((x) => x && x.id != null).map((x) => [String(x.id), x]));
+    if (changed) await saveArchive();
   }
   async function noteList(type, list) {
     if (!archive) await loadStores();
@@ -283,11 +367,18 @@
     cache[type] = new Map((list || []).map((x) => [String(x.id), x]));
     if (changed) await saveArchive();
   }
-  const WATCH = new Set([KEY_MEALS, KEY_CHAT_SESSIONS, KEY_WEIGHT, KEY_GOAL, 'su3rah_username', KEY_TOMBSTONES]);
+  const WATCH = new Set([KEY_MEALS, KEY_CHAT_SESSIONS, KEY_WEIGHT, KEY_GOAL, 'su3rah_username', KEY_TOMBSTONES, KEY_PRODUCTS, KEY_RECIPES]);
   StorageEngine.set = async function (k, value, opts) {
     if (!applying && (k === KEY_MEALS || k === KEY_CHAT_SESSIONS)) { try { await noteList(k === KEY_MEALS ? 'meals' : 'chats', value); } catch (_) {} }
+    if (!applying && (k === KEY_PRODUCTS || k === KEY_RECIPES)) { try { await noteExtra(k === KEY_PRODUCTS ? 'products' : 'recipes', value); } catch (_) {} }
+    let prevKey = null;
+    if (k === KEY_API_KEY && !applyingSecret) { try { prevKey = String((await StorageEngine.get(KEY_API_KEY, '')) || ''); } catch (_) { prevKey = ''; } }
     const r = await rawSet(k, value, opts);
     if (!applying && WATCH.has(k)) schedule();
+    if (prevKey !== null && prevKey !== String(value || '')) {   // the Gemini key really changed on this device (settings, onboarding, import)
+      try { await rawSet(SECRET_META_KEY, { updatedAt: Date.now() }); } catch (_) {}
+      scheduleSecretPush();
+    }
     return r;
   };
 
@@ -308,9 +399,11 @@
     if (!resuming) {
       if (askedThisSession && !opts.interactive) { setStatus('لم تُرفع بياناتك بعد — اضغط «مزامنة الآن» للبدء.', 'err'); return { pending: true }; }
       askedThisSession = true;
-      const pre = localRecords(m); const c = countsOf(pre);
+      // Only what is not in the cloud yet is counted (records restored from the account at sign-in are already there).
+      const pre = localRecords(m).filter((r) => { const x = m.rec[key(r.type, r.id)]; return !x || x.p !== r.updated_at; }); const c = countsOf(pre);
       exportBackup('before-cloud');                              // full local backup on the device first
-      const yes = window.confirm(`سيتم رفع ${c.meals} وجبة و${c.chats} محادثة و${c.weights} وزن إلى حسابك. متابعة؟`);
+      const extra = (c.products ? ` و${c.products} منتج` : '') + (c.recipes ? ` و${c.recipes} وصفة` : '');
+      const yes = window.confirm(`سيتم رفع ${c.meals} وجبة و${c.chats} محادثة و${c.weights} وزن${extra} إلى حسابك. متابعة؟`);
       if (!yes) { setStatus('لم يُرفع شيء — بياناتك محفوظة على هذا الجهاز فقط.', ''); return { cancelled: true }; }
       m.first = { started: Date.now(), before: c, batchesDone: 0 };
       await saveMeta();
@@ -324,11 +417,11 @@
     // Verify: pull everything and check that every local record is in the cloud.
     const remote = await pullAll(0);
     const rk = new Set(remote.map((r) => key(r.type, r.id)));
-    const cloud = { meals: 0, chats: 0, weights: 0 };
+    const cloud = zero();
     locals.forEach((r) => { if (!r.deleted && r.type !== 'settings' && rk.has(key(r.type, r.id))) cloud[r.type]++; });
     const report = { before, cloud, remoteTotal: countsOf(remote), sent: pr.sent, applied: pr.applied, skipped: pr.skipped, tooBig: pr.tooBig };
     S.lastReport = report; m.first.check = report;
-    if (cloud.meals !== before.meals || cloud.chats !== before.chats || cloud.weights !== before.weights) {
+    if (Object.keys(before).some((t) => cloud[t] !== before[t])) {
       await saveMeta();
       setStatus(`لم يكتمل الرفع — عدم تطابق: على جهازك ${before.meals} وجبة و${before.chats} محادثة و${before.weights} وزن، ووُجد في السحابة ${cloud.meals} و${cloud.chats} و${cloud.weights}.${pr.tooBig.length ? ' (' + pr.tooBig.length + ' سجل أكبر من 512KB)' : ''}`, 'err');
       return { mismatch: report };
@@ -336,6 +429,7 @@
     m.first.done = Date.now(); m.since = started; await saveMeta();
     const merged = await mergeAndApply(locals, remote, m);    // records only in the cloud (another device) are added here
     await saveMeta();
+    report.photos = await pushPhotos(m);
     report.merged = merged; report.addedFromCloud = merged.counts.added;
     setStatus(`تمت المزامنة — رُفعت ${before.meals} وجبة و${before.chats} محادثة و${before.weights} وزن.`, 'ok');
     return { done: report };
@@ -352,7 +446,7 @@
         await loadStores();
         const m = meta();
         if (!m.first || !m.first.done) return await firstUpload(m, opts);
-        setStatus('جارٍ المزامنة…');
+        if (!opts.quiet) setStatus('جارٍ المزامنة…');
         const started = Date.now();
         const locals = localRecords(m);
         const changed = locals.filter((r) => { const x = m.rec[key(r.type, r.id)]; return !x || x.p !== r.updated_at; });
@@ -360,14 +454,15 @@
         const since = opts.full || pr.skipped > 0 ? 0 : Math.max(0, (m.since || 0) - OVERLAP_MS);
         const remote = await pullAll(since);
         const res = await mergeAndApply(localRecords(m), remote, m);
+        const photos = await pushPhotos(m);
         m.since = started; m.lastAt = Date.now(); await saveMeta();
-        S.lastReport = { pushed: pr.sent, pulled: remote.length, ...res };
-        setStatus('تمت المزامنة', 'ok');
+        S.lastReport = { pushed: pr.sent, pulled: remote.length, ...res, photos };
+        if (!opts.quiet || S.kind === 'err') setStatus('تمت المزامنة', 'ok');
         return S.lastReport;
       } catch (e) {
         console.error(TAG + ' ' + (e && e.code || 'error') + ': ' + (e && e.message));
         setStatus(e instanceof SyncError ? e.message : 'تعذّرت المزامنة: ' + (e && e.message), 'err');
-        if (e && e.code === 'network') schedule(30000);
+        if (e && (e.code === 'network' || e.code === 'timeout')) schedule(30000);
         return { error: e && (e.code || e.message) };
       } finally {
         running = null;
@@ -376,10 +471,10 @@
     })();
     return running;
   }
-  function schedule(ms) {
+  function schedule(ms, opts) {
     if (!user) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { syncNow(); }, ms == null ? DEBOUNCE_MS : ms);
+    timer = setTimeout(() => { syncNow(opts || { quiet: S.status === 'تمت الاستعادة' }); }, ms == null ? DEBOUNCE_MS : ms);
   }
 
   // ---------- recovery: pull everything, add only what is missing (never overwrites local data) ----------
@@ -399,18 +494,214 @@
     } catch (e) { setStatus(e instanceof SyncError ? e.message : 'تعذّرت الاستعادة.', 'err'); return { error: e && (e.code || e.message) }; }
   }
 
+  // ---------- photos: upload (one per request, compressed) ----------
+  // Every photo referenced by a live meal / product. id → local bytes (null when it was never downloaded here).
+  function livePhotos() {
+    const live = new Map();
+    for (const x of state.meals || []) {
+      if (!x) continue;
+      const imgs = rawImgs(x);
+      if (imgs.length) imgs.forEach((d) => live.set(photoIdOf(d), d));
+      else (Array.isArray(x.photoIds) ? x.photoIds : []).filter(validPhotoId).forEach((id) => { if (!live.has(id)) live.set(id, null); });
+    }
+    for (const t of LISTS) for (const x of (state.x && state.x[t]) || []) {
+      if (!x) continue;
+      if (isData(x.thumb)) live.set(photoIdOf(x.thumb), x.thumb);
+      else if (validPhotoId(x.thumbId) && !live.has(x.thumbId)) live.set(x.thumbId, null);
+    }
+    return live;
+  }
+  async function compressForUpload(data) {
+    if (/^data:image\/webp/.test(data) && dataBytes(data) <= PHOTO_TARGET) return data;   // already captured with the new settings
+    if (typeof window.compressPhotoSrc !== 'function') return data;
+    try { return await window.compressPhotoSrc(data); } catch (_) { return data; }
+  }
+  async function pushPhotos(m) {
+    m.photos = m.photos || {};
+    const live = livePhotos();
+    const res = { live: live.size, sent: 0, deleted: 0, tooBig: [], bytesBefore: 0, bytesAfter: 0 };
+    let n = 0;
+    for (const [id, data] of live) {
+      if (!data || m.photos[id] === 1) continue;
+      const up = await compressForUpload(data);
+      const body = JSON.stringify({ id, data: up, updated_at: Date.now(), deleted: 0 });
+      if (enc.encode(body).length > MAX_PHOTO_REQ) { res.tooBig.push(id); continue; }
+      await api('/api/sync/photo', { method: 'POST', headers: { 'content-type': 'application/json' }, body }, PUSH_TIMEOUT_MS);
+      m.photos[id] = 1; res.sent++; res.bytesBefore += dataBytes(data); res.bytesAfter += dataBytes(up);
+      S.photoLog.push({ id, before: dataBytes(data), after: dataBytes(up) });
+      if (++n % 5 === 0) await saveMeta();
+    }
+    // A photo no record references any more (its meal / product was deleted or its photo replaced) → soft delete (bytes kept).
+    for (const id of Object.keys(m.photos)) {
+      if (m.photos[id] !== 1 || live.has(id)) continue;
+      await api('/api/sync/photo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, updated_at: Date.now(), deleted: 1 }) });
+      m.photos[id] = 'd'; res.deleted++;
+    }
+    if (res.tooBig.length) console.warn(TAG + ' photos not uploaded (over 300 KB after compression):', res.tooBig.join(', '));
+    await saveMeta();
+    S.lastPhotos = res;
+    return res;
+  }
+
+  // ---------- photos: lazy download (only when a photo is shown) ----------
+  const mem = new Map(), inflight = new Map(), failedAt = new Map();
+  let aliasTimer = null, attachTimer = null; const attachQ = new Set();
+  function saveAliasSoon() { clearTimeout(aliasTimer); aliasTimer = setTimeout(() => { rawSet(ALIAS_KEY, alias, { mirror: false }).catch(() => {}); }, 800); }
+  function fetchPhoto(id) {
+    if (mem.has(id)) return Promise.resolve(mem.get(id));
+    if (inflight.has(id)) return inflight.get(id);
+    if (!user || Date.now() - (failedAt.get(id) || 0) < 60e3) return Promise.resolve(null);
+    const p = api('/api/sync/photo?id=' + encodeURIComponent(id), { method: 'GET' })
+      .then((j) => {
+        if (!j || !isData(j.data)) { failedAt.set(id, Date.now()); return null; }
+        mem.set(id, j.data);
+        const h = contentHash(j.data); idMemo.set(j.data, h);
+        if (('ph_' + h) !== id) { alias[h] = id; saveAliasSoon(); }
+        if (all && user) { const m = meta(); m.photos = m.photos || {}; m.photos[id] = 1; }   // already in the cloud: never re-uploaded
+        return j.data;
+      })
+      .catch(() => { failedAt.set(id, Date.now()); return null; })
+      .finally(() => inflight.delete(id));
+    inflight.set(id, p);
+    return p;
+  }
+  // Downloaded bytes are attached to the record so the photo stays on this device (its payload — ids only — is unchanged).
+  function attachSoon(kind, recId) {
+    attachQ.add(kind + '\u0000' + recId);
+    clearTimeout(attachTimer);
+    attachTimer = setTimeout(async () => {
+      const q = [...attachQ]; attachQ.clear();
+      let meals = false; const lists = new Set();
+      for (const k of q) {
+        const [kind2, id] = k.split('\u0000');
+        if (kind2 === 'meals') {
+          const x = (state.meals || []).find((r) => String(r.id) === id);
+          if (!x || rawImgs(x).length || !Array.isArray(x.photoIds)) continue;
+          const imgs = x.photoIds.map((i) => mem.get(i)); if (imgs.some((d) => !d)) continue;
+          x.images = imgs; x.image = imgs[0]; meals = true;
+        } else {
+          const x = ((state.x && state.x[kind2]) || []).find((r) => r && String(r.id) === id);
+          if (!x || isData(x.thumb) || !mem.get(x.thumbId)) continue;
+          x.thumb = mem.get(x.thumbId); lists.add(kind2);
+        }
+      }
+      try {
+        if (meals) { await persistMeals(); renderApp(); }
+        for (const t of lists) { await saveX(t); if (t === 'products' && typeof renderProductsList === 'function') renderProductsList(); }
+      } catch (_) {}
+    }, 250);
+  }
+  // Called while rendering: returns the bytes it already has, starts the download of the rest.
+  function lazy(kind, rec, onScreen) {
+    if (!rec) return [];
+    const ids = kind === 'meals' ? (Array.isArray(rec.photoIds) ? rec.photoIds : []).filter(validPhotoId) : (validPhotoId(rec.thumbId) ? [rec.thumbId] : []);
+    if (!ids.length) return [];
+    const have = ids.map((id) => mem.get(id)).filter(Boolean);
+    if (have.length === ids.length) { attachSoon(kind, String(rec.id)); return have; }
+    if (onScreen === false) return have;                        // rendered into a hidden view: download later, when it is shown
+    ids.forEach((id) => { if (!mem.has(id)) fetchPhoto(id).then((d) => { if (d && ids.every((i) => mem.has(i))) attachSoon(kind, String(rec.id)); }); });
+    return have;
+  }
+  async function cloudPhotoCount() {
+    let cursor = null, n = 0, deleted = 0, pages = 0;
+    do { const j = await api('/api/sync/photos?since=0' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), { method: 'GET' }); (j.photos || []).forEach((p) => (p.deleted ? deleted++ : n++)); cursor = j.has_more ? j.next_cursor : null; } while (cursor && ++pages < 200);
+    return { live: n, deleted };
+  }
+  window.Su3rahPhotos = { lazy, idOf: photoIdOf, live: () => livePhotos().size, cloudCount: cloudPhotoCount, _mem: mem };
+
+  // ---------- Gemini key (encrypted on the server; only through the authenticated /api/me/secrets) ----------
+  function scheduleSecretPush() { if (!user) return; clearTimeout(secretTimer); secretTimer = setTimeout(() => { syncSecrets().catch(() => {}); }, 1500); }
+  async function syncSecrets() {
+    if (!user) return { skipped: 'signed_out' };
+    const t0 = performance.now();
+    const local = String(state.apiKey || '').trim();
+    const lm = (await StorageEngine.get(SECRET_META_KEY, null)) || {};
+    let j;
+    try { j = await api('/api/me/secrets', { method: 'GET' }); }
+    catch (e) { S.lastSecrets = { error: e.code || e.message }; console.warn(TAG + ' secrets: ' + (e.code || 'error')); return S.lastSecrets; }
+    const remote = typeof j.gemini_key === 'string' ? j.gemini_key : '';
+    let action = 'none';
+    if (remote && remote !== local && (!local || Number(j.updated_at || 0) > Number(lm.updatedAt || 0))) {
+      applyingSecret = true;
+      try {
+        if (local) await rawSet(SECRET_PREV_KEY, local);   // the previous key stays on this device
+        state.apiKey = remote;
+        await StorageEngine.set(KEY_API_KEY, remote);                         // local copy kept, same key as before
+        await rawSet(SECRET_META_KEY, { updatedAt: Number(j.updated_at) || Date.now() });
+      } finally { applyingSecret = false; }
+      try { if (typeof KeyStatus !== 'undefined') KeyStatus.gemini = null; renderApp(); } catch (_) {}
+      action = 'pulled';
+    } else if (local && local !== remote) {
+      const ts = Number(lm.updatedAt) || Date.now();
+      try { await api('/api/me/secrets', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gemini_key: local, updated_at: ts }) }); action = 'pushed'; }
+      catch (e) { S.lastSecrets = { error: e.code || e.message }; return S.lastSecrets; }
+    }
+    S.lastSecrets = { action, ms: Math.round(performance.now() - t0) };
+    return S.lastSecrets;
+  }
+
+  // ---------- automatic restore on sign-in: pull + merge, no button needed ----------
+  async function waitReady(ms) { const end = Date.now() + ms; while (!ready() && Date.now() < end) await new Promise((r) => setTimeout(r, 200)); return ready(); }
+  function autoRestore() {
+    if (restoring) return restoring;
+    restoring = (async () => {
+      const t0 = performance.now(), times = {};
+      setStatus('جارٍ استعادة بياناتك…');
+      try {
+        if (!(await waitReady(20000))) throw new SyncError('انتظر اكتمال تحميل بياناتك ثم أعد المحاولة.', 'not_ready');
+        if (running) { try { await running; } catch (_) {} }
+        await loadStores(); const m = meta();
+        try { alias = (await StorageEngine.get(ALIAS_KEY, null)) || alias; } catch (_) {}
+        let t = performance.now();
+        await syncSecrets(); times.secrets = Math.round(performance.now() - t);
+        t = performance.now(); const remote = await pullAll(0); times.pull = Math.round(performance.now() - t);
+        t = performance.now();
+        let counts;
+        if (m.first && m.first.done) counts = (await mergeAndApply(localRecords(m), remote, m)).counts;
+        else counts = await applyRemote(remote, m, 'add');           // first time on this device: only adds, never overwrites
+        times.merge = Math.round(performance.now() - t);
+        m.restoredAt = Date.now(); await saveMeta();
+        S.lastRestore = { pulled: remote.length, added: counts.added, replaced: counts.replaced, ms: Math.round(performance.now() - t0), times };
+        setStatus('تمت الاستعادة', 'ok');
+        console.info('[su3rah-auth] restore: ' + JSON.stringify(times) + ' total=' + S.lastRestore.ms + 'ms');
+        return S.lastRestore;
+      } catch (e) {
+        const code = e && e.code;
+        if (code === 'timeout') console.error('[su3rah-auth] restore: timeout after ' + TIMEOUT_MS + 'ms');
+        else console.error(TAG + ' restore ' + (code || 'error') + ': ' + (e && e.message));
+        setStatus(code === 'timeout' ? TIMEOUT_MSG : (e instanceof SyncError ? e.message : 'تعذّرت الاستعادة.'), 'err');
+        return { error: code || (e && e.message) };
+      } finally {
+        restoring = null;
+        if (user) schedule(400, { quiet: true });                  // then the normal sync (first upload asks once, as before)
+      }
+    })();
+    return restoring;
+  }
+
   // ---------- auth wiring ----------
   function paintBox() { const b = $('sync-box'); if (b) b.classList.toggle('hidden', !user); }
   window.addEventListener('su3rah-auth', (e) => {
-    const u = e && e.detail && e.detail.user;
+    const d = (e && e.detail) || {};
+    const u = d.user;
     const prev = user && user.sub;
     user = u && u.sub ? { sub: String(u.sub) } : null;
     paintBox();
-    if (!user) { clearTimeout(timer); setStatus(''); return; }
-    if (prev !== user.sub) { all = null; setStatus('بانتظار المزامنة…'); schedule(300); }   // sign-in or app open
+    if (!user) { clearTimeout(timer); clearTimeout(secretTimer); setStatus(''); return; }
+    if (prev !== user.sub) {                                     // sign-in or app open
+      all = null;
+      if (d.fresh) { autoRestore(); return; }                    // a new sign-in: restore starts now (the sign-in panel waits on it)
+      (async () => {
+        await loadStores();
+        try { alias = (await StorageEngine.get(ALIAS_KEY, null)) || {}; } catch (_) {}
+        const m = meta();
+        if (!m.restoredAt) autoRestore();                          // signed in before this version: never restored on this device
+        else { setStatus('بانتظار المزامنة…'); schedule(300); syncSecrets().catch(() => {}); }
+      })();
+    }
   });
   window.addEventListener('online', () => schedule(1000));
   const boot = setInterval(() => { if (typeof state !== 'undefined' && state.booted) { clearInterval(boot); refreshCache(); } }, 300);
 
-  window.Su3rahSync = { syncNow, restoreFromCloud, exportBackup: () => exportBackup(''), _state: S, _meta: () => all && user ? meta() : null };
+  window.Su3rahSync = { syncNow, restoreFromCloud, autoRestore, whenRestored: () => restoring, syncSecrets, pushPhotos: () => (all && user ? pushPhotos(meta()) : null), exportBackup: () => exportBackup(''), _state: S, _meta: () => all && user ? meta() : null };
 })();

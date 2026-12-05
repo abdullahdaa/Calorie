@@ -12,7 +12,7 @@
   - «سُعرة» هو المدرب: ردود طويلة مفصلة دائماً، صور وصوت ويوتيوب وروابط، وتسجيل الوجبات من المحادثة بالأرقام من محرك
     التغذية (منتجاتي ← الجدول العربي ← USDA ← تقدير)، ويسأل عند الغموض قبل الحفظ.
   - حماية البيانات: لا تُعاد تسمية أي مخزن قديم؛ البيانات الجديدة بمفاتيح جديدة فقط.
-  - لا توجد أي مفاتيح API مكتوبة في الكود — تُحفظ في الإعدادات على جهازك فقط.
+  - لا توجد أي مفاتيح API مكتوبة في الكود. مفتاح Gemini يُحفظ على جهازك، ومع تسجيل الدخول يُحفظ مشفّراً في حسابك. USDA عبر خادم سُعرة.
   ============================================================================
 -->
 <html lang="ar" dir="rtl" data-theme="black" data-appearance="auto">
@@ -1016,7 +1016,7 @@
                 <button type="button" id="btn-sync-restore" onclick="Su3rahSync.restoreFromCloud()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">استعادة من السحابة</button>
                 <button type="button" id="btn-sync-export" onclick="Su3rahSync.exportBackup()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">تصدير نسخة احتياطية</button>
               </div>
-              <p class="text-[11px] text-muted">الصور تبقى على جهازك ولا تُرفع. مفاتيح Gemini وUSDA لا تُرفع أبداً.</p>
+              <p class="text-[11px] text-muted">تُستعاد بياناتك تلقائياً عند تسجيل الدخول، و«استعادة من السحابة» احتياطي يدوي. الصور تُضغط وتُرفع منفصلة وتُنزَّل عند عرضها. مفتاح Gemini يُحفظ مشفّراً في حسابك.</p>
             </div>
           </div>
         </section>
@@ -1081,7 +1081,7 @@
           <div>
             <p class="eyebrow" dir="ltr">Intelligence & Data</p>
             <h2 id="h-ai" class="section-title text-2xl font-bold text-ink mt-1">المفاتيح ومصادر البيانات</h2>
-            <p class="text-xs text-muted mt-1">المفاتيح تُحفظ على جهازك فقط ولا تُرسل إلا لمزودها مباشرة. لا يوجد أي مفتاح داخل كود التطبيق.</p>
+            <p class="text-xs text-muted mt-1">مفتاح Gemini يُحفظ على جهازك، وعند تسجيل الدخول يُحفظ مشفّراً في حسابك ليصل لأجهزتك الأخرى. مفتاح DeepSeek يبقى على جهازك. USDA لا يحتاج مفتاحاً منك. لا يوجد أي مفتاح داخل كود التطبيق.</p>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <!-- Gemini -->
@@ -4856,7 +4856,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       StorageEngine.set(KEY_API_KEY, val);
       renderApp();
       if (val) Gem.refreshModels(true).then(() => { populateModelDropdowns(); renderUsage(); }).catch(() => {});
-      showToast(val ? 'تم حفظ مفتاح Gemini على جهازك' : 'تم حذف مفتاح Gemini', { icon: 'key' });
+      showToast(val ? 'تم حفظ مفتاح Gemini (ويُحفظ مشفّراً في حسابك عند تسجيل الدخول)' : 'تم حذف مفتاح Gemini', { icon: 'key' });
     }
     async function saveDeepseekKeyFromSettings() {
       const val = $id('settings-deepseek-key-input').value.trim();
@@ -8199,7 +8199,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   })();
   </script>
   <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
-  <script src="sync-merge.js"></script>
-  <script src="sync-client.js"></script>
+  <script src="sync-merge.js?v=13"></script>
+  <script src="sync-client.js?v=13"></script>
 </body>
 </html>
