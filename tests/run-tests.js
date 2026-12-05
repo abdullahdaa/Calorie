@@ -501,13 +501,13 @@ const SCAN_COLORS = () => {
     const page = await ctx.newPage(); watch(page, 'appearance');
     await seedLegacy(page, { usdaKey: 'USDA-OK', extraLs: { su3rah_theme: 'midnight', su3rah_theme_v8: 'roast' } }); await openApp(page);
     const def = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, pref: document.documentElement.dataset.appearance, meta: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.body).backgroundColor, v7: localStorage.getItem('su3rah_theme'), v8: localStorage.getItem('su3rah_theme_v8') }));
-    ok('appearance: default is «تلقائي» → dark phone = أسود (#000000); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#000000' && def.bg === 'rgb(0, 0, 0)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
+    ok('appearance: default is «تلقائي» → dark phone = أسود (#0E0E0E); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#0E0E0E' && def.bg === 'rgb(14, 14, 14)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
     await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(400);
     const live = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name="theme-color"]').content }));
     ok('appearance: Automatic follows the phone setting live (light → بيج #F5E7D3)', live.attr === 'beige' && live.bg === 'rgb(245, 231, 211)' && live.meta === '#F5E7D3', JSON.stringify(live));
     await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(400);
     ok('appearance: … and back to أسود when the phone goes dark', await page.evaluate(() => document.documentElement.dataset.theme) === 'black');
-    const MODES = { black: { bg: [0, 0, 0], text: '251 233 211', s1: '0 0 0', s2: '10 10 10', meta: '#000000', p: '212 148 95' }, beige: { bg: [245, 231, 211], text: '25 12 6', s1: '251 241 228', s2: '255 247 236', meta: '#F5E7D3', p: '212 148 95' }, brown: { bg: [10, 8, 7], text: '251 233 211', s1: '21 17 14', s2: '30 24 20', meta: '#0A0807', p: '212 148 95' } };
+    const MODES = { black: { bg: [14, 14, 14], text: '251 233 211', s1: '22 22 22', s2: '31 31 31', meta: '#0E0E0E', p: '212 148 95' }, beige: { bg: [245, 231, 211], text: '25 12 6', s1: '251 241 228', s2: '255 247 236', meta: '#F5E7D3', p: '212 148 95' }, brown: { bg: [10, 8, 7], text: '251 233 211', s1: '21 17 14', s2: '30 24 20', meta: '#0A0807', p: '212 148 95' } };
     await page.evaluate(() => { quickAddSnack('banana'); toggleFavorite(safeId(state.meals[0].id)); });
     for (const [name, m] of Object.entries(MODES)) {
       await page.evaluate((n) => applyAppearance(n), name); await page.waitForTimeout(400);

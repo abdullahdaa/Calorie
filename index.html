@@ -21,7 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>سُعرة</title>
   <meta name="description" content="سُعرة: متتبع السعرات والماكروز الذكي بأرقام USDA الموثوقة ومدرب تغذية ولياقة ذكي، يعمل محلياً على جهازك." />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#0E0E0E" />
   <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -32,7 +32,7 @@
        The old theme keys (su3rah_theme, su3rah_theme_v8) are left untouched. -->
   <script>
     (function () {
-      var BG = { black: '#000000', beige: '#F5E7D3', brown: '#0A0807' };
+      var BG = { black: '#0E0E0E', beige: '#F5E7D3', brown: '#0A0807' };
       var pref = 'auto';
       try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
@@ -90,10 +90,10 @@
        Brand: beige «سُعرة» #FBE9D3 on dark brown #190C06. Accent: caramel #D4945F (hover #C07F4A).
        Macros (the original colours): protein #38BDF8 · carbs #FBBF24 · fats #F87171 · success #4ADE80 (deeper on beige). */
     /* black = the dark theme (default for «تلقائي» on a dark phone): true black, every neutral value has R = G = B (no brown tint).
-       page #000000 · cards #000000 · raised surfaces #0A0A0A (surface-3 #141414). Borders / tracks / highlights are neutral white-alpha
+       soft neutral black: page #0E0E0E · cards #161616 · raised #1F1F1F (surface-3 #292929). Borders / tracks / highlights are neutral white-alpha
        (the old beige-alpha lines read as a brown haze on black). Beige lettering, caramel accent, macros: unchanged. */
     :root, [data-theme="black"] {
-      --bg-rgb: 0 0 0; --surface-1-rgb: 0 0 0; --surface-2-rgb: 10 10 10; --surface-3-rgb: 20 20 20;
+      --bg-rgb: 14 14 14; --surface-1-rgb: 22 22 22; --surface-2-rgb: 31 31 31; --surface-3-rgb: 41 41 41;
       --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 150 133 116;
       --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 228 168 112; --on-primary-rgb: 25 12 6;
       --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
@@ -1773,7 +1773,7 @@
 
     // Appearance modes: «تلقائي» (default, follows the phone) · أسود (true black) · بني (selectable only) · بيج هادئ.
     const MODES = {
-      black: { name: 'أسود', bg: '#000000', s: '#000000', r: '#0A0A0A', t: '#FBE9D3', a: '#D4945F' },
+      black: { name: 'أسود', bg: '#0E0E0E', s: '#161616', r: '#1F1F1F', t: '#FBE9D3', a: '#D4945F' },
       brown: { name: 'بني', bg: '#0A0807', s: '#15110E', r: '#1E1814', t: '#FBE9D3', a: '#D4945F' },
       beige: { name: 'بيج هادئ', bg: '#F5E7D3', s: '#FBF1E4', r: '#FFF7EC', t: '#190C06', a: '#D4945F' }
     };
