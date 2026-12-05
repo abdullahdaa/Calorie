@@ -57,6 +57,7 @@
   </script>
 
   <!-- Fonts: El Messiri (headings) + Tajawal (body) -->
+  <link rel="preconnect" href="https://accounts.google.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
@@ -197,6 +198,9 @@
       border-radius: 12px; padding: .65rem .85rem; font-size: 14px; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
     .field:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px rgb(var(--tint-rgb) / .1); }
     .field::placeholder { color: var(--text-faint); }
+    /* API-key fields are plain text inputs masked with CSS: a type=password field makes Chrome / Google Password Manager keep asking «Save password?» */
+    .key-mask { -webkit-text-security: disc; text-security: disc; }
+    .key-mask.shown { -webkit-text-security: none; text-security: none; }
     select.field { appearance: none; -webkit-appearance: none; padding-left: 2rem;
       background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
       background-position: left 1rem center, left .7rem center; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
@@ -1073,7 +1077,7 @@
               </div>
               <div class="flex gap-2">
                 <div class="relative flex-1">
-                  <input id="settings-api-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." aria-label="مفتاح Gemini" class="field font-mono text-xs !pl-10" dir="ltr" />
+                  <input id="settings-api-key-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="AIza..." aria-label="مفتاح Gemini" class="field key-mask font-mono text-xs !pl-10" dir="ltr" />
                   <button type="button" onclick="toggleKeyVisibility('settings-api-key-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-muted hover:text-primary" aria-label="إظهار أو إخفاء المفتاح"><svg class="ico"><use href="#i-eye"/></svg></button>
                 </div>
                 <button onclick="saveApiKeyFromSettings()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button>
@@ -1113,7 +1117,7 @@
               </div>
               <div class="flex gap-2">
                 <div class="relative flex-1">
-                  <input id="settings-deepseek-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." aria-label="مفتاح DeepSeek" class="field font-mono text-xs !pl-10" dir="ltr" />
+                  <input id="settings-deepseek-key-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="sk-..." aria-label="مفتاح DeepSeek" class="field key-mask font-mono text-xs !pl-10" dir="ltr" />
                   <button type="button" onclick="toggleKeyVisibility('settings-deepseek-key-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-muted hover:text-primary" aria-label="إظهار أو إخفاء المفتاح"><svg class="ico"><use href="#i-eye"/></svg></button>
                 </div>
                 <button onclick="saveDeepseekKeyFromSettings()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button>
@@ -4824,7 +4828,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     // ==========================================
     function toggleKeyVisibility(inputId, btn) {
       const el = $id(inputId); if (!el) return;
-      const show = el.type === 'password'; el.type = show ? 'text' : 'password';
+      const show = !el.classList.contains('shown'); el.classList.toggle('shown', show);
       if (btn) btn.setAttribute('aria-pressed', show ? 'true' : 'false');
     }
     function saveApiKeyFromSettings() {
@@ -8014,6 +8018,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       <p class="text-xs text-muted mb-4">سجّل بحسابك في جوجل. بياناتك الحالية على جهازك تبقى كما هي.</p>
       <div id="g-btn-wrap" class="flex justify-center min-h-[44px]" dir="ltr"></div>
       <p id="signin-status" class="text-[12px] text-muted mt-3" aria-live="polite"></p>
+      <button id="signin-retry" type="button" onclick="openSignIn()" class="hidden mt-3 px-5 py-2 rounded-2xl text-sm font-bold border border-current text-ink">إعادة المحاولة</button>
     </div>
   </div>
   <script>
@@ -8024,10 +8029,11 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Tokens / cookies are never logged.
     const KEY_SUB = 'su3rah_google_sub';
     const TAG = '[su3rah-auth]';
-    const STEP_TIMEOUT = 10000;                          // every network call in sign-in
+    const STEP_TIMEOUT = 20000;                          // every network call in sign-in (a slow phone connection needs more than 10 s — 10 s made sign-in fail where it used to just take a while)
+    const GSI_TIMEOUT = 30000;                           // the Google script (~280 KB) is the slowest step
     const TIMEOUT_MSG = 'انتهت مهلة الاتصال، حاول مرة ثانية';
     const el = (id) => document.getElementById(id);
-    let me = null, gsiPromise = null;
+    let me = null, gsiPromise = null, clientId = '', lastFailTimeout = false;
     // Per-step timings (ms) of the last sign-in, also logged: window.Su3rahAuthTimings
     const timings = (window.Su3rahAuthTimings = {});
     const mark = (step, t0) => { timings[step] = Math.round(performance.now() - t0); console.info(TAG + ' timing ' + step + '=' + timings[step] + 'ms'); };
@@ -8043,10 +8049,12 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     function bodyStep(promise) { return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new StepTimeout('body timeout after ' + STEP_TIMEOUT + 'ms')), STEP_TIMEOUT))]); }
     const timedOut = (step, e) => fail(step, TIMEOUT_MSG, e.message);
 
-    function setStatus(t) { const st = el('signin-status'); if (st) st.textContent = t || ''; }
+    function setStatus(t) { const st = el('signin-status'); if (st) st.textContent = t || ''; if (!t) { const rb = el('signin-retry'); if (rb) rb.classList.add('hidden'); } }
     function fail(step, msg, detail) {
       console.error(TAG + ' ' + step + ': ' + (detail || msg));
-      setStatus(msg);
+      lastFailTimeout = msg === TIMEOUT_MSG;
+      setStatus(msg + (lastFailTimeout ? ' [' + step + ']' : ''));
+      const rb = el('signin-retry'); if (rb) rb.classList.remove('hidden');
       return null;
     }
 
@@ -8095,6 +8103,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
 
     // Step 1 — GET /api/config
     async function getClientId() {
+      if (clientId) return clientId;
       let r;
       const t0 = performance.now();
       try { r = await fetchStep('/api/config', { cache: 'no-store' }); }
@@ -8106,6 +8115,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       mark('config', t0);
       const id = String((j && j.googleClientId) || '').trim();
       if (!id) return fail('config', 'المتغير GOOGLE_CLIENT_ID غير مضبوط في Cloudflare Pages (أضفه ثم أعد النشر).', '/api/config returned an empty googleClientId — env GOOGLE_CLIENT_ID missing');
+      clientId = id;
       return id;
     }
 
@@ -8117,7 +8127,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         const s = document.createElement('script');
         let done = false;
         const finish = (ok, msg, detail) => { if (done) return; done = true; clearTimeout(t); if (!ok) { gsiPromise = null; s.remove(); fail('gsi-load', msg, detail); } resolve(ok); };
-        const t = setTimeout(() => finish(false, TIMEOUT_MSG, 'timeout after ' + STEP_TIMEOUT + 'ms loading https://accounts.google.com/gsi/client'), STEP_TIMEOUT);
+        const t = setTimeout(() => finish(false, TIMEOUT_MSG, 'timeout after ' + GSI_TIMEOUT + 'ms loading https://accounts.google.com/gsi/client'), GSI_TIMEOUT);
         s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
         s.onload = () => (window.google && google.accounts && google.accounts.id) ? finish(true) : finish(false, 'حُمّل سكربت جوجل لكن الواجهة غير متاحة.', 'gsi script loaded but window.google.accounts.id is undefined');
         s.onerror = () => finish(false, 'تعذّر تحميل خدمة جوجل (accounts.google.com). تأكد من الإنترنت.', 'failed to load https://accounts.google.com/gsi/client');
@@ -8129,6 +8139,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Step 4/5 — the callback gets the credential and POSTs it; then the cookie is checked through /api/me
     async function onCredential(resp) {
       if (!resp || !resp.credential) return fail('callback', 'لم تُرجع جوجل بيانات الدخول. حاول مرة أخرى.', 'GSI callback fired without a credential' + (resp && resp.select_by ? ' (select_by=' + resp.select_by + ')' : ''));
+      showSheet();                                   // the account chooser has no sheet of its own: show progress / errors here
       setStatus('جارٍ التحقق…');
       let r, body = null;
       const t0 = performance.now();
@@ -8167,15 +8178,46 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       if (u.name) showToast('أهلاً يا ' + u.name, { icon: 'sparkles' });
     }
 
+    function showSheet() { const m = el('modal-signin'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function renderButton(cid) {
+      const wrap = el('g-btn-wrap'); wrap.innerHTML = '';
+      google.accounts.id.renderButton(wrap, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ar', width: 260 });
+    }
+    // One tap on «تسجيل الدخول» → Google's account chooser straight away (no second tap on «Continue with Google»).
+    // Needs the warm-up to have finished; if Google does not show the chooser (cooldown after the user closed it, blocked, unsupported)
+    // the old sheet with the Google button opens as the fallback.
+    function tryDirectChooser() {
+      if (!(clientId && window.google && google.accounts && google.accounts.id && typeof google.accounts.id.prompt === 'function')) return false;
+      const fallback = (why) => { if (me) return; console.info(TAG + ' chooser not shown (' + why + ') → sheet with button'); showSheet(); setStatus(''); try { renderButton(); } catch (e) { fail('gsi-render', 'تعذّر رسم زر جوجل (renderButton).', 'renderButton threw: ' + (e && e.message)); } };
+      try {
+        google.accounts.id.initialize({ client_id: clientId, callback: onCredential, auto_select: false, cancel_on_tap_outside: false, use_fedcm_for_prompt: true });
+        google.accounts.id.prompt((n) => {
+          try {
+            if (n.isNotDisplayed && n.isNotDisplayed()) fallback('not_displayed:' + (n.getNotDisplayedReason ? n.getNotDisplayedReason() : ''));
+            else if (n.isSkippedMoment && n.isSkippedMoment()) fallback('skipped:' + (n.getSkippedReason ? n.getSkippedReason() : ''));
+            else if (n.isDismissedMoment && n.isDismissedMoment() && n.getDismissedReason && n.getDismissedReason() !== 'credential_returned') fallback('dismissed:' + n.getDismissedReason());
+          } catch (e) { fallback('notification_error'); }
+        });
+        return true;
+      } catch (e) { console.error(TAG + ' prompt: ' + (e && e.message)); return false; }
+    }
+
     window.openSignIn = async function () {
       if (me) { openAccount(); return; }
-      const m = el('modal-signin'); m.classList.remove('hidden'); m.classList.add('flex');
+      if (tryDirectChooser()) return;
+      showSheet();
       const wrap = el('g-btn-wrap'); wrap.innerHTML = '';
       setStatus('جارٍ التحميل…');
       for (const k of Object.keys(timings)) delete timings[k];
-      const cid = await getClientId(); if (!cid) return;
+      // A slow connection is not a failure: tell the user, and retry once automatically after a timeout.
+      const slow = setTimeout(() => { if (!el('modal-signin').classList.contains('hidden') && !me) setStatus('الاتصال بطيء… ما زلنا ننتظر'); }, 6000);
+      let cid = await getClientId();
+      if (!cid && lastFailTimeout) { setStatus('الاتصال بطيء… نعيد المحاولة'); cid = await getClientId(); }
+      if (!cid) { clearTimeout(slow); return; }
       const tg = performance.now();
-      const gsiOk = await loadGsi(); mark('gsi', tg);
+      let gsiOk = await loadGsi();
+      if (!gsiOk && lastFailTimeout) { setStatus('الاتصال بطيء… نعيد المحاولة'); gsiOk = await loadGsi(); }
+      clearTimeout(slow); mark('gsi', tg);
       if (!gsiOk) return;
       const tr = performance.now();
       try {
@@ -8208,6 +8250,10 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('modal-signin').classList.contains('hidden')) closeSignIn(); });
     paint();
+    // Warm-up: fetch the client id and the Google script in the background while the user reads the app, so the sign-in sheet opens instantly.
+    // Silent: a failure here only clears the cache; tapping «تسجيل الدخول» retries with visible status.
+    const warmUp = () => { if (me) return; getClientId().then((id) => id && loadGsi()).catch(() => {}).finally(() => { const st = el('signin-status'); if (el('modal-signin').classList.contains('hidden') && st) { st.textContent = ''; const rb = el('signin-retry'); if (rb) rb.classList.add('hidden'); } }); };
+    window.addEventListener('load', () => setTimeout(warmUp, 2500));
     // Boot check: retry transient failures; if a previously signed-in user ends up signed out, say why (so «logged out after an update» is diagnosable).
     fetchMe(false, 2).then((u) => {
       let was = false; try { was = !!localStorage.getItem(KEY_SUB); } catch (_) {}
