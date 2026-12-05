@@ -3615,7 +3615,16 @@
     // ==========================================
     // MEAL CARDS + GALLERY + LIGHTBOX
     // ==========================================
-    function mealImagesOf(meal) { return ((meal.images && meal.images.length) ? meal.images : (meal.image ? [meal.image] : [])).map(safeImg).filter(Boolean); }
+    // Synced from another device: only photo ids arrive; the bytes are downloaded when the photo is SHOWN.
+    // While a list renders into a hidden tab, `photoOnScreen` is false → nothing is downloaded until that tab is opened.
+    let photoOnScreen = true;
+    const isShown = (el) => !!(el && el.offsetParent !== null);
+    function mealImagesOf(meal) {
+      const own = ((meal.images && meal.images.length) ? meal.images : (meal.image ? [meal.image] : [])).map(safeImg).filter(Boolean);
+      if (own.length || !Array.isArray(meal.photoIds) || !meal.photoIds.length || !window.Su3rahPhotos) return own;
+      return Su3rahPhotos.lazy('meals', meal, photoOnScreen).map(safeImg).filter(Boolean);
+    }
+    function productThumbOf(p) { return safeImg(p && p.thumb) || (p && p.thumbId && window.Su3rahPhotos ? safeImg(Su3rahPhotos.lazy('products', p, photoOnScreen)[0]) : null); }
     const favKey = (m) => `${String(m.title || '').trim()}|${Math.round(num(m.calories))}`;
     const isFavorite = (m) => (state.x.favorites || []).some((f) => f.key === favKey(m));
 
@@ -3631,6 +3640,7 @@
           </div>`;
         return;
       }
+      photoOnScreen = isShown(container);
       container.innerHTML = mealsList.map((meal) => {
         const id = escapeHtml(safeId(meal.id));
         const imgs = mealImagesOf(meal);
@@ -3684,6 +3694,7 @@
           </article>
         </div>`;
       }).join('');
+      photoOnScreen = true;
     }
 
     const Lightbox = { imgs: [], i: 0 };
@@ -5037,6 +5048,41 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         reader.readAsDataURL(file);
       });
     }
+    // Photos that are SAVED (meal photos, My Products photos): longest side 1024 px, WebP quality 0.7, target < 150 KB;
+    // if still larger → 800 px at quality 0.5. A browser that cannot encode WebP (older Safari) gets JPEG at the same settings.
+    // Sizes before → after are logged as "[su3rah-photo]" and kept in window.Su3rahPhotoLog.
+    const PHOTO_TARGET_BYTES = 150 * 1024;
+    window.Su3rahPhotoLog = [];
+    const dataUrlBytes = (s) => { const b = String(s || '').split(',')[1] || ''; return Math.floor(b.length * 3 / 4) - (b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0); };
+    function loadImageSrc(src) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src; }); }
+    function encodePhoto(img, maxDim, q) {
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale)); c.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      let out = c.toDataURL('image/webp', q);
+      if (!/^data:image\/webp/.test(out)) out = c.toDataURL('image/jpeg', q);
+      return { out, w: c.width, h: c.height };
+    }
+    async function compressPhotoSrc(src, beforeBytes) {
+      const img = await loadImageSrc(src);
+      let r = encodePhoto(img, 1024, 0.7), step = '1024px q0.7';
+      if (dataUrlBytes(r.out) > PHOTO_TARGET_BYTES) { r = encodePhoto(img, 800, 0.5); step = '800px q0.5'; }
+      if (dataUrlBytes(r.out) > 280 * 1024) { r = encodePhoto(img, 640, 0.4); step = '640px q0.4'; }   // safety: one photo request must stay under 300 KB
+      const info = { before: beforeBytes || dataUrlBytes(src), after: dataUrlBytes(r.out), w: r.w, h: r.h, step, mime: (r.out.match(/^data:([^;]+);/) || [])[1] };
+      window.Su3rahPhotoLog.push(info);
+      console.info(`[su3rah-photo] ${Math.round(info.before / 1024)} KB → ${Math.round(info.after / 1024)} KB (${info.w}×${info.h}, ${info.mime}, ${step})`);
+      return r.out;
+    }
+    function compressPhotoFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(reader.error);
+        reader.onload = () => compressPhotoSrc(reader.result, file.size).then(resolve, reject);
+        reader.readAsDataURL(file);
+      });
+    }
+    window.compressPhotoSrc = compressPhotoSrc;
     const MAX_MEAL_IMAGES = 6;
     async function handleImageFileSelect(input) {
       const files = Array.from((input && input.files) || []);
@@ -5046,7 +5092,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       const chosen = files.slice(0, room);
       if (files.length > room) showToast(`تمت إضافة ${room} صور فقط (الحد ${MAX_MEAL_IMAGES})`, { icon: 'image' });
       let failed = 0;
-      for (const f of chosen) { try { state.mealImages.push(await compressImageFile(f, 800)); } catch (err) { failed++; } }
+      for (const f of chosen) { try { state.mealImages.push(await compressPhotoFile(f)); } catch (err) { failed++; } }
       input.value = '';
       syncImagesState(); renderImageThumbs();
       if (failed) alert(`تعذر قراءة ${failed} صورة. جرّب صوراً بصيغة JPG أو PNG.`);
@@ -6745,7 +6791,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       put('product-serving', d.serving || ''); put('product-unit', d.servingUnit || (d.basis === 'ml' ? 'ml' : 'g')); put('product-density', d.density || '');
       put('product-barcode', d.barcode || ''); put('product-source', d.source || 'manual');
       $id('product-default').checked = !!d.isDefault;
-      ProductDraft.thumb = d.thumb || null; setProductBasis(d.basis === 'ml' ? 'ml' : 'g'); paintProductThumb(); productSanity();
+      ProductDraft.thumb = d.thumb || productThumbOf(d) || null; setProductBasis(d.basis === 'ml' ? 'ml' : 'g'); paintProductThumb(); productSanity();
     }
     function collectProductForm() {
       const v = (id) => ($id(id) ? $id(id).value : '');
@@ -6797,7 +6843,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     async function productPhoto(input) {
       const file = input && input.files && input.files[0]; if (input) input.value = '';
       if (!file) return;
-      try { ProductDraft.thumb = await compressImageFile(file, 200, 0.75); paintProductThumb(); } catch (_) {}
+      try { ProductDraft.thumb = await compressPhotoFile(file); paintProductThumb(); } catch (_) {}
     }
     async function productFromLabelPhoto(input, openFirst) {
       const file = input && input.files && input.files[0]; if (input) input.value = '';
@@ -6813,7 +6859,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         const per100 = labelPer100(L, serving);
         const name = keep.name || L.name || '';
         fillProductForm({ ...keep, name, brand: keep.brand || L.brand, keywords: keep.keywords.length ? keep.keywords : suggestKeywords(name, keep.brand || L.brand), per100, basis: L.unit, serving: serving || keep.serving,
-          servingUnit: keep.serving ? keep.servingUnit : L.unit, source: 'label', thumb: keep.thumb || await compressImageFile(file, 200, 0.75).catch(() => null) });
+          servingUnit: keep.serving ? keep.servingUnit : L.unit, source: 'label', thumb: keep.thumb || await compressPhotoFile(file).catch(() => null) });
         bumpCounter('labelScans');
         showToast('قُرئت الأرقام المطبوعة — راجعها وعدّلها ثم احفظ', { icon: 'label', ms: 4500 });
       } catch (e) { alert('تعذّرت قراءة الملصق:\n' + e.message); }
@@ -6885,13 +6931,17 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     }
     function renderProductsList() {
       const box = $id('products-list'); if (!box) return;
+      photoOnScreen = isShown(box);
+      try { renderProductsListInner(box); } finally { photoOnScreen = true; }
+    }
+    function renderProductsListInner(box) {
       const q = normAr(($id('products-search') || {}).value || '');
       const list = (state.x.products || []).filter((p) => !q || normAr([p.name, p.brand, ...(p.keywords || [])].join(' ')).includes(q));
       if (!(state.x.products || []).length) { box.innerHTML = `<div class="md:col-span-2 tile rounded-2xl p-5 text-center text-xs text-muted">${ic('package', 'ico-lg text-primary')}<p class="mt-2">لا توجد منتجات بعد — صوّر ملصق حليبك أو لبنك المعتاد ليصبح هو المرجع.</p></div>`; return; }
       box.innerHTML = list.map((p) => {
         const id = escapeHtml(p.id); const sv = num(p.serving); const u = unitLabel(p.basis); const src = PRODUCT_SRC[p.source] || PRODUCT_SRC.manual;
         return `<div class="tile rounded-2xl p-3 flex items-start gap-3" data-product="${id}">
-          <div class="w-12 h-12 rounded-xl bg-s3 flex items-center justify-center overflow-hidden flex-shrink-0 text-primary">${safeImg(p.thumb) ? `<img src="${safeImg(p.thumb)}" alt="" class="w-full h-full object-cover" />` : ic('package', 'ico-lg')}</div>
+          <div class="w-12 h-12 rounded-xl bg-s3 flex items-center justify-center overflow-hidden flex-shrink-0 text-primary">${productThumbOf(p) ? `<img src="${productThumbOf(p)}" alt="" class="w-full h-full object-cover" />` : ic('package', 'ico-lg')}</div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5"><p class="text-sm font-bold text-ink truncate">${escapeHtml(p.name)}</p>${p.isDefault ? `<span class="pill pill-trusted">افتراضي</span>` : ''}</div>
             <p class="text-[10px] text-muted truncate">${escapeHtml(p.brand || '')}${p.brand ? ' · ' : ''}${escapeHtml((p.keywords || []).slice(0, 4).join('، '))}</p>
