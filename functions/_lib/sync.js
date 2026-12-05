@@ -1,0 +1,84 @@
+// Cloud sync helpers (no route: this file exports no onRequest* handler).
+// google_sub ALWAYS comes from the verified session cookie; any user id in a request body is ignored.
+import { json, readSession } from './auth.js';
+
+export const TYPES = ['meals', 'chats', 'weights', 'settings'];
+export const MAX_BATCH = 100;
+export const MAX_RECORD_BYTES = 512 * 1024;
+export const PAGE = 200;
+const RECORD_TABLES = new Set(['meals', 'chats', 'weights']);
+const enc = new TextEncoder();
+// Defensive: settings must never carry secrets. Top-level fields with these names are dropped server-side.
+const SECRET_FIELD = /api.?key|token|secret|password|credential|cookie|session/i;
+
+export async function requireUser(request, env) {
+  const u = await readSession(request, env.SESSION_SECRET);
+  if (!u) return { error: json({ error: 'unauthorized' }, 401) };
+  if (!env.DB) return { error: json({ error: 'db_not_configured' }, 500) };
+  return { sub: u.sub };
+}
+
+// Returns { records } or { error: Response }.
+export function validateBatch(text) {
+  let body;
+  try { body = JSON.parse(text); } catch (_) { return { error: json({ error: 'invalid_json' }, 400) }; }
+  const list = body && Array.isArray(body.records) ? body.records : null;
+  if (!list) return { error: json({ error: 'records_required' }, 400) };
+  if (list.length > MAX_BATCH) return { error: json({ error: 'batch_too_large', max: MAX_BATCH }, 400) };
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    if (!r || typeof r !== 'object') return { error: json({ error: 'invalid_record', index: i }, 400) };
+    if (!TYPES.includes(r.type)) return { error: json({ error: 'invalid_type', index: i }, 400) };
+    const id = r.type === 'settings' ? 'settings' : r.id;
+    if (typeof id !== 'string' || !id || id.length > 200) return { error: json({ error: 'invalid_id', index: i }, 400) };
+    const ts = Number(r.updated_at);
+    if (!Number.isSafeInteger(ts) || ts <= 0) return { error: json({ error: 'invalid_updated_at', index: i }, 400) };
+    if (!r.payload || typeof r.payload !== 'object' || Array.isArray(r.payload)) return { error: json({ error: 'invalid_payload', index: i }, 400) };
+    let payload = r.payload;
+    if (r.type === 'settings') payload = Object.fromEntries(Object.entries(payload).filter(([k]) => !SECRET_FIELD.test(k)));
+    const ptext = JSON.stringify(payload);
+    if (enc.encode(ptext).length > MAX_RECORD_BYTES) return { error: json({ error: 'record_too_large', index: i, max_bytes: MAX_RECORD_BYTES }, 413) };
+    out.push({ type: r.type, id, updated_at: ts, deleted: r.deleted ? 1 : 0, payload: ptext });
+  }
+  return { records: out };
+}
+
+// Upsert only when the incoming updated_at is strictly newer. A soft delete with an empty payload keeps the stored data.
+export function upsertStatement(db, sub, r) {
+  if (r.type === 'settings') {
+    return db.prepare(
+      'INSERT INTO settings (google_sub, payload, updated_at) VALUES (?1, ?2, ?3) ' +
+      'ON CONFLICT(google_sub) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at ' +
+      'WHERE excluded.updated_at > settings.updated_at'
+    ).bind(sub, r.payload, r.updated_at);
+  }
+  if (!RECORD_TABLES.has(r.type)) throw new Error('bad_type');
+  const T = r.type; // whitelisted table name
+  return db.prepare(
+    `INSERT INTO ${T} (id, google_sub, payload, updated_at, deleted) VALUES (?1, ?2, ?3, ?4, ?5) ` +
+    `ON CONFLICT(google_sub, id) DO UPDATE SET ` +
+    `payload = CASE WHEN excluded.deleted = 1 AND excluded.payload IN ('{}', '{"id":' || json_quote(excluded.id) || '}') THEN ${T}.payload ELSE excluded.payload END, ` +
+    `updated_at = excluded.updated_at, deleted = excluded.deleted ` +
+    `WHERE excluded.updated_at > ${T}.updated_at`
+  ).bind(r.id, sub, r.payload, r.updated_at, r.deleted);
+}
+
+// Keyset-paged pull over the four tables, ordered by (updated_at, type, id). Only rows of `sub`.
+export function pullStatement(db, sub, since, cursor) {
+  let ts = since, ty = '~', id = '';          // '~' sorts after every type name → strictly "after since"
+  if (cursor) { ts = cursor.ts; ty = cursor.type; id = cursor.id; }
+  const cond = (tyExpr, idExpr) => `(updated_at > ?2 OR (updated_at = ?2 AND (${tyExpr} > ?3 OR (${tyExpr} = ?3 AND ${idExpr} > ?4))))`;
+  const sel = (T) => `SELECT '${T}' AS type, id, payload, updated_at, deleted FROM ${T} WHERE google_sub = ?1 AND ${cond(`'${T}'`, 'id')}`;
+  const sql = [sel('meals'), sel('chats'), sel('weights'),
+    `SELECT 'settings' AS type, 'settings' AS id, payload, updated_at, 0 AS deleted FROM settings WHERE google_sub = ?1 AND ${cond("'settings'", "'settings'")}`
+  ].join(' UNION ALL ') + ` ORDER BY updated_at, type, id LIMIT ${PAGE + 1}`;
+  return db.prepare(sql).bind(sub, ts, ty, id);
+}
+
+export function encodeCursor(r) { return r.updated_at + ':' + r.type + ':' + r.id; }
+export function decodeCursor(s) {
+  if (!s) return null;
+  const m = /^(\d{1,16}):(meals|chats|weights|settings):(.{1,200})$/s.exec(String(s));
+  return m ? { ts: Number(m[1]), type: m[2], id: m[3] } : undefined;
+}
