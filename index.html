@@ -8092,6 +8092,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       }
       if (me) { el('account-name').textContent = me.name || ''; el('account-email').textContent = me.email || ''; }
       // Cloud sync listens to this (sync-client.js). Only the public Google id goes out — never a token or the cookie.
+      window.__su3rahAuthState = { user: me ? { sub: me.sub } : null };   // sync-client.js reads this at start-up in case the event below fired before it was loaded
       try { window.dispatchEvent(new CustomEvent('su3rah-auth', { detail: { user: me ? { sub: me.sub } : null, fresh: !!(fresh && me) } })); } catch (_) {}
     }
 

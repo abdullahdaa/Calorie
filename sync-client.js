@@ -325,11 +325,14 @@
       }
       for (const r of by.settings) {
         // Local settings are never overwritten: cloud settings only fill a device that has none yet.
-        if (!state.hasSavedGoal && r.payload && r.payload.goal && typeof r.payload.goal === 'object') {
-          state.goalConfig = { ...state.goalConfig, ...r.payload.goal }; state.hasSavedGoal = true; await StorageEngine.set(KEY_GOAL, state.goalConfig); counts.settings++;
-          if (!state.hasSavedName && r.payload.userName) { state.userName = String(r.payload.userName); state.hasSavedName = true; await StorageEngine.set('su3rah_username', state.userName); }
-        }
         const sk = key('settings', 'settings'), prev = m.rec[sk] || {};
+        // A device with no settings takes the cloud's. A device that has synced before takes the cloud's only when another device changed them
+        // after this device's last change (name, goal, goal name). A local edit not yet uploaded is always newer → kept and pushed.
+        const fillEmpty = !state.hasSavedGoal, newerRemote = !!prev.p && r.updated_at > (prev.t || 0);
+        if ((fillEmpty || newerRemote) && r.payload && r.payload.goal && typeof r.payload.goal === 'object') {
+          state.goalConfig = { ...state.goalConfig, ...r.payload.goal }; state.hasSavedGoal = true; await StorageEngine.set(KEY_GOAL, state.goalConfig); counts.settings++;
+          if (r.payload.userName && (newerRemote || !state.hasSavedName)) { state.userName = String(r.payload.userName); state.hasSavedName = true; await StorageEngine.set('su3rah_username', state.userName); }
+        }
         if (counts.settings) m.rec[sk] = { ...prev, h: hashOf(settingsPayload()), t: r.updated_at, p: r.updated_at, d: 0 };
         else if (state.hasSavedGoal) m.rec[sk] = { ...prev, h: hashOf(settingsPayload()), t: Math.max(prev.t || 0, r.updated_at + 1) };   // local kept → pushed as newest
       }
@@ -693,7 +696,7 @@
 
   // ---------- auth wiring ----------
   function paintBox() { const b = $('sync-box'); if (b) b.classList.toggle('hidden', !user); }
-  window.addEventListener('su3rah-auth', (e) => {
+  function onAuth(e) {
     const d = (e && e.detail) || {};
     const u = d.user;
     const prev = user && user.sub;
@@ -711,7 +714,10 @@
         else { setStatus('بانتظار المزامنة…'); schedule(300); syncSecrets().catch(() => {}); }
       })();
     }
-  });
+  }
+  window.addEventListener('su3rah-auth', onAuth);
+  // The sign-in script runs first and may already have announced the user (this file loads later, over the network): catch up.
+  { const st = window.__su3rahAuthState; if (st && st.user && !user) onAuth({ detail: { user: st.user, fresh: false } }); }
   window.addEventListener('online', () => schedule(1000));
   const boot = setInterval(() => { if (typeof state !== 'undefined' && state.booted) { clearInterval(boot); refreshCache(); } }, 300);
 

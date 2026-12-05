@@ -202,6 +202,15 @@ t('FIX4 B: deleted product hidden, full copy kept on the device', !bLab.shown &&
 const fin = { A: await DA.pg.evaluate(() => ({ products: state.x.products.length, recipes: state.x.recipes.length })), D1: { products: one("select count(*) n from products where google_sub='user-P' and deleted=0").n, recipes: one("select count(*) n from recipes where google_sub='user-P' and deleted=0").n } };
 t('FIX4 final: D1 product / recipe rows = local counts', fin.A.products === fin.D1.products && fin.A.recipes === fin.D1.recipes, JSON.stringify(fin));
 
+// ================= settings sync: name + goal name travel between devices that both already have settings =================
+await DA.pg.evaluate(async () => { state.goalConfig = { ...state.goalConfig, label: 'ريجيم رمضان' }; state.userName = 'سالم'; state.hasSavedName = true; state.hasSavedGoal = true; await StorageEngine.set(KEY_GOAL, state.goalConfig); await StorageEngine.set('su3rah_username', 'سالم'); await Su3rahSync.syncNow(); });
+await DB2.pg.evaluate(() => Su3rahSync.syncNow());
+const bSet = await DB2.pg.evaluate(() => ({ name: state.userName, label: state.goalConfig.label, greet: document.getElementById('dashboard-greeting-title').textContent, banner: document.getElementById('banner-goal-name').textContent }));
+t('SETTINGS name + goal name changed on A arrive on B (B already had settings)', bSet.name === 'سالم' && bSet.label === 'ريجيم رمضان' && /سالم/.test(bSet.greet) && bSet.banner === 'ريجيم رمضان', JSON.stringify(bSet));
+await DB2.pg.evaluate(async () => { state.userName = 'خالد'; await StorageEngine.set('su3rah_username', 'خالد'); await Su3rahSync.syncNow(); });
+await DA.pg.evaluate(() => Su3rahSync.syncNow());
+t('SETTINGS name changed on B comes back to A', await DA.pg.evaluate(() => state.userName) === 'خالد');
+
 // ================= FIX 5: USDA for a signed-out user =================
 const DC = await device('C', {});
 const usdaRes = await DC.pg.evaluate(async () => { const r = await usdaSearch('bananas raw', 'raw', { force: true }); return { n: r.length, d: r[0] && r[0].description, kcal: r[0] && r[0].per100.kcal }; });
