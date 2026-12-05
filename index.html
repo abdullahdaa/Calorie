@@ -21,7 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>سُعرة</title>
   <meta name="description" content="سُعرة: متتبع السعرات والماكروز الذكي بأرقام USDA الموثوقة ومدرب تغذية ولياقة ذكي، يعمل محلياً على جهازك." />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#0E0E0E" />
   <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -32,7 +32,7 @@
        The old theme keys (su3rah_theme, su3rah_theme_v8) are left untouched. -->
   <script>
     (function () {
-      var BG = { black: '#000000', beige: '#F5E7D3', brown: '#0A0807' };
+      var BG = { black: '#0E0E0E', beige: '#F5E7D3', brown: '#0A0807' };
       var pref = 'auto';
       try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
@@ -90,15 +90,16 @@
        Brand: beige «سُعرة» #FBE9D3 on dark brown #190C06. Accent: caramel #D4945F (hover #C07F4A).
        Macros (the original colours): protein #38BDF8 · carbs #FBBF24 · fats #F87171 · success #4ADE80 (deeper on beige). */
     /* black = the dark theme (default for «تلقائي» on a dark phone): true black, every neutral value has R = G = B (no brown tint).
-       page #000000 · cards #0A0A0A · raised surfaces #141414 (surface-3 #1F1F1F). Beige lettering, caramel accent, macros: unchanged. */
+       soft neutral black: page #0E0E0E · cards #161616 · raised #1F1F1F (surface-3 #292929). Borders / tracks / highlights are neutral white-alpha
+       (the old beige-alpha lines read as a brown haze on black). Beige lettering, caramel accent, macros: unchanged. */
     :root, [data-theme="black"] {
-      --bg-rgb: 0 0 0; --surface-1-rgb: 10 10 10; --surface-2-rgb: 20 20 20; --surface-3-rgb: 31 31 31;
+      --bg-rgb: 14 14 14; --surface-1-rgb: 22 22 22; --surface-2-rgb: 31 31 31; --surface-3-rgb: 41 41 41;
       --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 150 133 116;
       --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 228 168 112; --on-primary-rgb: 25 12 6;
       --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
-      --hairline-rgb: 251 233 211; --line-a: .08; --line-strong-a: .16;
+      --hairline-rgb: 255 255 255; --tint-rgb: 255 255 255; --line-a: .10; --line-strong-a: .18;
       --ring-a: #D4945F; --ring-b: #EDBB8A; --ring-c: #FBE9D3; --ring-glow: rgba(212, 148, 95, .55);
-      --shadow-rgb: 0 0 0; --card-hi: rgba(251, 233, 211, .06);
+      --shadow-rgb: 0 0 0; --card-hi: rgba(255, 255, 255, .04);
     }
     /* brown = «بني», a selectable theme only (never the default, never an accent). Values = the former dark-brown "black" block, unchanged. */
     [data-theme="brown"] {
@@ -106,7 +107,7 @@
       --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 150 133 116;
       --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 228 168 112; --on-primary-rgb: 25 12 6;
       --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
-      --hairline-rgb: 251 233 211; --line-a: .08; --line-strong-a: .16;
+      --hairline-rgb: 251 233 211; --tint-rgb: 251 233 211; --line-a: .08; --line-strong-a: .16;
       --ring-a: #D4945F; --ring-b: #EDBB8A; --ring-c: #FBE9D3; --ring-glow: rgba(212, 148, 95, .55);
       --shadow-rgb: 0 0 0; --card-hi: rgba(251, 233, 211, .06);
     }
@@ -115,7 +116,7 @@
       --text-rgb: 25 12 6; --text-muted-rgb: 98 76 58; --text-faint-rgb: 128 106 86;
       --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 140 78 30; --on-primary-rgb: 25 12 6;
       --protein-rgb: 3 100 154; --carbs-rgb: 154 74 7; --fats-rgb: 185 28 28; --success-rgb: 20 106 55; --danger-rgb: 185 28 28; --warn-rgb: 154 74 7;
-      --hairline-rgb: 25 12 6; --line-a: .09; --line-strong-a: .17;
+      --hairline-rgb: 25 12 6; --tint-rgb: 25 12 6; --line-a: .09; --line-strong-a: .17;
       --ring-a: #B8692F; --ring-b: #D4945F; --ring-c: #EDB988; --ring-glow: rgba(212, 148, 95, .45);
       --shadow-rgb: 92 52 22; --card-hi: rgba(255, 255, 255, .5);
     }
@@ -151,10 +152,10 @@
     .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; background: var(--bg); }
     #main-content-wrapper, header { position: relative; z-index: 1; }
 
-    ::selection { background: rgb(var(--text-rgb) / .22); color: var(--text); }
+    ::selection { background: rgb(var(--tint-rgb) / .22); color: var(--text); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgb(var(--text-rgb) / .16); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgb(var(--tint-rgb) / .16); border-radius: 9999px; }
     h1, h2, h3, h4 { font-family: 'Tajawal', system-ui, sans-serif; letter-spacing: 0; }
     .font-brand, .brand-name { font-family: 'El Messiri', 'Tajawal', serif; }
     .num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
@@ -188,13 +189,13 @@
     .chip { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; padding: .5rem .85rem; border-radius: 999px; font-size: 12px; font-weight: 700;
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text); transition: border-color var(--t) var(--ease), transform 150ms var(--ease); }
     .chip:hover { border-color: var(--border-strong); }
-    .chip.is-on { border-color: var(--text); background: rgb(var(--text-rgb) / .08); }
+    .chip.is-on { border-color: var(--text); background: rgb(var(--tint-rgb) / .08); }
     .icon-btn { width: 2.5rem; height: 2.5rem; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
       background: transparent; border: 1px solid var(--border); color: var(--text); transition: border-color var(--t) var(--ease), background-color var(--t) var(--ease), transform 150ms var(--ease); }
-    .icon-btn:hover { border-color: var(--border-strong); background: rgb(var(--text-rgb) / .04); }
+    .icon-btn:hover { border-color: var(--border-strong); background: rgb(var(--tint-rgb) / .04); }
     .field { width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
       border-radius: 12px; padding: .65rem .85rem; font-size: 14px; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
-    .field:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px rgb(var(--text-rgb) / .1); }
+    .field:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px rgb(var(--tint-rgb) / .1); }
     .field::placeholder { color: var(--text-faint); }
     select.field { appearance: none; -webkit-appearance: none; padding-left: 2rem;
       background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
@@ -220,7 +221,7 @@
     /* Source pills: same colour family, told apart by their dot (solid = trusted, ring = table, dashed = estimate) */
     .pill { display: inline-flex; align-items: center; gap: .35rem; font-size: 10px; font-weight: 700; padding: 2px 8px 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--border-strong); line-height: 1.6; color: var(--text); }
     .pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-sizing: border-box; }
-    .pill-trusted { background: rgb(var(--text-rgb) / .07); }
+    .pill-trusted { background: rgb(var(--tint-rgb) / .07); }
     .pill-table::before { background: transparent; border: 1.5px solid currentColor; }
     .pill-estimate { color: var(--text-muted); border-style: dashed; }
     .pill-estimate::before { background: transparent; border: 1.5px dashed currentColor; }
@@ -260,7 +261,7 @@
     body.chat-open .dock, body.modal-open .dock { transform: translate(-50%, 140%); opacity: 0; pointer-events: none; }
     .dock .mobile-nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border-radius: 16px; color: var(--text-muted); font-size: 10px; font-weight: 700; transition: color var(--t) var(--ease), background-color var(--t) var(--ease); }
     .dock .mobile-nav-btn .ico { width: 21px; height: 21px; }
-    .dock .mobile-nav-btn.is-active { color: var(--text); background: rgb(var(--text-rgb) / .08); }
+    .dock .mobile-nav-btn.is-active { color: var(--text); background: rgb(var(--tint-rgb) / .08); }
     .dock-plus { justify-self: center; width: 54px; height: 54px; margin-top: -30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       background: var(--text); color: var(--on-primary); box-shadow: 0 0 0 5px var(--bg); transition: transform 150ms var(--ease); }
     .dock-plus:active { transform: scale(.94); }
@@ -270,7 +271,7 @@
     /* ---------- Rings & bars ---------- */
     .ring-anim { transition: stroke-dashoffset 1s var(--ease), stroke 250ms var(--ease); }
     .ring-glow, .ring-pulse { filter: none; }
-    .bar-track { position: relative; height: 8px; border-radius: 999px; background: rgb(var(--text-rgb) / .08); overflow: hidden; }
+    .bar-track { position: relative; height: 8px; border-radius: 999px; background: rgb(var(--tint-rgb) / .08); overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width .8s var(--ease); position: relative; }
 
     /* ---------- Tabs ---------- */
@@ -311,7 +312,7 @@
     .bubble, .bubble-coach { font-size: 16px; line-height: 1.8; color: var(--text); word-wrap: break-word; }
     .msg-actions { display: flex; align-items: center; gap: 2px; margin-top: .35rem; color: var(--text-faint); }
     .msg-actions button { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); transition: background-color var(--t) var(--ease), color var(--t) var(--ease); }
-    .msg-actions button:hover { background: rgb(var(--text-rgb) / .06); color: var(--text); }
+    .msg-actions button:hover { background: rgb(var(--tint-rgb) / .06); color: var(--text); }
     .msg-note { font-size: 11px; color: var(--text-faint); }
     .typing { display: inline-flex; gap: 4px; align-items: center; }
     .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); animation: blink 1.2s infinite ease-in-out; }
@@ -335,7 +336,7 @@
     .md li::marker { color: var(--text-muted); }
     .md strong { font-weight: 800; }
     .md em { font-style: italic; }
-    .md a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(var(--text-rgb) / .35); }
+    .md a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(var(--tint-rgb) / .35); }
     .md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; padding: .1em .35em; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
     .md pre { padding: .8em 1em; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--border); overflow-x: auto; direction: ltr; text-align: left; }
     .md pre code { padding: 0; border: 0; background: none; }
@@ -357,12 +358,12 @@
     .composer { background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: 22px; box-shadow: var(--shadow); }
     .composer textarea { resize: none; max-height: 9.5rem; font-size: 16px; line-height: 1.6; background: transparent; color: var(--text); border: 0; }
     .composer-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); flex-shrink: 0; transition: background-color var(--t) var(--ease), transform 150ms var(--ease); }
-    .composer-btn:hover { background: rgb(var(--text-rgb) / .06); }
+    .composer-btn:hover { background: rgb(var(--tint-rgb) / .06); }
     .composer-btn.solid { background: var(--text); color: var(--on-primary); }
     .composer-btn.solid:hover { opacity: .9; background: var(--text); }
     .attach-menu { position: absolute; bottom: calc(100% + 8px); inset-inline-start: 0; min-width: 13rem; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -18px rgb(var(--shadow-rgb) / .6); z-index: 5; }
     .attach-menu button, .attach-menu label { display: flex; width: 100%; align-items: center; gap: .6rem; padding: .6rem .7rem; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
-    .attach-menu button:hover, .attach-menu label:hover { background: rgb(var(--text-rgb) / .06); }
+    .attach-menu button:hover, .attach-menu label:hover { background: rgb(var(--tint-rgb) / .06); }
     .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: blink 1s infinite; }
     .model-pick { appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: var(--text-muted); font-size: 12px; font-weight: 700; padding: 0 1.1rem 0 0; max-width: 13rem; text-overflow: ellipsis;
       background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
@@ -370,8 +371,8 @@
     .model-pick:focus { outline: none; color: var(--text); }
 
     /* ---------- Skeletons ---------- */
-    .skeleton { position: relative; overflow: hidden; background: rgb(var(--text-rgb) / .07); border-radius: 10px; }
-    .skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(100%); background: linear-gradient(90deg, transparent, rgb(var(--text-rgb) / .07), transparent); animation: shimmer 1.4s infinite; }
+    .skeleton { position: relative; overflow: hidden; background: rgb(var(--tint-rgb) / .07); border-radius: 10px; }
+    .skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(100%); background: linear-gradient(90deg, transparent, rgb(var(--tint-rgb) / .07), transparent); animation: shimmer 1.4s infinite; }
     @keyframes shimmer { to { transform: translateX(-100%); } }
 
     /* ---------- Toast ---------- */
@@ -383,7 +384,7 @@
       box-shadow: 0 14px 36px -14px rgb(var(--shadow-rgb) / .6);
     }
     #toast-notice.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-    #toast-notice .toast-bar { position: absolute; bottom: 0; inset-inline: 14px; height: 2px; border-radius: 2px; background: rgb(var(--text-rgb) / .35); transform-origin: right; }
+    #toast-notice .toast-bar { position: absolute; bottom: 0; inset-inline: 14px; height: 2px; border-radius: 2px; background: rgb(var(--tint-rgb) / .35); transform-origin: right; }
     #toast-notice.show .toast-bar { animation: toastBar var(--toast-ms, 3000ms) linear forwards; }
     @keyframes toastBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
@@ -414,7 +415,7 @@
 
     /* ---------- Heatmap ---------- */
     .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 4px; }
-    .heat button { width: 100%; aspect-ratio: 1; border-radius: 4px; border: 1px solid var(--border); background: rgb(var(--text-rgb) / .04); }
+    .heat button { width: 100%; aspect-ratio: 1; border-radius: 4px; border: 1px solid var(--border); background: rgb(var(--tint-rgb) / .04); }
     .heat button.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
 
     /* ---------- Appearance picker ---------- */
@@ -1772,7 +1773,7 @@
 
     // Appearance modes: «تلقائي» (default, follows the phone) · أسود (true black) · بني (selectable only) · بيج هادئ.
     const MODES = {
-      black: { name: 'أسود', bg: '#000000', s: '#0A0A0A', r: '#141414', t: '#FBE9D3', a: '#D4945F' },
+      black: { name: 'أسود', bg: '#0E0E0E', s: '#161616', r: '#1F1F1F', t: '#FBE9D3', a: '#D4945F' },
       brown: { name: 'بني', bg: '#0A0807', s: '#15110E', r: '#1E1814', t: '#FBE9D3', a: '#D4945F' },
       beige: { name: 'بيج هادئ', bg: '#F5E7D3', s: '#FBF1E4', r: '#FFF7EC', t: '#190C06', a: '#D4945F' }
     };
@@ -5412,6 +5413,22 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       document.addEventListener('pointerleave', () => { reset(cur); cur = null; });
     }
     function hideSplash() { const s = $id('splash'); if (s) s.classList.add('hide'); }
+    // First launch with no saved name: ask for it once (stored under the existing su3rah_username key, like Settings → الاسم الشخصي).
+    function openNamePrompt() {
+      if (state.hasSavedName) return;
+      const m = $id('modal-name'); if (!m) return;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      const i = $id('name-prompt-input'); if (i) setTimeout(() => { try { i.focus(); } catch (_) {} }, 150);
+    }
+    function submitNamePrompt(ev) {
+      if (ev) ev.preventDefault();
+      const v = String(($id('name-prompt-input') || {}).value || '').trim().slice(0, 40);
+      if (!v) return;
+      state.userName = v; state.hasSavedName = true;
+      StorageEngine.set('su3rah_username', v);
+      const m = $id('modal-name'); m.classList.add('hidden'); m.classList.remove('flex');
+      renderApp();
+    }
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (!$id('live-call-overlay').classList.contains('hidden')) return endLiveCall();
@@ -5525,6 +5542,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       renderThemePicker(); renderCoachSettings();
       renderApp(); Diagnostics.render();
       setTimeout(hideSplash, Math.max(0, 900 - (Date.now() - t0)));
+      if (!state.hasSavedName) setTimeout(openNamePrompt, Math.max(0, 1000 - (Date.now() - t0)));
       if (rescue && (rescue.addedMeals || rescue.addedChats)) setTimeout(() => showToast(`تم استرجاع ${rescue.addedMeals} وجبة و${rescue.addedChats} محادثة من إصدار سابق — يمكنك التراجع من الإعدادات`, { icon: 'shield' }), 1200);
       // ZERO AI requests at startup or while idle (free keys have tiny per-minute quotas): only the cached model lists are
       // read here. ListModels / DeepSeek checks run when the user saves a key, taps «اختبار الاتصال», or sends a message.
@@ -7976,6 +7994,18 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   })();
   </script>
 
+  <!-- ================= FIRST-RUN NAME PROMPT (saves under the existing su3rah_username key) ================= -->
+  <div id="modal-name" class="hidden fixed inset-0 z-[70] items-end sm:items-center justify-center sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="name-title">
+    <form class="glass-modal sheet w-full max-w-sm rounded-3xl p-5 sm:p-6 text-center" onsubmit="submitNamePrompt(event)">
+      <img src="icon.png" alt="" class="w-14 h-14 rounded-2xl mx-auto mb-3" />
+      <h3 id="name-title" class="font-bold text-xl text-ink mb-1">أهلاً بك في سُعرة</h3>
+      <p class="text-xs text-muted mb-4">اكتب اسمك لأناديك به.</p>
+      <label class="sr-only" for="name-prompt-input">اسمك</label>
+      <input id="name-prompt-input" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="done" placeholder="اسمك" class="field font-bold text-center mb-3" oninput="document.getElementById('name-prompt-go').disabled = !this.value.trim()" />
+      <button id="name-prompt-go" type="submit" class="btn-gold w-full py-3 rounded-2xl text-sm" disabled>ابدأ</button>
+    </form>
+  </div>
+
   <!-- ================= GOOGLE SIGN-IN (Phase 1) ================= -->
   <div id="modal-signin" class="hidden fixed inset-0 z-[60] items-end sm:items-center justify-center sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="signin-title">
     <div class="glass-modal sheet w-full max-w-sm rounded-3xl p-5 sm:p-6 relative text-center">
@@ -8036,9 +8066,12 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     }
 
     // Returns the verified user or null. `why` tells the caller what went wrong (status / reason), for diagnostics.
-    async function fetchMe(fresh) {
+    async function fetchMe(fresh, retries) {
       let why = '';
       const t0 = performance.now();
+      // A definitive 401 means «signed out». Anything else (timeout, offline, 5xx, a deploy in progress) is retried before the UI shows signed-out.
+      for (let attempt = 0; ; attempt++) {
+      why = '';
       try {
         const r = await fetchStep('/api/me', { credentials: 'same-origin', cache: 'no-store' });
         if (r.ok) {
@@ -8049,6 +8082,9 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       } catch (e) {
         me = null; why = e instanceof StepTimeout ? 'timeout' : 'unreachable_or_not_json';
         
+      }
+      if (me || why === 'http_401' || attempt >= (retries || 0)) break;
+      await new Promise((res) => setTimeout(res, 1200 * (attempt + 1)));
       }
       mark('me', t0);
       if (me) { try { localStorage.setItem(KEY_SUB, me.sub); } catch (_) {} }
@@ -8172,7 +8208,14 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('modal-signin').classList.contains('hidden')) closeSignIn(); });
     paint();
-    fetchMe();
+    // Boot check: retry transient failures; if a previously signed-in user ends up signed out, say why (so «logged out after an update» is diagnosable).
+    fetchMe(false, 2).then((u) => {
+      let was = false; try { was = !!localStorage.getItem(KEY_SUB); } catch (_) {}
+      if (u || !was) return;
+      const why = fetchMe.why;
+      console.warn(TAG + ' boot: signed out — ' + why);
+      if (typeof showToast === 'function') showToast(why === 'http_401' ? 'انتهت جلسة الدخول — سجّل الدخول مرة أخرى (بياناتك على جهازك سليمة)' : 'تعذّر التحقق من حسابك مؤقتاً (' + why + ') — تحقق من الاتصال ثم أعد فتح التطبيق', { icon: 'alert' });
+    });
   })();
   </script>
   <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
