@@ -132,13 +132,15 @@
     const out = [];
     const mealIds = new Set();
     for (const x of state.meals || []) { if (!x || x.id == null) continue; const id = String(x.id); mealIds.add(id); out.push(mk(m, 'meals', id, payloadOf.meals(x), recordStamp(x))); }
-    for (const id of DataGuard.tomb.meals) if (!mealIds.has(id)) out.push(mkDeleted(m, 'meals', id));
+    // Tombstone ids may carry old conflict suffixes ("id~c…~c…"); send the base id once, and never an id over the server's 200-char cap.
+    const baseIds = (ids) => [...new Set([...ids].map((s) => String(s).split('~c')[0]).filter((s) => s && s.length <= 200))];
+    for (const id of baseIds(DataGuard.tomb.meals)) if (!mealIds.has(id)) out.push(mkDeleted(m, 'meals', id));
     const chatIds = new Set();
     for (const c of state.chatSessions || []) {
       if (!c || c.id == null || !(c.messages || []).some((x) => x && x.role === 'user')) continue;   // an untouched welcome chat is not user data
       const id = String(c.id); chatIds.add(id); out.push(mk(m, 'chats', id, payloadOf.chats(c), num(c.updatedAt) || tsFromId(c.id)));
     }
-    for (const id of DataGuard.tomb.chats) if (!chatIds.has(id)) out.push(mkDeleted(m, 'chats', id));
+    for (const id of baseIds(DataGuard.tomb.chats)) if (!chatIds.has(id)) out.push(mkDeleted(m, 'chats', id));
     for (const w of (state.x && state.x.weight) || []) { if (w && w.id != null) out.push(mk(m, 'weights', String(w.id), payloadOf.weights(w), num(w.updatedAt || w.at))); }
     for (const id of Object.keys(archive.weights)) if (!(state.x.weight || []).some((w) => String(w.id) === id)) out.push(mkDeleted(m, 'weights', id));
     for (const type of LISTS) {
@@ -149,7 +151,7 @@
       for (const k of Object.keys(m.rec)) {
         if (!k.startsWith(pre)) continue;
         const id = k.slice(pre.length), r = m.rec[k];
-        if (!ids.has(id) && (r.d || r.p)) out.push(mkDeleted(m, type, id));   // removed here after it was synced → soft delete
+        if (!ids.has(id) && (r.d || r.p) && id.length <= 200) out.push(mkDeleted(m, type, id));   // removed here after it was synced → soft delete
       }
     }
     if (state.hasSavedGoal) out.push(mk(m, 'settings', 'settings', settingsPayload(), 0));
@@ -397,14 +399,9 @@
   async function firstUpload(m, opts) {
     const resuming = !!(m.first && m.first.started);
     if (!resuming) {
-      if (askedThisSession && !opts.interactive) { setStatus('لم تُرفع بياناتك بعد — اضغط «مزامنة الآن» للبدء.', 'err'); return { pending: true }; }
-      askedThisSession = true;
-      // Only what is not in the cloud yet is counted (records restored from the account at sign-in are already there).
+      // Automatic: no confirmation prompt. Only what is not in the cloud yet is counted.
       const pre = localRecords(m).filter((r) => { const x = m.rec[key(r.type, r.id)]; return !x || x.p !== r.updated_at; }); const c = countsOf(pre);
       exportBackup('before-cloud');                              // full local backup on the device first
-      const extra = (c.products ? ` و${c.products} منتج` : '') + (c.recipes ? ` و${c.recipes} وصفة` : '');
-      const yes = window.confirm(`سيتم رفع ${c.meals} وجبة و${c.chats} محادثة و${c.weights} وزن${extra} إلى حسابك. متابعة؟`);
-      if (!yes) { setStatus('لم يُرفع شيء — بياناتك محفوظة على هذا الجهاز فقط.', ''); return { cancelled: true }; }
       m.first = { started: Date.now(), before: c, batchesDone: 0 };
       await saveMeta();
     }

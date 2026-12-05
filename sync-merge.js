@@ -40,7 +40,8 @@
     if (winner.deleted && isEmptyPayload(winner.payload) && loser && !isEmptyPayload(loser.payload)) return { ...winner, payload: loser.payload };
     return winner;
   }
-  function conflictId(id, remote) { return id + '~c' + hash(contentKey(remote)); }
+  // Strip earlier conflict suffixes first, so repeated conflicts never grow the id (the server caps ids at 200 chars).
+  function conflictId(id, remote) { return String(id).split('~c')[0] + '~c' + hash(contentKey(remote)); }
 
   function merge(local, remote) {
     const L = new Map(), R = new Map();
