@@ -104,7 +104,7 @@ const okB = await waitStatus(B1.pg, /تمت المزامنة/);
 t('B: first sync finished', okB, await status(B1.pg));
 t('B: confirmation counted its own data only (sample meal)', /^سيتم رفع 1 وجبة و0 محادثة و0 وزن/.test(B1.dialogs[0] || ''), B1.dialogs[0]);
 const bState = await B1.pg.evaluate(() => ({ meals: state.meals.map((m) => m.id).sort(), chats: state.chatSessions.filter((c) => c.messages.some((m) => m.role === 'user')).map((c) => c.id), w: (state.x.weight || []).length, goal: state.goalConfig.calories }));
-t('B: has A\'s 3 meals + its own sample', ['mA1', 'mA2', 'mA3', 'meal-init-1'].every((id) => bState.meals.includes(id)), bState.meals.join(','));
+t('B: has A\'s 3 meals (the dashboard no longer seeds a sample meal)', ['mA1', 'mA2', 'mA3'].every((id) => bState.meals.includes(id)), bState.meals.join(','));
 t('B: has A\'s chat and 2 weights', bState.chats.length === 1 && bState.chats[0] === 'chat_1700000000000' && bState.w === 2, JSON.stringify(bState));
 t('B: settings filled from cloud (B had none)', bState.goal === 2100, 'goal=' + bState.goal);
 
@@ -148,7 +148,7 @@ await waitStatus(E.pg, /لم يُرفع شيء/);
 t('declined first upload: nothing uploaded, local kept', /لم يُرفع شيء/.test(await status(E.pg)));
 await E.pg.evaluate(() => Su3rahSync.restoreFromCloud());
 const eS = await E.pg.evaluate(() => ({ ids: state.meals.map((m) => m.id).sort(), mA1: state.meals.find((m) => m.id === 'mA1') }));
-t('restore: missing records added', ['mA3', 'mA4', 'meal-init-1'].every((i) => eS.ids.includes(i)), eS.ids.join(','));
+t('restore: missing records added', ['mA3', 'mA4'].every((i) => eS.ids.includes(i)), eS.ids.join(','));
 t('restore: local mA1 NOT overwritten', eS.mA1.title === 'نسخة محلية مختلفة' && eS.mA1.calories === 999);
 t('restore: soft-deleted mA2 not shown', !eS.ids.includes('mA2'));
 t('restore: Arabic status', /تمت الاستعادة/.test(await status(E.pg)), await status(E.pg));
