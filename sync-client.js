@@ -60,6 +60,12 @@
 
   // ---------- storage (new keys only; written with the original StorageEngine.set) ----------
   const rawSet = StorageEngine.set.bind(StorageEngine);
+  // This file starts before the app's storage has opened. Reading too early returned «nothing saved», so every launch looked like a first
+  // launch: the saved sync record was overwritten, the restore + first upload ran again and the backup file was downloaded again.
+  async function storageReady() {
+    for (let i = 0; i < 200; i++) { if (typeof state !== 'undefined' && state.booted) return true; await new Promise((r) => setTimeout(r, 150)); }
+    return false;
+  }
   async function loadStores() {
     if (!all) { const v = await StorageEngine.get(META_KEY, null); all = v && typeof v === 'object' && v.bySub ? v : { v: 1, bySub: {} }; }
     if (!archive) { const v = await StorageEngine.get(ARCHIVE_KEY, null); archive = v && typeof v === 'object' ? v : {}; }
@@ -418,7 +424,10 @@
     if (!resuming) {
       // Automatic: no confirmation prompt. Only what is not in the cloud yet is counted.
       const pre = localRecords(m).filter((r) => { const x = m.rec[key(r.type, r.id)]; return !x || x.p !== r.updated_at; }); const c = countsOf(pre);
-      exportBackup('before-cloud');                              // full local backup on the device first
+      // Full local backup on the device first — once per account on this device (not on every launch or retry).
+      let bkDone = false; const bkKey = 'su3rah_cloud_backup_done_' + (user && user.sub);
+      try { bkDone = !!localStorage.getItem(bkKey); } catch (_) {}
+      if (!bkDone) { exportBackup('before-cloud'); try { localStorage.setItem(bkKey, String(Date.now())); } catch (_) {} }
       m.first = { started: Date.now(), before: c, batchesDone: 0 };
       await saveMeta();
     }
@@ -458,6 +467,7 @@
     if (running) { again = true; return running; }
     running = (async () => {
       try {
+        await storageReady();
         await loadStores();
         const m = meta();
         if (!m.first || !m.first.done) return await firstUpload(m, opts);
@@ -499,6 +509,7 @@
     if (running) await running;
     setStatus('جارٍ الاستعادة من السحابة…');
     try {
+      await storageReady();
       await loadStores(); const m = meta();
       const remote = await pullAll(0);
       const res = await applyRemote(remote, m, 'add');
@@ -665,6 +676,7 @@
       try {
         if (!(await waitReady(20000))) throw new SyncError('انتظر اكتمال تحميل بياناتك ثم أعد المحاولة.', 'not_ready');
         if (running) { try { await running; } catch (_) {} }
+        await storageReady();
         await loadStores(); const m = meta();
         try { alias = (await StorageEngine.get(ALIAS_KEY, null)) || alias; } catch (_) {}
         let t = performance.now();
@@ -707,6 +719,7 @@
       all = null;
       if (d.fresh) { autoRestore(); return; }                    // a new sign-in: restore starts now (the sign-in panel waits on it)
       (async () => {
+        await storageReady();
         await loadStores();
         try { alias = (await StorageEngine.get(ALIAS_KEY, null)) || {}; } catch (_) {}
         const m = meta();
