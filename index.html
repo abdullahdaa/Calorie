@@ -7,8 +7,8 @@
   - Gemini عبر Interactions API (POST /v1beta/interactions) مع محوّل generateContent احتياطي لنفس النموذج،
     والنماذج الحالية فقط (3.8 Flash / 3.6 Flash / 3.5 Flash Lite) مع ListModels لمفتاحك، وخطأ كل نموذج يظهر كما هو،
     ولوحة «تشخيص الاتصال» في الإعدادات.
-  - التصميم: ثلاث عائلات لونية فقط (أسود ناعم · بني داكن · بيج)، كلها متغيرات CSS في أعلى الملف؛ ثلاثة مظاهر:
-    تلقائي / أسود / بيج هادئ، وخلفية متحركة اختيارية (su3rah_bg_anim_v1).
+  - التصميم: أسود دافئ غني / بني شوكولاتة / بيج، لمسة كراميل #D4945F، ألوان الماكروز الأصلية، شارات مصادر ملونة،
+    وخلفية متحركة من كرات متوهجة بألوان الهوية.
   - «سُعرة» هو المدرب: ردود طويلة مفصلة دائماً، صور وصوت ويوتيوب وروابط، وتسجيل الوجبات من المحادثة بالأرقام من محرك
     التغذية (منتجاتي ← الجدول العربي ← USDA ← تقدير)، ويسأل عند الغموض قبل الحفظ.
   - حماية البيانات: لا تُعاد تسمية أي مخزن قديم؛ البيانات الجديدة بمفاتيح جديدة فقط.
@@ -21,28 +21,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>سُعرة</title>
   <meta name="description" content="سُعرة: متتبع السعرات والماكروز الذكي بأرقام USDA الموثوقة ومدرب تغذية ولياقة ذكي، يعمل محلياً على جهازك." />
-  <meta name="theme-color" content="" />
+  <meta name="theme-color" content="#0A0807" />
   <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="سُعرة" />
 
-  <!-- Appearance before first paint (no flash). Keys: su3rah_appearance_v9 (auto | black | beige — the retired «brown» maps to black)
-       and su3rah_bg_anim_v1 (animated background, '0' = off, default on). The old theme keys are left untouched.
-       The meta theme-color / color-scheme are filled from the CSS variables right after the stylesheet (see below). -->
+  <!-- Appearance before first paint (no flash). V9 keys only: su3rah_appearance_v9 (auto | black | beige | brown), su3rah_motion_bg_v9.
+       The old theme keys (su3rah_theme, su3rah_theme_v8) are left untouched. -->
   <script>
     (function () {
+      var BG = { black: '#0A0807', beige: '#F5E7D3', brown: '#1C100A' };
       var pref = 'auto';
-      try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'brown') s = 'black'; if (s === 'auto' || s === 'black' || s === 'beige') pref = s; } catch (_) {}
+      try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
       var mode = pref === 'auto' ? (light ? 'beige' : 'black') : pref;
       var d = document.documentElement;
       d.setAttribute('data-theme', mode); d.setAttribute('data-appearance', pref);
-      var off = false;
-      try { off = localStorage.getItem('su3rah_bg_anim_v1') === '0'; } catch (_) {}
-      try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) off = true; } catch (_) {}
-      if (off) d.classList.add('bg-off');
+      try { if (localStorage.getItem('su3rah_motion_bg_v9') === '0') d.classList.add('bg-off'); } catch (_) {}
+      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BG[mode]);
+      var c = document.querySelector('meta[name="color-scheme"]'); if (c) c.setAttribute('content', mode === 'beige' ? 'light' : 'dark');
     })();
   </script>
 
@@ -87,84 +86,54 @@
   </script>
 
   <style>
-    /* ================= DESIGN TOKENS — three colour families only: soft black · dark brown · beige =================
-       This block is the ONLY place a raw colour lives. Components use the semantic tokens below (--bg, --text, --primary …),
-       so changing data-theme recolours every screen. Triplets are space-separated RGB so rgb(var(--x-rgb) / .5) works.
-         BLACK  #0E0E0E page · #161616 cards · #1F1F1F raised surfaces        (never #000)
-         BROWN  #2A1B12 accent surfaces, borders, active tab · #3A271A on hover
-         BEIGE  #F3E6D3 body text · #FBE9D3 headings and key numbers · #C9B49A secondary text
-       Light theme (بيج هادئ) is the same palette flipped: beige page, black text, dark-brown accents; it adds one lighter beige
-       (#FFF4E4) for raised surfaces and inputs. Every text/background pair is ≥ 4.5:1. */
+    /* ================= DESIGN TOKENS (V10) — rich, warm and colourful; the brand stays the icon =================
+       Brand: beige «سُعرة» #FBE9D3 on dark brown #190C06. Accent: caramel #D4945F (hover #C07F4A).
+       Macros (the original colours): protein #38BDF8 · carbs #FBBF24 · fats #F87171 · success #4ADE80 (deeper on beige). */
+    :root, [data-theme="black"] {
+      --bg-rgb: 10 8 7; --surface-1-rgb: 21 17 14; --surface-2-rgb: 30 24 20; --surface-3-rgb: 41 33 27;
+      --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 150 133 116;
+      --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 228 168 112; --on-primary-rgb: 25 12 6;
+      --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
+      --hairline-rgb: 251 233 211; --line-a: .08; --line-strong-a: .16;
+      --orb-1: rgba(212, 148, 95, .30); --orb-2: rgba(245, 158, 11, .16); --orb-3: rgba(156, 74, 26, .34); --orb-4: rgba(251, 233, 211, .09); --orb-5: rgba(232, 121, 63, .16);
+      --ring-a: #D4945F; --ring-b: #EDBB8A; --ring-c: #FBE9D3; --ring-glow: rgba(212, 148, 95, .55);
+      --shadow-rgb: 0 0 0; --card-hi: rgba(251, 233, 211, .06);
+    }
+    [data-theme="brown"] {
+      --bg-rgb: 28 16 10; --surface-1-rgb: 42 25 16; --surface-2-rgb: 54 34 26; --surface-3-rgb: 67 44 33;
+      --text-rgb: 251 233 211; --text-muted-rgb: 210 186 163; --text-faint-rgb: 163 139 118;
+      --primary-rgb: 222 160 104; --primary-hover-rgb: 205 140 86; --primary-ink-rgb: 236 178 122; --on-primary-rgb: 25 12 6;
+      --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
+      --hairline-rgb: 251 233 211; --line-a: .10; --line-strong-a: .19;
+      --orb-1: rgba(226, 156, 96, .34); --orb-2: rgba(245, 158, 11, .18); --orb-3: rgba(120, 52, 18, .55); --orb-4: rgba(251, 233, 211, .10); --orb-5: rgba(236, 120, 60, .20);
+      --ring-a: #DEA068; --ring-b: #F0C394; --ring-c: #FBE9D3; --ring-glow: rgba(232, 160, 100, .6);
+      --shadow-rgb: 8 3 1; --card-hi: rgba(251, 233, 211, .07);
+    }
+    [data-theme="beige"] {
+      --bg-rgb: 245 231 211; --surface-1-rgb: 251 241 228; --surface-2-rgb: 255 247 236; --surface-3-rgb: 238 220 196;
+      --text-rgb: 25 12 6; --text-muted-rgb: 98 76 58; --text-faint-rgb: 128 106 86;
+      --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 140 78 30; --on-primary-rgb: 25 12 6;
+      --protein-rgb: 3 100 154; --carbs-rgb: 154 74 7; --fats-rgb: 185 28 28; --success-rgb: 20 106 55; --danger-rgb: 185 28 28; --warn-rgb: 154 74 7;
+      --hairline-rgb: 25 12 6; --line-a: .09; --line-strong-a: .17;
+      --orb-1: rgba(255, 178, 130, .55); --orb-2: rgba(212, 148, 95, .32); --orb-3: rgba(240, 160, 96, .30); --orb-4: rgba(255, 246, 234, .85); --orb-5: rgba(255, 196, 160, .45);
+      --ring-a: #B8692F; --ring-b: #D4945F; --ring-c: #EDB988; --ring-glow: rgba(212, 148, 95, .45);
+      --shadow-rgb: 92 52 22; --card-hi: rgba(255, 255, 255, .5);
+    }
     :root {
-      --p-ink-rgb: 14 14 14;          /* #0E0E0E */
-      --p-card-rgb: 22 22 22;         /* #161616 */
-      --p-raised-rgb: 31 31 31;       /* #1F1F1F */
-      --p-brown-rgb: 42 27 18;        /* #2A1B12 */
-      --p-brown-hover-rgb: 58 39 26;  /* #3A271A */
-      --p-beige-rgb: 243 230 211;     /* #F3E6D3 */
-      --p-head-rgb: 251 233 211;      /* #FBE9D3 */
-      --p-dim-rgb: 201 180 154;       /* #C9B49A */
-      --p-paper-rgb: 255 244 228;     /* #FFF4E4 — light theme only: raised surfaces / inputs */
-    }
-    /* أسود (default; also what «تلقائي» picks on a dark phone). .sw-black = the Settings preview swatch of this theme. */
-    :root, [data-theme="black"], .sw-black {
-      --bg-rgb: var(--p-ink-rgb); --surface-1-rgb: var(--p-card-rgb); --surface-2-rgb: var(--p-raised-rgb); --surface-3-rgb: var(--p-brown-rgb);
-      --text-rgb: var(--p-beige-rgb); --head-rgb: var(--p-head-rgb); --text-muted-rgb: var(--p-dim-rgb); --text-faint-rgb: var(--p-dim-rgb);
-      --primary-rgb: var(--p-beige-rgb); --primary-hover-rgb: var(--p-head-rgb); --primary-ink-rgb: var(--p-head-rgb); --on-primary-rgb: var(--p-ink-rgb);
-      --brown-rgb: var(--p-brown-rgb); --brown-hover-rgb: var(--p-brown-hover-rgb); --on-brown-rgb: var(--p-beige-rgb);
-      /* macros: told apart by lightness + the P / C / F letters (fats bars are also striped) */
-      --protein-rgb: var(--p-head-rgb); --carbs-rgb: var(--p-dim-rgb); --fats-rgb: var(--p-beige-rgb);
-      --success-rgb: var(--p-head-rgb); --danger-rgb: var(--p-head-rgb); --warn-rgb: var(--p-dim-rgb);
-      --hairline-rgb: var(--p-head-rgb); --line-a: .08; --line-strong-a: .16;
-      --border-c: rgb(var(--p-brown-rgb)); --border-strong-c: rgb(var(--p-brown-hover-rgb)); --field-border-c: rgb(var(--p-dim-rgb) / .4);
-      --orb-1: rgb(var(--p-brown-rgb) / .55); --orb-2: rgb(var(--p-brown-hover-rgb) / .34); --orb-3: rgb(var(--p-brown-rgb) / .7); --orb-4: rgb(var(--p-head-rgb) / .035); --orb-5: rgb(var(--p-brown-hover-rgb) / .26);
-      --ring-a: rgb(var(--p-dim-rgb)); --ring-b: rgb(var(--p-beige-rgb)); --ring-c: rgb(var(--p-head-rgb)); --ring-glow: rgb(var(--p-beige-rgb) / .28);
-      --over-a: rgb(var(--p-head-rgb)); --over-b: rgb(var(--p-head-rgb)); --over-c: rgb(var(--p-head-rgb));
-      --shadow-rgb: var(--p-ink-rgb); --card-hi: rgb(var(--p-head-rgb) / .04);
-    }
-    /* بيج هادئ — light: beige page, black text, dark-brown accents */
-    [data-theme="beige"], .sw-beige {
-      --bg-rgb: var(--p-beige-rgb); --surface-1-rgb: var(--p-head-rgb); --surface-2-rgb: var(--p-paper-rgb); --surface-3-rgb: var(--p-dim-rgb);
-      --text-rgb: var(--p-ink-rgb); --head-rgb: var(--p-brown-rgb); --text-muted-rgb: var(--p-brown-hover-rgb); --text-faint-rgb: var(--p-brown-hover-rgb);
-      --primary-rgb: var(--p-brown-rgb); --primary-hover-rgb: var(--p-brown-hover-rgb); --primary-ink-rgb: var(--p-brown-rgb); --on-primary-rgb: var(--p-beige-rgb);
-      --brown-rgb: var(--p-brown-rgb); --brown-hover-rgb: var(--p-brown-hover-rgb); --on-brown-rgb: var(--p-beige-rgb);
-      --protein-rgb: var(--p-ink-rgb); --carbs-rgb: var(--p-brown-hover-rgb); --fats-rgb: var(--p-brown-rgb);
-      --success-rgb: var(--p-brown-rgb); --danger-rgb: var(--p-ink-rgb); --warn-rgb: var(--p-brown-hover-rgb);
-      --hairline-rgb: var(--p-brown-rgb); --line-a: .12; --line-strong-a: .22;
-      --border-c: rgb(var(--p-brown-rgb) / .2); --border-strong-c: rgb(var(--p-brown-rgb) / .34); --field-border-c: rgb(var(--p-brown-rgb) / .5);
-      --orb-1: rgb(var(--p-dim-rgb) / .42); --orb-2: rgb(var(--p-head-rgb) / .9); --orb-3: rgb(var(--p-dim-rgb) / .3); --orb-4: rgb(var(--p-head-rgb) / .85); --orb-5: rgb(var(--p-brown-rgb) / .06);
-      --ring-a: rgb(var(--p-brown-hover-rgb)); --ring-b: rgb(var(--p-brown-rgb)); --ring-c: rgb(var(--p-ink-rgb)); --ring-glow: rgb(var(--p-brown-rgb) / .22);
-      --over-a: rgb(var(--p-ink-rgb)); --over-b: rgb(var(--p-ink-rgb)); --over-c: rgb(var(--p-ink-rgb));
-      --shadow-rgb: var(--p-brown-rgb); --card-hi: rgb(var(--p-head-rgb) / .7);
-    }
-    /* Dark-brown surfaces (secondary buttons, active tab, user bubble): text inside always uses the beige-on-brown pairs,
-       whichever theme is active — so every Tailwind colour class inside them (text-ink, text-muted, text-primary …) stays readable. */
-    .btn-ghost, .seg > button.is-active, .desk-nav .nav-btn.is-active, .dock .mobile-nav-btn.is-active, .chip.is-on, .chip[aria-pressed="true"], .bubble-user, .on-brown {
-      --text-rgb: var(--p-beige-rgb); --head-rgb: var(--p-head-rgb); --text-muted-rgb: var(--p-dim-rgb); --text-faint-rgb: var(--p-dim-rgb);
-      --primary-rgb: var(--p-beige-rgb); --primary-ink-rgb: var(--p-head-rgb); --on-primary-rgb: var(--p-ink-rgb);
-      --protein-rgb: var(--p-head-rgb); --carbs-rgb: var(--p-dim-rgb); --fats-rgb: var(--p-beige-rgb);
-      --success-rgb: var(--p-head-rgb); --danger-rgb: var(--p-head-rgb); --warn-rgb: var(--p-dim-rgb);
-      --hairline-rgb: var(--p-head-rgb); --line-a: .08; --line-strong-a: .16;
-      --border-c: rgb(var(--p-brown-hover-rgb)); --border-strong-c: rgb(var(--p-dim-rgb) / .4);
-    }
-    :root, .sw-black, .sw-beige, .btn-ghost, .seg > button.is-active, .desk-nav .nav-btn.is-active, .dock .mobile-nav-btn.is-active, .chip.is-on, .chip[aria-pressed="true"], .bubble-user, .on-brown {
       --accent-rgb: var(--primary-rgb); --line-rgb: var(--hairline-rgb);
       --bg: rgb(var(--bg-rgb)); --surface-1: rgb(var(--surface-1-rgb)); --surface-2: rgb(var(--surface-2-rgb)); --surface-3: rgb(var(--surface-3-rgb));
-      --text: rgb(var(--text-rgb)); --head: rgb(var(--head-rgb)); --text-muted: rgb(var(--text-muted-rgb)); --text-faint: rgb(var(--text-faint-rgb));
-      --brown: rgb(var(--brown-rgb)); --brown-hover: rgb(var(--brown-hover-rgb)); --on-brown: rgb(var(--on-brown-rgb));
+      --text: rgb(var(--text-rgb)); --text-muted: rgb(var(--text-muted-rgb)); --text-faint: rgb(var(--text-faint-rgb));
       --primary: rgb(var(--primary-rgb)); --primary-hover: rgb(var(--primary-hover-rgb)); --primary-ink: rgb(var(--primary-ink-rgb)); --accent: var(--primary); --on-primary: rgb(var(--on-primary-rgb));
       --protein: rgb(var(--protein-rgb)); --carbs: rgb(var(--carbs-rgb)); --fats: rgb(var(--fats-rgb));
       --success: rgb(var(--success-rgb)); --danger: rgb(var(--danger-rgb)); --warn: rgb(var(--warn-rgb)); --warning: var(--warn);
       --primary-hi: var(--ring-b); --primary-lo: var(--ring-a);
-      --border: var(--border-c); --border-strong: var(--border-strong-c); --field-border: var(--field-border-c);
-      --primary-glow: rgb(var(--primary-rgb) / .22);
+      --border: rgb(var(--hairline-rgb) / var(--line-a)); --border-strong: rgb(var(--hairline-rgb) / var(--line-strong-a));
+      --primary-glow: rgb(var(--primary-rgb) / .35);
       --ring-gradient: linear-gradient(90deg, var(--ring-a), var(--ring-b));
-      --shadow: inset 0 1px 0 var(--card-hi), 0 1px 2px rgb(var(--shadow-rgb) / .18), 0 12px 32px -18px rgb(var(--shadow-rgb) / .75);
-    }
-    :root {
       --radius: 18px; --radius-sm: 12px;
       --ease: cubic-bezier(.2, .7, .2, 1); --t: 200ms;
       --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+      --shadow: inset 0 1px 0 var(--card-hi), 0 1px 2px rgb(var(--shadow-rgb) / .18), 0 12px 32px -18px rgb(var(--shadow-rgb) / .75);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -191,8 +160,7 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgb(var(--text-rgb) / .16); border-radius: 9999px; }
-    h1, h2, h3, h4 { font-family: 'Tajawal', system-ui, sans-serif; letter-spacing: 0; color: var(--head); }
-    h1.text-ink, h2.text-ink, h3.text-ink, h4.text-ink { color: var(--head); }
+    h1, h2, h3, h4 { font-family: 'Tajawal', system-ui, sans-serif; letter-spacing: 0; }
     .font-brand, .brand-name { font-family: 'El Messiri', 'Tajawal', serif; }
     .num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
     :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 10px; }
@@ -214,12 +182,12 @@
     .tile { background: var(--surface-2); border: 1px solid var(--border); }
 
     /* ---------- One button style, one input style ---------- */
-    .btn-gold, .btn-primary { background: var(--primary); color: var(--on-primary); font-weight: 700; border: 1px solid transparent;
+    .btn-gold, .btn-primary { background: var(--text); color: var(--on-primary); font-weight: 700; border: 1px solid transparent;
       transition: opacity var(--t) var(--ease), transform 150ms var(--ease); }
     .btn-gold:hover, .btn-primary:hover { opacity: .9; }
-    .btn-ghost { background: var(--brown); color: var(--text); border: 1px solid var(--border); transition: border-color var(--t) var(--ease), background-color var(--t) var(--ease), transform 150ms var(--ease); }
-    .btn-ghost:hover { border-color: var(--border-strong); background: var(--brown-hover); }
-    .btn-danger { background: rgb(var(--danger-rgb) / .08); color: var(--danger); border: 1px dashed rgb(var(--danger-rgb) / .6); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); transition: border-color var(--t) var(--ease), background-color var(--t) var(--ease), transform 150ms var(--ease); }
+    .btn-ghost:hover { border-color: var(--border-strong); }
+    .btn-danger { background: rgb(var(--danger-rgb) / .1); color: var(--danger); border: 1px solid rgb(var(--danger-rgb) / .35); }
     .press:active, .btn-gold:active, .btn-ghost:active, .btn-danger:active, .chip:active, .icon-btn:active { transform: scale(.97); }
     button:disabled { opacity: .5; cursor: not-allowed; }
     .chip { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; padding: .5rem .85rem; border-radius: 999px; font-size: 12px; font-weight: 700;
@@ -229,7 +197,7 @@
     .icon-btn { width: 2.5rem; height: 2.5rem; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
       background: transparent; border: 1px solid var(--border); color: var(--text); transition: border-color var(--t) var(--ease), background-color var(--t) var(--ease), transform 150ms var(--ease); }
     .icon-btn:hover { border-color: var(--border-strong); background: rgb(var(--text-rgb) / .04); }
-    .field { width: 100%; background: var(--surface-2); border: 1px solid var(--field-border); color: var(--text);
+    .field { width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text);
       border-radius: 12px; padding: .65rem .85rem; font-size: 14px; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
     .field:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px rgb(var(--text-rgb) / .1); }
     .field::placeholder { color: var(--text-faint); }
@@ -244,7 +212,7 @@
     .seg { display: flex; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); gap: 4px; }
     .seg > button { flex: 1; padding: .55rem .4rem; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--text-muted); transition: background-color var(--t) var(--ease), color var(--t) var(--ease); display: inline-flex; align-items: center; justify-content: center; gap: .3rem; white-space: nowrap; }
     .seg > button:hover { color: var(--text); }
-    .seg > button.is-active { color: var(--text); background: var(--brown); }
+    .seg > button.is-active { color: var(--on-primary); background: var(--text); }
 
     .switch { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
@@ -363,7 +331,7 @@
     /* Markdown inside سُعرة replies */
     .md > * + * { margin-top: .7em; }
     .md p { margin: 0; }
-    .md h1, .md h2, .md h3, .md h4 { font-weight: 800; line-height: 1.45; margin-top: 1.1em; color: var(--head); }
+    .md h1, .md h2, .md h3, .md h4 { font-weight: 800; line-height: 1.45; margin-top: 1.1em; color: var(--text); }
     .md h1 { font-size: 1.2em; } .md h2 { font-size: 1.12em; } .md h3 { font-size: 1.05em; } .md h4 { font-size: 1em; color: var(--text-muted); }
     .md > :first-child { margin-top: 0; }
     .md ul, .md ol { padding-inline-start: 1.4em; margin: 0; }
@@ -396,7 +364,7 @@
     .composer-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); flex-shrink: 0; transition: background-color var(--t) var(--ease), transform 150ms var(--ease); }
     .composer-btn:hover { background: rgb(var(--text-rgb) / .06); }
     .composer-btn.solid { background: var(--text); color: var(--on-primary); }
-    .composer-btn.solid:hover { opacity: 1; background: var(--primary-hover); }
+    .composer-btn.solid:hover { opacity: .9; background: var(--text); }
     .attach-menu { position: absolute; bottom: calc(100% + 8px); inset-inline-start: 0; min-width: 13rem; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 14px; padding: 6px; box-shadow: 0 16px 40px -18px rgb(var(--shadow-rgb) / .6); z-index: 5; }
     .attach-menu button, .attach-menu label { display: flex; width: 100%; align-items: center; gap: .6rem; padding: .6rem .7rem; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
     .attach-menu button:hover, .attach-menu label:hover { background: rgb(var(--text-rgb) / .06); }
@@ -458,19 +426,6 @@
     .theme-swatch { border-radius: var(--radius); padding: 10px; border: 1.5px solid var(--border); text-align: right; background: var(--surface-1); transition: border-color var(--t) var(--ease), transform 150ms var(--ease); }
     .theme-swatch.is-on { border-color: var(--text); }
     .theme-swatch .prev { height: 64px; border-radius: 12px; position: relative; overflow: hidden; border: 1px solid var(--border); }
-    .theme-swatch .sw { position: absolute; inset: 0; background: rgb(var(--bg-rgb)); }
-    .theme-swatch .sw i { position: absolute; display: block; }
-    .theme-swatch .sw-card { top: 12px; right: 10px; left: 34%; height: 14px; border-radius: 5px; background: rgb(var(--surface-1-rgb)); border: 1px solid var(--border-strong-c); }
-    .theme-swatch .sw-l1 { top: 32px; right: 10px; width: 40%; height: 5px; border-radius: 3px; background: rgb(var(--head-rgb)); }
-    .theme-swatch .sw-l2 { top: 42px; right: 10px; width: 26%; height: 4px; border-radius: 3px; background: rgb(var(--text-muted-rgb)); }
-    .theme-swatch .sw-ring { left: 10px; bottom: 10px; width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgb(var(--primary-rgb)); }
-    .theme-swatch .sw-btn { right: 10px; bottom: 11px; width: 36%; height: 13px; border-radius: 7px; background: rgb(var(--brown-rgb)); border: 1px solid var(--border-strong-c); }
-    .theme-swatch .sw-cut { position: absolute; inset: 0; clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); }
-    /* Calorie ring over target: one solid, brightest tone + a slow pulse (no red); the «تجاوز الهدف» tile says it in words */
-    #calorie-ring-svg.is-over { --ring-1: var(--over-a); --ring-2: var(--over-b); --ring-3: var(--over-c); }
-    #calorie-ring-svg.is-over #svg-gauge-circle { animation: ringOver 2.6s ease-in-out infinite; }
-    @keyframes ringOver { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
-    .bg-note { font-size: 11px; color: var(--text-muted); margin-top: .35rem; }
 
     /* ---------- Live call screen ---------- */
     .call-screen { background: var(--bg); color: var(--text); padding: calc(1.5rem + var(--safe-t)) 1.25rem calc(1.5rem + var(--safe-b)); }
@@ -511,24 +466,23 @@
     .tile { background: rgb(var(--surface-2-rgb)); border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--card-hi); }
     .glass-modal { background: rgb(var(--surface-1-rgb)); border: 1px solid var(--border-strong); box-shadow: inset 0 1px 0 var(--card-hi), 0 30px 70px -28px rgb(var(--shadow-rgb) / .8); }
     .eyebrow { color: var(--primary-ink); }
-    .text-ink.key-num, .key-num { color: var(--head); }
 
     /* Caramel controls */
-    .btn-gold, .btn-primary { background: rgb(var(--primary-rgb)); color: var(--on-primary); border: 1px solid rgb(var(--primary-rgb)); font-weight: 800; }
-    .btn-gold:hover, .btn-primary:hover { opacity: 1; background: rgb(var(--primary-hover-rgb)); border-color: rgb(var(--primary-hover-rgb)); }
-    .btn-ghost { background: var(--brown); color: var(--text); border-color: var(--border); }
-    .btn-ghost:hover { background: var(--brown-hover); border-color: var(--border-strong); }
-    .chip.is-on, .chip[aria-pressed="true"] { border-color: var(--border-strong); background: var(--brown); color: var(--text); }
+    .btn-gold, .btn-primary { background: linear-gradient(180deg, rgb(var(--primary-rgb)), rgb(var(--primary-hover-rgb))); color: var(--on-primary); border: 1px solid rgb(var(--primary-hover-rgb)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 8px 20px -10px var(--primary-glow); font-weight: 800; }
+    .btn-gold:hover, .btn-primary:hover { opacity: 1; background: rgb(var(--primary-hover-rgb)); }
+    .btn-ghost { background: rgb(var(--surface-2-rgb)); border-color: var(--border-strong); }
+    .btn-ghost:hover { border-color: rgb(var(--primary-rgb) / .6); }
+    .chip.is-on, .chip[aria-pressed="true"] { border-color: var(--primary); background: rgb(var(--primary-rgb) / .16); color: var(--text); }
     .chip:hover { border-color: rgb(var(--primary-rgb) / .55); }
     .icon-btn:hover { border-color: rgb(var(--primary-rgb) / .5); background: rgb(var(--primary-rgb) / .08); }
     .field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .18); }
     input[type="range"], input[type="checkbox"] { accent-color: var(--primary); }
-    .seg > button.is-active { color: var(--text); background: var(--brown); box-shadow: inset 0 0 0 1px var(--border-strong); }
-    .switch input:checked + span { background: var(--primary); border-color: var(--primary); }
-    .switch input:checked + span::after { background: var(--on-primary); }
-    .desk-nav .nav-btn.is-active { color: var(--text); background: var(--brown); box-shadow: inset 0 0 0 1px var(--border-strong); }
-    .dock .mobile-nav-btn.is-active { color: var(--head); background: var(--brown); box-shadow: inset 0 0 0 1px var(--border-strong); }
-    .dock-plus { background: var(--primary); color: var(--on-primary); box-shadow: 0 0 0 5px var(--bg), 0 10px 24px -6px var(--primary-glow); }
+    .seg > button.is-active { color: var(--on-primary); background: linear-gradient(180deg, rgb(var(--primary-rgb)), rgb(var(--primary-hover-rgb))); box-shadow: 0 4px 12px -6px var(--primary-glow); }
+    .switch input:checked + span { background: var(--primary); border-color: rgb(var(--primary-hover-rgb)); }
+    .switch input:checked + span::after { background: #FBE9D3; }
+    .desk-nav .nav-btn.is-active { color: var(--on-primary); background: linear-gradient(180deg, rgb(var(--primary-rgb)), rgb(var(--primary-hover-rgb))); }
+    .dock .mobile-nav-btn.is-active { color: var(--primary-ink); background: rgb(var(--primary-rgb) / .14); }
+    .dock-plus { background: radial-gradient(circle at 35% 30%, rgb(var(--primary-rgb)), rgb(var(--primary-hover-rgb))); box-shadow: 0 0 0 5px var(--bg), 0 10px 24px -6px var(--primary-glow); }
     .md a, a.text-primary { color: var(--primary-ink); text-decoration-color: rgb(var(--primary-rgb) / .45); }
     .md strong { color: var(--text); }
     .md li::marker { color: var(--primary-ink); }
@@ -537,8 +491,8 @@
     .heat button.today { outline-color: var(--primary); }
     .theme-swatch.is-on { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .2); }
     .bar-track { background: rgb(var(--hairline-rgb) / .08); }
-    .bubble-user { background: var(--brown); color: var(--text); border-color: var(--border); }
-    .composer-btn.solid { background: var(--primary); color: var(--on-primary); }
+    .bubble-user { background: rgb(var(--primary-rgb) / .14); border-color: rgb(var(--primary-rgb) / .28); }
+    .composer-btn.solid { background: linear-gradient(180deg, rgb(var(--primary-rgb)), rgb(var(--primary-hover-rgb))); color: var(--on-primary); }
     .composer { box-shadow: var(--shadow); }
 
     /* Source badges: rounded tinted pills + tiny icon */
@@ -561,10 +515,7 @@
     .macro-card::before { content: ''; position: absolute; inset-block: 14px; inset-inline-start: 0; width: 4px; border-radius: 0 4px 4px 0; background: rgb(var(--m-rgb)); box-shadow: 0 0 14px rgb(var(--m-rgb) / .6); }
     [dir="rtl"] .macro-card::before { border-radius: 4px 0 0 4px; }
     .macro-card .m-chip { width: 30px; height: 30px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: rgb(var(--m-rgb) / .16); color: rgb(var(--m-rgb)); border: 1px solid rgb(var(--m-rgb) / .3); flex-shrink: 0; }
-    .macro-card .bar-fill { background: rgb(var(--m-rgb)) !important; }
-    /* Macros are told apart by pattern as well as by tone: protein solid · carbs segmented · fats striped (and always the P / C / F letter + icon) */
-    .macro-card[data-macro="carbs"] .bar-fill { background: repeating-linear-gradient(90deg, rgb(var(--m-rgb)) 0 6px, transparent 6px 9px) !important; }
-    .macro-card[data-macro="fats"] .bar-fill { background: repeating-linear-gradient(135deg, rgb(var(--m-rgb)) 0 5px, rgb(var(--m-rgb) / .38) 5px 9px) !important; }
+    .macro-card .bar-fill { background: linear-gradient(90deg, rgb(var(--m-rgb) / .75), rgb(var(--m-rgb))) !important; box-shadow: 0 0 10px rgb(var(--m-rgb) / .45); }
 
     /* Ask cards (Add Meal + chat) */
     .ask-card { border: 1px solid rgb(var(--primary-rgb) / .38); background: linear-gradient(180deg, rgb(var(--primary-rgb) / .12), rgb(var(--primary-rgb) / .05)); border-radius: var(--radius); padding: 14px; animation: rise 260ms var(--ease) both; }
@@ -582,35 +533,25 @@
     @media (max-width: 520px) { .diag-modes { grid-template-columns: 1fr; } }
 
     /* Barcode scanner */
-    .scan-stage { background: rgb(var(--p-ink-rgb)); border: 1px solid var(--border-strong); }
-    .scan-stage #barcode-idle { color: rgb(var(--p-head-rgb)); } .scan-stage #barcode-idle .text-muted { color: rgb(var(--p-head-rgb) / .78); }
+    .scan-stage { background: #000; border: 1px solid var(--border-strong); }
+    .scan-stage #barcode-idle { color: #FBE9D3; } .scan-stage #barcode-idle .text-muted { color: rgb(251 233 211 / .75); }
     .scan-frame { position: absolute; inset: 22% 12%; pointer-events: none; }
-    .scan-frame i { position: absolute; width: 26px; height: 26px; border: 3px solid rgb(var(--p-head-rgb)); filter: drop-shadow(0 0 6px rgb(var(--p-head-rgb) / .55)); }
+    .scan-frame i { position: absolute; width: 26px; height: 26px; border: 3px solid #D4945F; filter: drop-shadow(0 0 6px rgba(212, 148, 95, .8)); }
     .scan-frame i:nth-child(1) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
     .scan-frame i:nth-child(2) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
     .scan-frame i:nth-child(3) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
     .scan-frame i:nth-child(4) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
-    .scan-laser { position: absolute; inset-inline: 6px; top: 50%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgb(var(--p-head-rgb)), transparent); box-shadow: 0 0 12px rgb(var(--p-head-rgb) / .6); animation: laser 1.8s ease-in-out infinite alternate; }
+    .scan-laser { position: absolute; inset-inline: 6px; top: 50%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #F87171, transparent); box-shadow: 0 0 12px #F87171; animation: laser 1.8s ease-in-out infinite alternate; }
     @keyframes laser { from { transform: translateY(-38px); } to { transform: translateY(38px); } }
-    .scan-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: rgb(var(--p-head-rgb)); background: rgb(var(--p-ink-rgb) / .6); border: 1px solid rgb(var(--p-head-rgb) / .25); backdrop-filter: blur(6px); }
-    .scan-btn.is-on { background: rgb(var(--p-head-rgb)); color: rgb(var(--p-ink-rgb)); }
-    .scan-badge { font-size: 10px; font-weight: 800; color: rgb(var(--p-head-rgb)); background: rgb(var(--p-ink-rgb) / .6); border: 1px solid rgb(var(--p-head-rgb) / .2); border-radius: 999px; padding: 2px 8px; }
+    .scan-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #FBE9D3; background: rgba(10, 8, 7, .55); border: 1px solid rgba(251, 233, 211, .25); backdrop-filter: blur(6px); }
+    .scan-btn.is-on { background: #D4945F; color: #190C06; }
+    .scan-badge { font-size: 10px; font-weight: 800; color: #FBE9D3; background: rgba(10, 8, 7, .55); border: 1px solid rgba(251, 233, 211, .2); border-radius: 999px; padding: 2px 8px; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
       .ambient .orb, .skeleton::after, .typing i, #splash .logo, .scan-laser { animation: none !important; }
     }
   </style>
-  <script>
-    /* theme-color + color-scheme follow the active theme's variables (an HTML attribute cannot reference a CSS variable) */
-    (function () {
-      var d = document.documentElement, t = (d.getAttribute('data-theme') === 'beige');
-      var v = (getComputedStyle(d).getPropertyValue('--bg-rgb') || '').trim().split(/\s+/).map(Number);
-      var m = document.querySelector('meta[name="theme-color"]');
-      if (m && v.length === 3) m.setAttribute('content', '#' + v.map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('').toUpperCase());
-      var c = document.querySelector('meta[name="color-scheme"]'); if (c) c.setAttribute('content', t ? 'light' : 'dark');
-    })();
-  </script>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
    The old fetch wrapper that rewrote Gemini model names (and its cooldown table) is gone. Its two cache keys could keep
@@ -818,7 +759,7 @@
             </svg>
             <div class="absolute text-center flex flex-col items-center">
               <span class="eyebrow mb-1">مستهلك</span>
-              <span id="stat-consumed-calories" class="text-5xl font-black text-ink key-num num leading-none">0</span>
+              <span id="stat-consumed-calories" class="text-5xl font-black text-ink num leading-none">0</span>
               <span id="stat-target-calories" class="text-xs text-muted mt-1.5">من 2000 سعرة</span>
               <span id="stat-calorie-percent" class="mt-2 text-[11px] font-bold text-primary bg-bg/80 px-2.5 py-0.5 rounded-full border border-primary/30 num">0% مستهلك</span>
             </div>
@@ -826,7 +767,7 @@
           <div class="grid grid-cols-2 gap-3 text-center relative">
             <div class="rounded-2xl p-3 tile">
               <p class="text-[11px] text-muted">المتبقي</p>
-              <p class="text-xl font-black text-ink key-num num mt-0.5"><span id="stat-remaining-calories">2000</span> <span class="text-[10px] font-normal text-muted">kcal</span></p>
+              <p class="text-xl font-black text-ink num mt-0.5"><span id="stat-remaining-calories">2000</span> <span class="text-[10px] font-normal text-muted">kcal</span></p>
             </div>
             <div class="rounded-2xl p-3 tile">
               <p class="text-[11px] text-muted">تجاوز الهدف</p>
@@ -1080,20 +1021,19 @@
           </div>
         </section>
 
-        <!-- ===== APPEARANCE (automatic / black / calm beige) + animated background ===== -->
+        <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
         <section class="space-y-4" aria-labelledby="h-theme">
           <div>
             <p class="eyebrow" dir="ltr">Appearance</p>
             <h2 id="h-theme" class="section-title text-2xl font-bold text-ink mt-1">المظهر</h2>
-            <p class="text-xs text-muted mt-1">ثلاثة ألوان فقط: الأسود والبني الداكن والبيج. «تلقائي» يتبع إعداد جوالك (داكن ← أسود، فاتح ← بيج هادئ).</p>
+            <p class="text-xs text-muted mt-1">ألوان سُعرة من أيقونتها: البني والبيج والأسود. «تلقائي» يتبع إعداد جوالك (داكن ← أسود، فاتح ← بيج).</p>
           </div>
-          <div id="theme-picker" class="grid grid-cols-3 gap-2.5 sm:gap-3" role="radiogroup" aria-label="المظهر"></div>
+          <div id="theme-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="المظهر"></div>
           <div class="lux-card rounded-3xl p-4">
             <label class="flex items-center justify-between gap-3 cursor-pointer">
-              <span><span class="text-sm font-bold text-ink block">خلفية متحركة</span><span class="text-[12px] text-muted">أشكال ناعمة بالأسود والبني والبيج تتحرك ببطء شديد. تتوقف تلقائياً مع «تقليل الحركة» وعند إخفاء التطبيق.</span></span>
-              <span class="switch"><input type="checkbox" id="motion-bg-toggle" onchange="setMotionBg(this.checked)" aria-describedby="motion-bg-note" /><span></span></span>
+              <span><span class="text-sm font-bold text-ink block">خلفية متحركة</span><span class="text-[12px] text-muted">أشكال ناعمة بألوان الأيقونة تتحرك ببطء شديد. تتوقف تلقائياً مع «تقليل الحركة» وعند إخفاء التطبيق.</span></span>
+              <span class="switch"><input type="checkbox" id="motion-bg-toggle" onchange="setMotionBg(this.checked)" /><span></span></span>
             </label>
-            <p id="motion-bg-note" class="bg-note hidden">متوقفة تلقائياً لأن جوالك يطلب «تقليل الحركة». اختيارك محفوظ ويعود عند إيقاف ذلك الإعداد.</p>
           </div>
         </section>
 
@@ -1821,9 +1761,8 @@
     // V8 keys — NEW keys only (additive). The V7 theme key above is left untouched.
     const KEY_THEME_V8 = 'su3rah_theme_v8';            // no longer read or written (kept untouched for old installs)
     // V9 keys — NEW keys only (additive)
-    const KEY_APPEARANCE = 'su3rah_appearance_v9';     // 'auto' | 'black' | 'beige'  (a stored 'brown' is read as 'black')
-    const KEY_BG_ANIM = 'su3rah_bg_anim_v1';           // animated background: '1' | '0' (default on)
-    const KEY_MOTION_BG_LEGACY = 'su3rah_motion_bg_v9'; // read-only: an earlier «off» choice is honoured once; never written again
+    const KEY_APPEARANCE = 'su3rah_appearance_v9';     // 'auto' | 'black' | 'beige' | 'brown'
+    const KEY_MOTION_BG = 'su3rah_motion_bg_v9';       // '1' | '0'
     const KEY_REPLY_LEN = 'su3rah_reply_length_v9';    // 'detailed' | 'medium' | 'short'
     // NEW keys (V11, nothing renamed): «البحث في الإنترنت» switch (default OFF — free Gemini keys answer google_search /
     // url_context with 429) and the per-key memory of «this key refused the search tools».
@@ -1854,14 +1793,17 @@
     const USDA_PROXY = '/api/usda/search';   // server-side USDA key (env USDA_API_KEY); the browser never holds one
     const OFF_BASE = 'https://world.openfoodfacts.org/api/v2/product';
 
-    // Appearance: «auto» follows the phone (dark → أسود, light → بيج هادئ). The colours live only in the CSS variables.
-    const MODES = { black: { name: 'أسود' }, beige: { name: 'بيج هادئ' } };
-    const APPEARANCES = ['auto', 'black', 'beige'];
-    const normAppearance = (v) => { v = String(v == null ? '' : v).replace(/"/g, ''); return v === 'brown' ? 'black' : v; };   // the retired «بني» theme becomes أسود
+    // Three appearance modes built only from the icon colours (+ a soft warm black). «auto» follows the phone.
+    const MODES = {
+      black: { name: 'أسود', bg: '#0A0807', s: '#15110E', r: '#1E1814', t: '#FBE9D3', a: '#D4945F' },
+      beige: { name: 'بيج', bg: '#F5E7D3', s: '#FBF1E4', r: '#FFF7EC', t: '#190C06', a: '#D4945F' },
+      brown: { name: 'بني', bg: '#1C100A', s: '#2A1910', r: '#36221A', t: '#FBE9D3', a: '#DEA068' }
+    };
+    const APPEARANCES = ['auto', 'black', 'beige', 'brown'];
+    const BRAND = { brown: '#190C06', beige: '#FBE9D3' };
 
     const $id = (id) => document.getElementById(id);
-    const reduceMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    const reduceMotion = !!(reduceMotionMQ && reduceMotionMQ.matches);
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const withTimeout = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms))]);
     const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
     const r1 = (v) => Math.round(num(v) * 10) / 10;
@@ -1881,8 +1823,8 @@
     const safeImg = (s) => (typeof s === 'string' && /^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+$/i.test(s)) ? s : null;
     const uid = (p) => p + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-    const rgbVar = (n, a = 1) => { const v = cssVar(`--${n}-rgb`) || cssVar('--p-beige-rgb'); return `rgba(${v.split(/\s+/).join(',')},${a})`; };
-    const hexOfVar = (n) => { const p = (cssVar(`--${n}-rgb`) || cssVar('--p-ink-rgb')).split(/\s+/).map(Number); return '#' + p.map((x) => x.toString(16).padStart(2, '0')).join(''); };
+    const rgbVar = (n, a = 1) => { const v = cssVar(`--${n}-rgb`) || '226 184 101'; return `rgba(${v.split(/\s+/).join(',')},${a})`; };
+    const hexOfVar = (n) => { const p = (cssVar(`--${n}-rgb`) || '0 0 0').split(/\s+/).map(Number); return '#' + p.map((x) => x.toString(16).padStart(2, '0')).join(''); };
     function mixHex(a, b, t) {
       const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
       return '#' + pa.map((x, i) => Math.round(x + (pb[i] - x) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join('');
@@ -1890,24 +1832,23 @@
     const haptic = (p) => { try { if (navigator.vibrate && !reduceMotion) navigator.vibrate(p); } catch (_) {} };
 
     // ==========================================
-    // APPEARANCE (auto / black / beige) + animated background
+    // APPEARANCE (auto / black / beige / brown) + animated background
     // ==========================================
     const colorSchemeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
     const Appearance = {
-      pref() { const v = normAppearance(state.appearance || 'auto'); return APPEARANCES.includes(v) ? v : 'auto'; },
+      pref() { const v = String(state.appearance || 'auto'); return APPEARANCES.includes(v) ? v : 'auto'; },
       resolve(pref) { return pref === 'auto' || !MODES[pref] ? (colorSchemeMQ && colorSchemeMQ.matches ? 'beige' : 'black') : pref; },
       paint() {
         const pref = this.pref(); const mode = this.resolve(pref);
         const root = document.documentElement;
         root.setAttribute('data-theme', mode); root.setAttribute('data-appearance', pref);
-        const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', hexOfVar('bg').toUpperCase());
+        const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', MODES[mode].bg);
         const cs = document.querySelector('meta[name="color-scheme"]'); if (cs) cs.setAttribute('content', mode === 'beige' ? 'light' : 'dark');
         state.theme = mode;
         return mode;
       }
     };
     function applyAppearance(pref, save = true) {
-      pref = normAppearance(pref);
       if (!APPEARANCES.includes(pref)) pref = 'auto';
       const before = document.documentElement.getAttribute('data-theme');
       state.appearance = pref;
@@ -1918,7 +1859,7 @@
       return mode;
     }
     // Kept for older callers (V8 called applyTheme with a theme name): any unknown name means «auto».
-    function applyTheme(name, save = true) { name = normAppearance(name); return applyAppearance(APPEARANCES.includes(name) ? name : 'auto', save); }
+    function applyTheme(name, save = true) { return applyAppearance(APPEARANCES.includes(name) ? name : 'auto', save); }
     if (colorSchemeMQ) {
       const onScheme = () => { if (Appearance.pref() === 'auto') applyAppearance('auto', false); };
       if (colorSchemeMQ.addEventListener) colorSchemeMQ.addEventListener('change', onScheme); else if (colorSchemeMQ.addListener) colorSchemeMQ.addListener(onScheme);
@@ -1926,11 +1867,12 @@
     function renderThemePicker() {
       const box = $id('theme-picker'); if (!box) return;
       const cur = Appearance.pref();
-      const sw = (cls) => `<span class="sw ${cls}"><i class="sw-card"></i><i class="sw-l1"></i><i class="sw-l2"></i><i class="sw-ring"></i><i class="sw-btn"></i></span>`;
+      const sw = (m) => `<span style="position:absolute;inset:0;background:${m.bg}"></span><span style="position:absolute;top:12px;right:10px;left:34%;height:14px;border-radius:5px;background:${m.s};border:1px solid ${m.t}22"></span><span style="position:absolute;top:32px;right:10px;width:40%;height:5px;border-radius:3px;background:${m.t};opacity:.85"></span><span style="position:absolute;top:42px;right:10px;width:26%;height:4px;border-radius:3px;background:${m.t};opacity:.45"></span><span style="position:absolute;left:10px;bottom:10px;width:24px;height:24px;border-radius:50%;border:3px solid ${m.a};box-shadow:0 0 10px ${m.a}88"></span><span style="position:absolute;right:10px;bottom:12px;display:flex;gap:3px"><i style="width:7px;height:7px;border-radius:50%;background:#38BDF8"></i><i style="width:7px;height:7px;border-radius:50%;background:#FBBF24"></i><i style="width:7px;height:7px;border-radius:50%;background:#F87171"></i></span>`;
       const opts = [
-        { k: 'auto', name: 'تلقائي', sub: 'يتبع جوالك', prev: `${sw('sw-beige')}<span class="sw-cut">${sw('sw-black')}</span>` },
-        { k: 'black', name: MODES.black.name, sub: 'داكن', prev: sw('sw-black') },
-        { k: 'beige', name: MODES.beige.name, sub: 'فاتح', prev: sw('sw-beige') }
+        { k: 'auto', name: 'تلقائي', sub: 'يتبع جوالك', prev: `<span style="position:absolute;inset:0">${sw(MODES.beige)}</span><span style="position:absolute;inset:0;clip-path:polygon(0 0,58% 0,42% 100%,0 100%)">${sw(MODES.black)}</span>` },
+        { k: 'black', name: MODES.black.name, sub: 'أسود دافئ فاخر', prev: sw(MODES.black) },
+        { k: 'beige', name: MODES.beige.name, sub: 'بيج الأيقونة', prev: sw(MODES.beige) },
+        { k: 'brown', name: MODES.brown.name, sub: 'شوكولاتة داكنة فاخرة', prev: sw(MODES.brown) }
       ];
       box.innerHTML = opts.map((o) => `
         <button type="button" role="radio" aria-checked="${cur === o.k}" onclick="applyAppearance('${o.k}')" data-theme-pick="${o.k}" class="theme-swatch press ${cur === o.k ? 'is-on' : ''}">
@@ -1940,22 +1882,14 @@
           </div>
           <span class="text-[11px] text-muted block">${o.sub}</span>
         </button>`).join('');
-      syncMotionBgUI();
-    }
-    // Animated background: the user's choice (su3rah_bg_anim_v1, default on) AND «reduced motion» off. The choice itself is never changed by the phone setting.
-    function bgAnimEffective() { return !!state.motionBg && !(reduceMotionMQ && reduceMotionMQ.matches); }
-    function syncMotionBgUI() {
-      const rm = !!(reduceMotionMQ && reduceMotionMQ.matches);
-      document.documentElement.classList.toggle('bg-off', !bgAnimEffective());
-      const mt = $id('motion-bg-toggle'); if (mt) { mt.checked = bgAnimEffective(); mt.disabled = rm; }
-      const note = $id('motion-bg-note'); if (note) note.classList.toggle('hidden', !rm);
+      const mt = $id('motion-bg-toggle'); if (mt) mt.checked = !!state.motionBg;
     }
     function setMotionBg(on, save = true) {
       state.motionBg = !!on;
-      if (save) { try { localStorage.setItem(KEY_BG_ANIM, state.motionBg ? '1' : '0'); } catch (_) {} StorageEngine.set(KEY_BG_ANIM, state.motionBg ? '1' : '0', { mirror: false }); showToast(state.motionBg ? 'الخلفية المتحركة مفعّلة' : 'الخلفية المتحركة متوقفة', { icon: 'sparkles' }); }
-      syncMotionBgUI();
+      document.documentElement.classList.toggle('bg-off', !state.motionBg);
+      if (save) { try { localStorage.setItem(KEY_MOTION_BG, state.motionBg ? '1' : '0'); } catch (_) {} StorageEngine.set(KEY_MOTION_BG, state.motionBg ? '1' : '0', { mirror: false }); showToast(state.motionBg ? 'الخلفية المتحركة مفعّلة' : 'الخلفية المتحركة متوقفة', { icon: 'sparkles' }); }
+      const mt = $id('motion-bg-toggle'); if (mt) mt.checked = state.motionBg;
     }
-    if (reduceMotionMQ) { const onRM = () => syncMotionBgUI(); if (reduceMotionMQ.addEventListener) reduceMotionMQ.addEventListener('change', onRM); else if (reduceMotionMQ.addListener) reduceMotionMQ.addListener(onRM); }
     const REPLY_LENGTHS = {
       detailed: { tokens: 8192, note: 'إجابات طويلة ومفصلة دائماً: الأسباب، الجرامات الدقيقة، الوصفات بالمكونات والخطوات والوقت والماكروز للحصة، والتمارين بالجولات والتكرارات والراحة، مع البدائل والنصائح.' },
       medium: { tokens: 8192, note: 'إجابات مكتملة بطول متوسط.' },
@@ -2873,8 +2807,8 @@
         if (extras && extras.snacks && typeof extras.snacks === 'object') { state.x.snacks = { ...state.x.snacks, ...extras.snacks }; await saveX('snacks'); }
         if (extras && extras.ramadan && typeof extras.ramadan === 'object') { state.x.ramadan = { ...state.x.ramadan, ...extras.ramadan }; await saveX('ramadan'); }
         if (extras && extras.units && typeof extras.units === 'object') { state.x.units = { ...state.x.units, ...extras.units }; await saveX('units'); }
-        if (d.appearance && APPEARANCES.includes(normAppearance(d.appearance))) applyAppearance(d.appearance);
-        if (typeof d.motionBg === 'boolean') setMotionBg(d.motionBg, false), localStorage.setItem(KEY_BG_ANIM, d.motionBg ? '1' : '0');
+        if (d.appearance && APPEARANCES.includes(d.appearance)) applyAppearance(d.appearance);
+        if (typeof d.motionBg === 'boolean') setMotionBg(d.motionBg, false), localStorage.setItem(KEY_MOTION_BG, d.motionBg ? '1' : '0');
         if (d.replyLength && REPLY_LENGTHS[d.replyLength]) setReplyLength(d.replyLength);
         ops.settingsChanged = true;
       }
@@ -3524,10 +3458,11 @@
       const r = Number(c.getAttribute('r')) || 50; const circ = 2 * Math.PI * r;
       c.style.strokeDasharray = circ; c.style.strokeDashoffset = circ * (1 - Math.max(0, Math.min(100, pct)) / 100);
     }
-    // Ring = dim → light beige gradient (dark theme) / brown → black (light theme); over target it turns one solid tone and pulses (see .is-over).
+    // Ring = caramel → beige gradient with a soft glow; the fats red only when over target.
     function paintCalorieRing(ratio) {
       const svg = $id('calorie-ring-svg'); if (!svg) return;
       const over = ratio > 1.03;
+      ['--ring-1', '--ring-2', '--ring-3'].forEach((k, i) => { if (over) svg.style.setProperty(k, ['#F87171', '#FB923C', '#FCA5A5'][i]); else svg.style.removeProperty(k); });
       svg.classList.toggle('is-over', over);
     }
 
@@ -5124,7 +5059,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale)); c.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
-      const g = c.getContext('2d'); g.fillStyle = hexOfVar('surface-1'); g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
       let out = c.toDataURL('image/webp', q);
       if (!/^data:image\/webp/.test(out)) out = c.toDataURL('image/jpeg', q);
       return { out, w: c.width, h: c.height };
@@ -5561,11 +5496,10 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       ensureChatModelValid();
       Gem.loadCachedList();
       try {
-        let ap = normAppearance(localStorage.getItem(KEY_APPEARANCE) || '');
-        if (!APPEARANCES.includes(ap)) { ap = normAppearance(await StorageEngine.get(KEY_APPEARANCE, null)); if (APPEARANCES.includes(ap)) { try { localStorage.setItem(KEY_APPEARANCE, ap); } catch (_) {} } }
+        let ap = String(localStorage.getItem(KEY_APPEARANCE) || '').replace(/"/g, '');
+        if (!APPEARANCES.includes(ap)) { ap = await StorageEngine.get(KEY_APPEARANCE, null); if (APPEARANCES.includes(ap)) { try { localStorage.setItem(KEY_APPEARANCE, ap); } catch (_) {} } }
         applyAppearance(APPEARANCES.includes(ap) ? ap : 'auto', false);
-        let mb = localStorage.getItem(KEY_BG_ANIM); if (mb === null) mb = await StorageEngine.get(KEY_BG_ANIM, null);
-        if (mb === null) mb = localStorage.getItem(KEY_MOTION_BG_LEGACY) === '0' ? '0' : null;   // earlier «off» choice (read-only); otherwise default ON
+        let mb = localStorage.getItem(KEY_MOTION_BG); if (mb === null) mb = await StorageEngine.get(KEY_MOTION_BG, null);
         setMotionBg(mb !== '0', false);
         let rl = String(localStorage.getItem(KEY_REPLY_LEN) || '').replace(/"/g, ''); if (!REPLY_LENGTHS[rl]) rl = await StorageEngine.get(KEY_REPLY_LEN, null);
         state.replyLength = REPLY_LENGTHS[rl] ? rl : 'detailed';
