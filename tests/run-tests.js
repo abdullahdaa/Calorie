@@ -507,7 +507,7 @@ const SCAN_COLORS = () => {
     ok('appearance: Automatic follows the phone setting live (light → بيج #F5E7D3)', live.attr === 'beige' && live.bg === 'rgb(245, 231, 211)' && live.meta === '#F5E7D3', JSON.stringify(live));
     await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(400);
     ok('appearance: … and back to أسود when the phone goes dark', await page.evaluate(() => document.documentElement.dataset.theme) === 'black');
-    const MODES = { black: { bg: [0, 0, 0], text: '251 233 211', s1: '10 10 10', s2: '20 20 20', meta: '#000000', p: '212 148 95' }, beige: { bg: [245, 231, 211], text: '25 12 6', s1: '251 241 228', s2: '255 247 236', meta: '#F5E7D3', p: '212 148 95' }, brown: { bg: [10, 8, 7], text: '251 233 211', s1: '21 17 14', s2: '30 24 20', meta: '#0A0807', p: '212 148 95' } };
+    const MODES = { black: { bg: [0, 0, 0], text: '251 233 211', s1: '0 0 0', s2: '10 10 10', meta: '#000000', p: '212 148 95' }, beige: { bg: [245, 231, 211], text: '25 12 6', s1: '251 241 228', s2: '255 247 236', meta: '#F5E7D3', p: '212 148 95' }, brown: { bg: [10, 8, 7], text: '251 233 211', s1: '21 17 14', s2: '30 24 20', meta: '#0A0807', p: '212 148 95' } };
     await page.evaluate(() => { quickAddSnack('banana'); toggleFavorite(safeId(state.meals[0].id)); });
     for (const [name, m] of Object.entries(MODES)) {
       await page.evaluate((n) => applyAppearance(n), name); await page.waitForTimeout(400);

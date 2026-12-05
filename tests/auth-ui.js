@@ -18,6 +18,7 @@ let pass=0,fail=0;const t=(n,c,x='')=>{c?pass++:fail++;console.log((c?'PASS ':'F
   await ctx.route('**/api/config',r=>cfg==='net'?r.abort():r.fulfill({status:cfg==='500'?500:200,contentType:'application/json',body:JSON.stringify({googleClientId:cfg==='empty'?'':'cid.apps.googleusercontent.com'})}));
   await ctx.route('**/accounts.google.com/gsi/client',r=>gsi==='block'?r.abort():r.fulfill({contentType:'text/javascript',body:gsi==='broken-render'?"window.google={accounts:{id:{initialize(){},renderButton(){throw new Error('boom')},disableAutoSelect(){}}}};":"window.google={accounts:{id:{initialize(o){window.__cb=o.callback},renderButton(w){w.innerHTML='<button id=fakeg>G</button>'},disableAutoSelect(){}}}};"}));
   await ctx.route('**/api/auth/google',r=>post==='500'?r.fulfill({status:500,contentType:'application/json',body:'{"error":"server_not_configured"}'}):post==='401'?r.fulfill({status:401,contentType:'application/json',body:'{"error":"invalid_token"}'}):r.fulfill({status:200,contentType:'application/json',body:'{"sub":"1"}'}));
+  await ctx.addInitScript(()=>{try{localStorage.setItem('su3rah_username',JSON.stringify('سالم'))}catch(_){}}); // a saved name: the first-run name prompt would otherwise cover the header
   await pg.goto(BASE+'/');await pg.waitForTimeout(1500);return {pg,errs,ctx};
  }
  // 1 signed out: header button visible, top-LEFT
