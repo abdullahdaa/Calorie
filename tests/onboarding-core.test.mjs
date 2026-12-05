@@ -14,14 +14,14 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 t('keys: exact new names', eq(C.KEYS, { onboarding: 'su3rah_onboarding_v1', lang: 'su3rah_lang_v1', intro: 'su3rah_intro_v2', plan: 'su3rah_plan_v1' }));
 
 // ---- step order ----
-const FULL = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'key', 'goal', 'training', 'plan'];
+const FULL = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'inbody', 'key', 'goal', 'training', 'plan'];
 t('order: fresh profile + new Google sign-in = full order', eq(C.stepsFor({ newGoogle: true }), FULL), C.stepsFor({ newGoogle: true }).join('>'));
 t('order: guest skips consent only', eq(C.stepsFor({ newGoogle: false }), FULL.filter((s) => s !== 'consent')));
 t('order: saved basics are not asked again', !C.stepsFor({ newGoogle: true, basicsValid: true }).includes('basics'));
 t('order: a saved Gemini key skips the key step', !C.stepsFor({ hasKey: true }).includes('key'));
 t('order: language already chosen → no welcome / language again', eq(C.stepsFor({ langSet: true }).slice(0, 2), ['account', 'name']));
 t('order: nextStep walks the full list', FULL.slice(0, -1).every((s, i) => C.nextStep(s, { newGoogle: true }) === FULL[i + 1]) && C.nextStep('plan', { newGoogle: true }) === null);
-t('order: nextStep still works right after basics were saved (basics no longer apply)', C.nextStep('basics', { newGoogle: true, basicsValid: true }) === 'key' && C.nextStep('key', { hasKey: true }) === 'goal' && C.nextStep('plan', {}) === null);
+t('order: nextStep still works right after basics were saved (basics no longer apply)', C.nextStep('basics', { newGoogle: true, basicsValid: true }) === 'inbody' && C.nextStep('basics', { newGoogle: true, basicsValid: true, inbodyAnswered: true }) === 'key' && C.nextStep('key', { hasKey: true }) === 'goal' && C.nextStep('plan', {}) === null);
 t('order: signed-in (no new Google) goes account → name', C.nextStep('account', { newGoogle: false }) === 'name');
 
 // ---- consent gate ----
@@ -105,6 +105,16 @@ t('payload: only whitelisted saved answers', eq(Object.keys(pp).sort(), ['age', 
 t('payload: never carries the key, name, email or tokens', !/AIzaSECRET|عبدالله|a@b\.c|apiKey|token/.test(ps));
 t('payload: goal task sends only the basics', eq(Object.keys(C.buildPayload('goal', full, 'en')).sort(), ['age', 'height_cm', 'language', 'sex', 'weight_kg']));
 t('payload: no gym → no days / time', !('gym_days_per_week' in C.buildPayload('plan', { ...full, gym: false }, 'ar')));
+// InBody + Gemini questions
+t('order: InBody is asked once — skipped when already answered', C.stepsFor({ newGoogle: true }).includes('inbody') && !C.stepsFor({ newGoogle: true, inbodyAnswered: true }).includes('inbody'));
+t('inbody: «no» is valid with nothing else', C.validateInBody({ has: false }).ok && eq(C.validateInBody({ has: false }).values, { has: false }));
+t('inbody: yes needs at least one value; unanswered yes/no is refused', C.validateInBody({ has: true }).errors.one === 'err_inbody_one' && C.validateInBody({}).errors.has === 'err_inbody');
+t('inbody: ranges (fat 2-70, muscle 5-80, bmr 800-4500) and Arabic digits', C.validateInBody({ has: true, fat: '٤٥٫٥' }).values.fat === 45.5 && C.validateInBody({ has: true, fat: 90 }).errors.fat === 'err_inbody_fat' && C.validateInBody({ has: true, muscle: 3 }).errors.muscle === 'err_inbody_muscle' && C.validateInBody({ has: true, bmr: 100 }).errors.bmr === 'err_inbody_bmr' && C.validateInBody({ has: true, fat: 40, muscle: 35, bmr: 2100 }).ok);
+t('payload: inbody is sent only when the person has it, with plain names', (() => { const a = C.buildPayload('plan', { ...full, inbody: { has: true, fat: 52, muscle: 38 } }, 'en'); return eq(a.inbody, { body_fat_percent: 52, skeletal_muscle_kg: 38 }) && !('inbody' in C.buildPayload('plan', { ...full, inbody: { has: false } }, 'en')) && !('inbody' in C.buildPayload('plan', full, 'en')); })());
+t('parse: Gemini question with quick options (max 4, short)', (() => { const a = C.parsePlan('{"status":"ask","question":"Any health conditions?","options":["None","Diabetes","Blood pressure","Heart","Other"]}'); return a.status === 'ask' && a.options.length === 4 && a.options[0] === 'None'; })());
+t('parse: question without options is still fine', C.parsePlan('{"status":"ask","question":"How many meals a day?"}').options.length === 0);
+t('gemini may ask up to 5 questions; prompt covers health / allergies / meals / sleep and InBody', C.MAX_ASKS === 5 && /health conditions/.test(C.FORMAT_PLAN) && /allergies/.test(C.FORMAT_PLAN) && /sleep/.test(C.FORMAT_PLAN) && /inbody/.test(C.FORMAT_PLAN) && /nutrition/.test(C.FORMAT_PLAN));
+t('i18n: InBody strings exist', ['inbody_title', 'inbody_yes', 'inbody_no', 'inbody_fat', 'inbody_muscle', 'inbody_bmr', 'err_inbody', 'err_inbody_one', 'err_inbody_fat', 'err_inbody_muscle', 'err_inbody_bmr', 'plan_nutrition'].every((k) => C.I18N.ar[k] && C.I18N.en[k]));
 // Duration step + Gemini contract
 t('order: «duration» appears only for cut / bulk', C.stepsFor({ goal: 'cut' }).includes('duration') && C.stepsFor({ goal: 'bulk' }).includes('duration') && !C.stepsFor({ goal: 'maintain' }).includes('duration') && !C.stepsFor({}).includes('duration'));
 t('order: goal → duration → training for a cut; goal → training for maintain', C.nextStep('goal', { goal: 'cut' }) === 'duration' && C.nextStep('duration', { goal: 'cut' }) === 'training' && C.nextStep('goal', { goal: 'maintain' }) === 'training');

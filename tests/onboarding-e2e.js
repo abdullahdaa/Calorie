@@ -70,7 +70,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     await fillBasics(page, { age: '12', height: '99', weight: '301' }); await click(page, 'basics-next');
     const e1 = await page.locator('#onb .onb-err:not(:empty)').allInnerTexts();
     t('basics: out-of-range age / height / weight rejected in English', e1.length === 3 && /13 and 100/.test(e1[0]) && /100 and 250/.test(e1[1]) && /30 and 300/.test(e1[2]), e1.join(' | '));
-    await fillBasics(page); await click(page, 'basics-next'); await waitStep(page, 'key');
+    await fillBasics(page); await click(page, 'basics-next'); await waitStep(page, 'inbody'); await click(page, 'inbody-has', 'false'); await waitStep(page, 'key');
     t('key: input is a password field, empty, never prefilled', await page.evaluate(() => { const i = document.getElementById('f-key'); return i.type === 'password' && i.value === ''; }));
     await click(page, 'key-skip'); await waitStep(page, 'goal');
     t('goal: three cards, no suggestion without a key', await page.locator('#onb [data-act="goal"]').count() === 3 && await page.locator('#onb .onb-badge').count() === 0);
@@ -94,7 +94,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     t('manual: saved values shown with a «Manual» badge', /Manual/.test(await page.innerText('#onb .onb-h')) && await page.innerText('#onb .onb-kcal b') === '2100');
     await click(page, 'approve'); await page.waitForSelector('#onb', { state: 'hidden' });
     const seq = await steps(page);
-    t('ACCEPTANCE order (guest): welcome → lang → account → name → basics → key → goal → duration → training → plan', JSON.stringify(seq) === JSON.stringify(['welcome', 'lang', 'account', 'name', 'basics', 'key', 'goal', 'duration', 'training', 'plan']), seq.join('>'));
+    t('ACCEPTANCE order (guest): welcome → lang → account → name → basics → inbody → key → goal → duration → training → plan', JSON.stringify(seq) === JSON.stringify(['welcome', 'lang', 'account', 'name', 'basics', 'inbody', 'key', 'goal', 'duration', 'training', 'plan']), seq.join('>'));
     const plan = await ls(page, 'su3rah_plan_v1');
     t('plan saved to su3rah_plan_v1, marked manual', plan && plan.calories === 2100 && plan.protein === 160 && plan.manual === true && plan.source === 'manual', JSON.stringify(plan));
     t('intro flag su3rah_intro_v2 set', !!(await ls(page, 'su3rah_intro_v2')));
@@ -134,7 +134,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     await page.check('#f-consent'); t('consent gate: ticking enables it', !(await page.isDisabled('#onb-consent-go')));
     await click(page, 'consent-next'); await waitStep(page, 'name');
     await page.fill('#f-name', 'عبدالله'); await click(page, 'name-save'); await waitStep(page, 'basics');
-    await fillBasics(page); await click(page, 'basics-next'); await waitStep(page, 'key');
+    await fillBasics(page); await click(page, 'basics-next'); await waitStep(page, 'inbody'); await click(page, 'inbody-has', 'false'); await waitStep(page, 'key');
     t('key: Arabic sub-text', /مجاني من Google AI Studio، ويشغّل المدرب وخطتك\./.test(await page.innerText('#onb')));
     await page.fill('#f-key', 'short'); await click(page, 'key-save');
     t('key: a too-short key is refused', (await page.locator('#err-key').innerText()).length > 0 && await step(page) === 'key');
@@ -153,7 +153,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     t('plan (Gemini, in bounds): accepted numbers shown, no estimate note', await page.innerText('#onb .onb-kcal b') === '2300' && !/تقديرية/.test(await page.innerText('#onb')) && /Lift four evenings/.test(await page.innerText('#onb')));
     await click(page, 'approve'); await page.waitForSelector('#onb', { state: 'hidden' });
     const seq = await steps(page);
-    t('ACCEPTANCE order (Google): welcome → lang → account → consent → name → basics → key → goal → training → plan', JSON.stringify(seq) === JSON.stringify(['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'key', 'goal', 'training', 'plan']), seq.join('>'));
+    t('ACCEPTANCE order (Google): welcome → lang → account → consent → name → basics → inbody → key → goal → training → plan', JSON.stringify(seq) === JSON.stringify(['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'inbody', 'key', 'goal', 'training', 'plan']), seq.join('>'));
     const plan = await ls(page, 'su3rah_plan_v1');
     t('plan: source gemini, not manual', plan && plan.source === 'gemini' && plan.manual === false && plan.calories === 2300);
     t('goal profile follows the plan (ratios)', await page.evaluate(() => state.goalConfig.targetCalories === 2300 && state.goalConfig.mode === 'maintain'));
@@ -163,7 +163,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
 
   // ====== C. Gemini numbers outside the bounds → local numbers + note; and one question card ======
   {
-    const { ctx, page } = await mk({ seed: { su3rah_lang_v1: 'ar', su3rah_gemini_api_key: 'AIzaSyFAKE-FAKE-FAKE-FAKE-FAKE-1234567', su3rah_username: 'سالم', su3rah_onboarding_v1: { v: 1, basics: { age: 30, sex: 'male', height: 175, weight: 80 }, goal: 'cut', training: { gym: true, days: 4, time: 'evening', activity: 'moderate' } } } });
+    const { ctx, page } = await mk({ seed: { su3rah_lang_v1: 'ar', su3rah_gemini_api_key: 'AIzaSyFAKE-FAKE-FAKE-FAKE-FAKE-1234567', su3rah_username: 'سالم', su3rah_onboarding_v1: { v: 1, inbody: { has: false }, basics: { age: 30, sex: 'male', height: 175, weight: 80 }, goal: 'cut', training: { gym: true, days: 4, time: 'evening', activity: 'moderate' } } } });
     await page.waitForSelector('#onb:not(.hidden)', { timeout: 6000 }); await track(page);
     await stub(page, [{ goal: 'cut', reason: 'ok' }, { status: 'ask', question: 'أي أيام تتمرن؟' }, { status: 'plan', calories: 1100, protein: 200, carbs: 50, fat: 40, training: 'خطة تجريبية.' }]);
     t('lang already chosen: welcome + language are skipped (once only)', await step(page) === 'account');
@@ -188,9 +188,47 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
     await ctx.close();
   }
 
+  // ====== C2. InBody «yes» + Gemini asks several questions with quick-answer chips ======
+  {
+    const { ctx, page } = await mk({ seed: { su3rah_lang_v1: 'ar', su3rah_gemini_api_key: 'AIzaSyFAKE-FAKE-FAKE-FAKE-FAKE-1234567', su3rah_username: 'سالم', su3rah_onboarding_v1: { v: 1, basics: { age: 30, sex: 'male', height: 155, weight: 200 } } } });
+    await page.waitForSelector('#onb:not(.hidden)', { timeout: 6000 }); await track(page);
+    await stub(page, [{ goal: 'cut', reason: 'ok' },
+      { status: 'ask', question: 'عندك أمراض مزمنة؟', options: ['لا', 'سكري', 'ضغط', 'أخرى'] },
+      { status: 'ask', question: 'كم وجبة باليوم؟', options: ['2', '3', '4'] },
+      { status: 'plan', calories: 1650, protein: 140, carbs: 150, fat: 55, training: 'مشي خفيف يومياً.', nutrition: 'ثلاث وجبات متوازنة وتقليل السكريات.', outlook: 'تقريباً ٦ كجم خلال ٣ أشهر ويمكنك التعديل لاحقاً.' }]);
+    await click(page, 'guest'); await waitStep(page, 'name'); await click(page, 'name-keep'); await waitStep(page, 'inbody');
+    t('InBody: question shown once, yes / no, fields hidden until «yes»', await page.locator('#onb [data-act="inbody-has"]').count() === 2 && await page.locator('#ib-more').isHidden());
+    await click(page, 'inbody-has', 'true');
+    t('InBody yes: fat / muscle / BMR fields appear', await page.locator('#ib-more').isVisible() && await page.locator('#f-ib-fat').count() === 1);
+    await click(page, 'inbody-next');
+    t('InBody yes with nothing typed → asks for at least one value', (await page.locator('#err-ib-one').innerText()).length > 0 && await step(page) === 'inbody');
+    await page.fill('#f-ib-fat', '99'); await click(page, 'inbody-next');
+    t('InBody: out-of-range fat % blocked', (await page.locator('#err-ib-fat').innerText()).length > 0);
+    await page.fill('#f-ib-fat', '52'); await page.fill('#f-ib-muscle', '38'); await click(page, 'inbody-next'); await waitStep(page, 'goal');
+    await click(page, 'goal', 'cut'); await waitStep(page, 'duration'); await click(page, 'months', '3'); await waitStep(page, 'training');
+    await fillTraining(page); await click(page, 'training-next');
+    await page.waitForSelector('#f-ask', { timeout: 6000 });
+    t('Gemini question 1 shows quick-answer chips + a free field', await page.locator('#onb [data-act="ask-opt"]').count() === 4 && await page.locator('#f-ask').count() === 1 && /أمراض مزمنة/.test(await page.innerText('#onb')));
+    await page.locator('#onb [data-act="ask-opt"]').nth(1).click();
+    await page.waitForFunction(() => /كم وجبة/.test(document.getElementById('onb').innerText), null, { timeout: 6000 });
+    t('Gemini may ask a SECOND question (more than before)', await page.locator('#onb [data-act="ask-opt"]').count() === 3);
+    await page.locator('#onb [data-act="ask-opt"]').nth(1).click();
+    await page.waitForSelector('#onb [data-act="approve"]', { timeout: 6000 });
+    const calls = await page.evaluate(() => window.__gcalls);
+    const planCall = JSON.parse(calls[1])[1].content, last = JSON.parse(calls[3])[1].content;
+    t('InBody values + months reach Gemini', /body_fat_percent":52/.test(planCall) && /skeletal_muscle_kg":38/.test(planCall) && /goal_months":3/.test(planCall));
+    t('both quick answers are sent back with their questions', /سكري/.test(last) && /عندك أمراض مزمنة/.test(last) && /"answer":"3"/.test(last));
+    const txt = await page.innerText('#onb');
+    t("plan shows Gemini's numbers (1650, not the formula), nutrition advice, outlook and the «edit later» note", await page.innerText('#onb .onb-kcal b') === '1650' && /ثلاث وجبات متوازنة/.test(txt) && /٦ كجم خلال ٣ أشهر/.test(txt) && /الإعدادات/.test(txt) && !/الأرقام المعروضة تقديرية/.test(txt));
+    await click(page, 'approve'); await page.waitForSelector('#onb', { state: 'hidden' });
+    const plan = await ls(page, 'su3rah_plan_v1'); t('saved plan is Gemini\'s (source gemini) with the answers kept', plan.source === 'gemini' && plan.calories === 1650 && Array.isArray(plan.answers) && plan.answers.length === 2, JSON.stringify(plan).slice(0, 200));
+    t('InBody answers saved once in the onboarding record', (await ls(page, 'su3rah_onboarding_v1')).inbody.fat === 52);
+    await ctx.close();
+  }
+
   // ====== D. Gemini unreachable → local calculation, nothing breaks ======
   {
-    const { ctx, page } = await mk({ seed: { su3rah_lang_v1: 'en', su3rah_gemini_api_key: 'AIzaSyFAKE-FAKE-FAKE-FAKE-FAKE-1234567', su3rah_username: 'Sam', su3rah_onboarding_v1: { v: 1, basics: { age: 30, sex: 'female', height: 165, weight: 60 }, goal: 'bulk', training: { gym: false, activity: 'light' } } } });
+    const { ctx, page } = await mk({ seed: { su3rah_lang_v1: 'en', su3rah_gemini_api_key: 'AIzaSyFAKE-FAKE-FAKE-FAKE-FAKE-1234567', su3rah_username: 'Sam', su3rah_onboarding_v1: { v: 1, inbody: { has: false }, basics: { age: 30, sex: 'female', height: 165, weight: 60 }, goal: 'bulk', training: { gym: false, activity: 'light' } } } });
     await page.waitForSelector('#onb:not(.hidden)', { timeout: 6000 }); await stub(page, ['THROW']);
     await click(page, 'guest'); await waitStep(page, 'name'); await click(page, 'name-keep'); await waitStep(page, 'goal');
     t('goal: Gemini failure → three cards + friendly note, no suggestion', await page.locator('#onb [data-act="goal"]').count() === 3 && /couldn't reach Gemini/.test(await page.innerText('#onb')) && await page.locator('#onb .onb-badge').count() === 0);
@@ -220,7 +258,7 @@ let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; conso
 
   // ====== F. returning user: straight to the dashboard ======
   {
-    const { ctx, page } = await mk({ me: {}, seed: { su3rah_intro_v2: 1, su3rah_username: 'عبدالله', su3rah_onboarding_v1: { v: 1, basics: { age: 30, sex: 'male', height: 175, weight: 80 } } } });
+    const { ctx, page } = await mk({ me: {}, seed: { su3rah_intro_v2: 1, su3rah_username: 'عبدالله', su3rah_onboarding_v1: { v: 1, inbody: { has: false }, basics: { age: 30, sex: 'male', height: 175, weight: 80 } } } });
     await page.waitForFunction(() => typeof state !== 'undefined' && state.booted); await page.waitForTimeout(2000);
     t('returning signed-in user: no intro, no name prompt, dashboard', !(await onbVisible(page)) && await page.evaluate(() => document.getElementById('modal-name').classList.contains('hidden')));
     t('settings still offers plan / email / language', await page.locator('#btn-edit-plan').count() === 1 && await page.locator('#btn-change-email').count() === 1 && await page.locator('#set-name-input').count() === 1);
