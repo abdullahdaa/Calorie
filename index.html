@@ -699,6 +699,10 @@
         <button id="btn-install-pwa" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 btn-gold px-3 py-2 rounded-xl text-xs" aria-label="تثبيت التطبيق">
           <svg class="ico"><use href="#i-install"/></svg><span class="hidden sm:inline">تثبيت</span>
         </button>
+        <button type="button" id="hdr-signin" onclick="openSignIn()" class="hidden btn-ghost items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap" aria-label="تسجيل الدخول بجوجل" title="تسجيل الدخول بجوجل">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg><span class="hidden sm:inline">تسجيل الدخول بجوجل</span><span class="sm:hidden">دخول</span>
+        </button>
+        <button type="button" id="hdr-avatar" onclick="openAccount()" class="hidden icon-btn !rounded-full font-bold text-sm text-primary border border-primary/40" aria-label="الحساب" title="الحساب"></button>
       </div>
     </div>
   </header>
@@ -7966,72 +7970,135 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   <script>
   (() => {
     'use strict';
-    // The Google client ID is public by design; it is served by /api/config from the GOOGLE_CLIENT_ID env var (nothing hard-coded).
+    // Google sign-in client. The client ID is public by design and comes from /api/config (env GOOGLE_CLIENT_ID); nothing is hard-coded.
+    // Every failure point logs "[su3rah-auth] <step>: ..." with console.error AND shows an Arabic message in the sign-in panel.
+    // Tokens / cookies are never logged.
     const KEY_SUB = 'su3rah_google_sub';
+    const TAG = '[su3rah-auth]';
     const el = (id) => document.getElementById(id);
-    let me = null, gsiLoaded = null;
+    let me = null, gsiPromise = null;
 
-    async function getClientId() { try { const r = await fetch('/api/config', { cache: 'no-store' }); return r.ok ? String((await r.json()).googleClientId || '') : ''; } catch (_) { return ''; } }
+    function setStatus(t) { const st = el('signin-status'); if (st) st.textContent = t || ''; }
+    function fail(step, msg, detail) {
+      console.error(TAG + ' ' + step + ': ' + (detail || msg));
+      setStatus(msg);
+      return null;
+    }
 
     function paint() {
-      const out = el('account-out'), inn = el('account-in'), w = el('welcome-signin');
+      const out = el('account-out'), inn = el('account-in'), w = el('welcome-signin'), hs = el('hdr-signin'), ha = el('hdr-avatar');
       if (out) out.classList.toggle('hidden', !!me);
       if (inn) inn.classList.toggle('hidden', !me);
       if (w) w.classList.toggle('hidden', !!me);
+      if (hs) { hs.classList.toggle('hidden', !!me); hs.classList.toggle('inline-flex', !me); }
+      if (ha) {
+        ha.classList.toggle('hidden', !me);
+        if (me) { ha.textContent = (Array.from(String(me.name || me.email || '؟').trim())[0] || '؟').toUpperCase(); ha.setAttribute('aria-label', 'الحساب: ' + (me.name || '')); }
+      }
       if (me) { el('account-name').textContent = me.name || ''; el('account-email').textContent = me.email || ''; }
     }
 
+    // Returns the verified user or null. `why` tells the caller what went wrong (status / reason), for diagnostics.
     async function fetchMe() {
+      let why = '';
       try {
         const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
-        me = r.ok ? await r.json() : null;
-      } catch (_) { me = null; }   // offline / no backend (e.g. local file): app keeps working signed-out
-      if (me && me.sub) { try { localStorage.setItem(KEY_SUB, me.sub); } catch (_) {} }
+        if (r.ok) {
+          const j = await r.json();                      // a static-hosting fallback returns HTML → throws → treated as signed-out
+          me = j && j.sub ? j : null;
+          if (!me) why = 'bad_json';
+        } else { me = null; why = 'http_' + r.status; }
+      } catch (_) { me = null; why = 'unreachable_or_not_json'; }
+      if (me) { try { localStorage.setItem(KEY_SUB, me.sub); } catch (_) {} }
       paint();
+      fetchMe.why = why;
       return me;
     }
 
-    function loadGsi() {
-      if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
-      if (gsiLoaded) return gsiLoaded;
-      gsiLoaded = new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
-        s.onload = res; s.onerror = () => { gsiLoaded = null; rej(new Error('gsi')); };
-        document.head.appendChild(s);
-      });
-      return gsiLoaded;
+    // Step 1 — GET /api/config
+    async function getClientId() {
+      let r;
+      try { r = await fetch('/api/config', { cache: 'no-store' }); }
+      catch (e) { return fail('config', 'تعذّر الاتصال بالخادم (/api/config). تأكد من الإنترنت.', 'fetch /api/config failed: ' + (e && e.message)); }
+      if (!r.ok) return fail('config', 'الخادم لا يردّ على /api/config (HTTP ' + r.status + '). تأكد أن مجلد functions منشور على Cloudflare Pages.', '/api/config HTTP ' + r.status);
+      let j;
+      try { j = await r.json(); }
+      catch (_) { return fail('config', 'المسار /api/config لا يرجع JSON — دوال الخادم غير منشورة (الموقع يخدم ملفات ثابتة فقط).', '/api/config did not return JSON (static fallback? functions/ not deployed)'); }
+      const id = String((j && j.googleClientId) || '').trim();
+      if (!id) return fail('config', 'المتغير GOOGLE_CLIENT_ID غير مضبوط في Cloudflare Pages (أضفه ثم أعد النشر).', '/api/config returned an empty googleClientId — env GOOGLE_CLIENT_ID missing');
+      return id;
     }
 
+    // Step 2 — load the Google Identity Services script (render/initialize only run after it loaded)
+    function loadGsi() {
+      if (window.google && google.accounts && google.accounts.id) return Promise.resolve(true);
+      if (gsiPromise) return gsiPromise;
+      gsiPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        let done = false;
+        const finish = (ok, msg, detail) => { if (done) return; done = true; clearTimeout(t); if (!ok) { gsiPromise = null; s.remove(); fail('gsi-load', msg, detail); } resolve(ok); };
+        const t = setTimeout(() => finish(false, 'انتهت مهلة تحميل خدمة جوجل. تأكد من الإنترنت أو من أن accounts.google.com غير محجوب.', 'timeout loading https://accounts.google.com/gsi/client'), 12000);
+        s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
+        s.onload = () => (window.google && google.accounts && google.accounts.id) ? finish(true) : finish(false, 'حُمّل سكربت جوجل لكن الواجهة غير متاحة.', 'gsi script loaded but window.google.accounts.id is undefined');
+        s.onerror = () => finish(false, 'تعذّر تحميل خدمة جوجل (accounts.google.com). تأكد من الإنترنت.', 'failed to load https://accounts.google.com/gsi/client');
+        document.head.appendChild(s);
+      });
+      return gsiPromise;
+    }
+
+    // Step 4/5 — the callback gets the credential and POSTs it; then the cookie is checked through /api/me
     async function onCredential(resp) {
-      const st = el('signin-status'); st.textContent = 'جارٍ التحقق…';
+      if (!resp || !resp.credential) return fail('callback', 'لم تُرجع جوجل بيانات الدخول. حاول مرة أخرى.', 'GSI callback fired without a credential' + (resp && resp.select_by ? ' (select_by=' + resp.select_by + ')' : ''));
+      setStatus('جارٍ التحقق…');
+      let r, body = null;
       try {
-        const r = await fetch('/api/auth/google', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: resp && resp.credential }) });
-        if (!r.ok) { st.textContent = 'تعذّر تسجيل الدخول. حاول مرة أخرى.'; return; }
-      } catch (_) { st.textContent = 'تعذّر الاتصال بالخادم.'; return; }
-      const u = await fetchMe();   // name shown comes from the verified /api/me response
+        r = await fetch('/api/auth/google', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: resp.credential }) });
+      } catch (e) { return fail('post', 'تعذّر الاتصال بالخادم أثناء التحقق.', 'POST /api/auth/google network error: ' + (e && e.message)); }
+      try { body = await r.json(); } catch (_) {}
+      const code = body && body.error;
+      if (!r.ok) {
+        const msg = code === 'server_not_configured' ? 'الخادم غير مهيّأ: تأكد من GOOGLE_CLIENT_ID و SESSION_SECRET في Cloudflare Pages.'
+          : code === 'invalid_token' ? 'رفض الخادم بيانات الدخول: قد لا يطابق GOOGLE_CLIENT_ID معرّف العميل في جوجل، أو انتهت صلاحيتها.'
+          : code === 'verification_unavailable' ? 'تعذّر على الخادم الوصول لمفاتيح جوجل. حاول بعد قليل.'
+          : (r.status === 404 || r.status === 405 || !body) ? 'مسار /api/auth/google غير موجود — دوال الخادم غير منشورة.'
+          : 'تعذّر تسجيل الدخول (HTTP ' + r.status + ').';
+        return fail('post', msg, 'POST /api/auth/google HTTP ' + r.status + (code ? ' error=' + code : ' (no JSON body)'));
+      }
+      const u = await fetchMe();
+      if (!u) return fail('cookie', 'قُبل الدخول لكن الجلسة لم تُحفظ (الكوكي لم يصل). تأكد من تفعيل الكوكيز ومن استخدام https.', '/api/me after login: ' + fetchMe.why + ' — session cookie not accepted by the browser');
       closeSignIn();
-      if (u && u.name) showToast('أهلاً يا ' + u.name, { icon: 'sparkles' });
+      if (u.name) showToast('أهلاً يا ' + u.name, { icon: 'sparkles' });
     }
 
     window.openSignIn = async function () {
-      if (me) return;
+      if (me) { openAccount(); return; }
       const m = el('modal-signin'); m.classList.remove('hidden'); m.classList.add('flex');
-      const st = el('signin-status'), wrap = el('g-btn-wrap');
-      st.textContent = '';
-      const cid = await getClientId();
-      if (!cid) { st.textContent = 'تسجيل الدخول غير مفعّل بعد.'; return; }
+      const wrap = el('g-btn-wrap'); wrap.innerHTML = '';
+      setStatus('جارٍ التحميل…');
+      const cid = await getClientId(); if (!cid) return;
+      if (!(await loadGsi())) return;
       try {
-        await loadGsi();
         google.accounts.id.initialize({ client_id: cid, callback: onCredential, auto_select: false, ux_mode: 'popup' });
+      } catch (e) { return fail('gsi-init', 'تعذّر تهيئة تسجيل الدخول (initialize).', 'google.accounts.id.initialize threw: ' + (e && e.message)); }
+      try {
         wrap.innerHTML = '';
         google.accounts.id.renderButton(wrap, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ar', width: 260 });
-      } catch (_) { st.textContent = 'تعذّر تحميل خدمة جوجل. تأكد من الاتصال.'; }
+      } catch (e) { return fail('gsi-render', 'تعذّر رسم زر جوجل (renderButton).', 'google.accounts.id.renderButton threw: ' + (e && e.message)); }
+      setStatus('');
+      console.info(TAG + ' origin that must be listed in Google "Authorized JavaScript origins": ' + location.origin);
+      setTimeout(() => {   // the button is an iframe; if nothing was drawn, say so
+        if (el('modal-signin').classList.contains('hidden') || me) return;
+        if (!wrap.querySelector('iframe, div[role="button"], div')) fail('gsi-render', 'لم يظهر زر جوجل. تأكد أن ' + location.origin + ' مضاف في Authorized JavaScript origins وأن شاشة الموافقة منشورة.', 'renderButton produced no element after 3s — check origin ' + location.origin + ' in Authorized JavaScript origins');
+      }, 3000);
     };
     window.closeSignIn = function () { const m = el('modal-signin'); m.classList.add('hidden'); m.classList.remove('flex'); };
+    window.openAccount = function () {
+      switchTab('settings');
+      setTimeout(() => { const h = el('h-account'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
+    };
 
     window.signOutGoogle = async function () {
-      try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+      try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { console.error(TAG + ' logout: network error: ' + (e && e.message)); }
       try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (_) {}
       me = null; paint();   // local data (meals, chats, goals, settings, su3rah_google_sub) is deliberately untouched
       showToast('تم تسجيل الخروج', { icon: 'check' });
