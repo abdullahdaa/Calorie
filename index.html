@@ -240,6 +240,12 @@
     .brand-name { font-size: 1.45rem; line-height: 1.15; font-weight: 700; color: var(--text); white-space: nowrap; margin: 0; }
     .brand-sub { font-size: 11px; line-height: 1.3; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    /* .icon-btn / .btn-ghost set display and would otherwise beat Tailwind's .hidden: keep the two auth buttons truly hidden. */
+    #hdr-signin.hidden, #hdr-avatar.hidden { display: none; }
+    /* label tiers so «سُعرة» is never clipped: ≥400px full, 340–399px short, <340px shortest (aria-label is always the full text) */
+    #hdr-signin .lbl-long, #hdr-signin .lbl-short { display: none; }
+    @media (min-width: 340px) { #hdr-signin .lbl-short { display: inline; } #hdr-signin .lbl-xs { display: none; } }
+    @media (min-width: 400px) { #hdr-signin .lbl-long { display: inline; } #hdr-signin .lbl-short { display: none; } }
     .desk-nav { display: none; flex-shrink: 0; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--border); }
     @media (min-width: 1024px) { .desk-nav { display: flex; } }
     .desk-nav .nav-btn { padding: .5rem .9rem; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--text-muted); transition: background-color var(--t) var(--ease), color var(--t) var(--ease); display: inline-flex; gap: .4rem; align-items: center; white-space: nowrap; }
@@ -700,7 +706,7 @@
           <svg class="ico"><use href="#i-install"/></svg><span class="hidden sm:inline">تثبيت</span>
         </button>
         <button type="button" id="hdr-signin" onclick="openSignIn()" class="hidden btn-ghost items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap" aria-label="تسجيل الدخول بجوجل" title="تسجيل الدخول بجوجل">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg><span class="hidden sm:inline">تسجيل الدخول بجوجل</span><span class="sm:hidden">دخول</span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg><span class="lbl-long">تسجيل الدخول بجوجل</span><span class="lbl-short">دخول بجوجل</span><span class="lbl-xs">دخول</span>
         </button>
         <button type="button" id="hdr-avatar" onclick="openAccount()" class="hidden icon-btn !rounded-full font-bold text-sm text-primary border border-primary/40" aria-label="الحساب" title="الحساب"></button>
       </div>
