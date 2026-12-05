@@ -8066,6 +8066,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       }
       const u = await fetchMe();
       if (!u) return fail('cookie', 'قُبل الدخول لكن الجلسة لم تُحفظ (الكوكي لم يصل). تأكد من تفعيل الكوكيز ومن استخدام https.', '/api/me after login: ' + fetchMe.why + ' — session cookie not accepted by the browser');
+      setStatus('');
       closeSignIn();
       if (u.name) showToast('أهلاً يا ' + u.name, { icon: 'sparkles' });
     }
