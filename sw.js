@@ -68,6 +68,7 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(request.url); } catch (_) { return; }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (isApiRequest(url)) return;                        // never cache API calls
+  if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;   // own auth endpoints (/api/me …): never cached
 
   const sameOrigin = url.origin === self.location.origin;
   const isShellDoc = request.mode === 'navigate' || (sameOrigin && /\/(index\.html)?$/.test(url.pathname));

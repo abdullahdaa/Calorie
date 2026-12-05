@@ -718,6 +718,7 @@
           </div>
           <p id="greeting-line" class="text-sm text-muted flex items-center gap-1.5"><svg id="greeting-icon" class="ico text-primary"><use href="#i-sun"/></svg><span id="greeting-text">صباح الخير</span></p>
           <h2 class="text-[1.9rem] sm:text-4xl font-bold text-ink leading-tight" id="dashboard-greeting-title">أهلاً بك</h2>
+          <button type="button" id="welcome-signin" onclick="openSignIn()" class="hidden text-[11px] text-primary font-bold mt-1 underline underline-offset-4">تسجيل الدخول</button>
           <p class="text-xs sm:text-sm text-muted mt-1">كل سعرة محسوبة بعناية — هدفك: <strong id="banner-goal-name" class="text-primary font-bold">تنشيف</strong></p>
         </div>
         <button onclick="openMealModal()" class="hidden md:flex items-center gap-2 btn-gold px-5 py-3 rounded-2xl text-sm flex-shrink-0">
@@ -982,6 +983,24 @@
     <!-- ---------------- TAB 5: SETTINGS ---------------- -->
     <div id="tab-settings" class="tab-content">
       <div class="space-y-8">
+
+        <!-- ===== ACCOUNT (Google sign-in, Phase 1) ===== -->
+        <section class="space-y-3" aria-labelledby="h-account">
+          <div>
+            <p class="eyebrow" dir="ltr">Account</p>
+            <h2 id="h-account" class="section-title text-2xl font-bold text-ink mt-1">الحساب</h2>
+          </div>
+          <div class="lux-card rounded-3xl p-4">
+            <div id="account-out" class="flex items-center justify-between gap-3">
+              <span class="text-sm text-ink min-w-0">سجّل الدخول لتفعيل الحساب</span>
+              <button type="button" onclick="openSignIn()" class="btn-gold text-xs px-4 py-2.5 rounded-xl flex-shrink-0">تسجيل الدخول</button>
+            </div>
+            <div id="account-in" class="hidden flex items-center justify-between gap-3">
+              <span class="min-w-0"><span id="account-name" class="text-sm font-bold text-ink block truncate"></span><span id="account-email" class="text-[12px] text-muted block truncate" dir="ltr" style="text-align:right"></span></span>
+              <button type="button" onclick="signOutGoogle()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold flex-shrink-0">تسجيل الخروج</button>
+            </div>
+          </div>
+        </section>
 
         <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
         <section class="space-y-4" aria-labelledby="h-theme">
@@ -7931,6 +7950,96 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
 
     // Startup: only the saved insights are shown (local). No embeddings / AI request on load.
     window.addEventListener('load', () => setTimeout(() => { PatternEngine.restore(); }, 2500));
+  })();
+  </script>
+
+  <!-- ================= GOOGLE SIGN-IN (Phase 1) ================= -->
+  <div id="modal-signin" class="hidden fixed inset-0 z-[60] items-end sm:items-center justify-center sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="signin-title">
+    <div class="glass-modal sheet w-full max-w-sm rounded-3xl p-5 sm:p-6 relative text-center">
+      <button type="button" onclick="closeSignIn()" class="icon-btn absolute top-5 left-5 !w-9 !h-9" aria-label="إغلاق"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h3 id="signin-title" class="font-bold text-xl text-ink mb-1">تسجيل الدخول</h3>
+      <p class="text-xs text-muted mb-4">سجّل بحسابك في جوجل. بياناتك الحالية على جهازك تبقى كما هي.</p>
+      <div id="g-btn-wrap" class="flex justify-center min-h-[44px]" dir="ltr"></div>
+      <p id="signin-status" class="text-[12px] text-muted mt-3" aria-live="polite"></p>
+    </div>
+  </div>
+  <script>
+  (() => {
+    'use strict';
+    // The Google client ID is public by design; it is served by /api/config from the GOOGLE_CLIENT_ID env var (nothing hard-coded).
+    const KEY_SUB = 'su3rah_google_sub';
+    const el = (id) => document.getElementById(id);
+    let me = null, gsiLoaded = null;
+
+    async function getClientId() { try { const r = await fetch('/api/config', { cache: 'no-store' }); return r.ok ? String((await r.json()).googleClientId || '') : ''; } catch (_) { return ''; } }
+
+    function paint() {
+      const out = el('account-out'), inn = el('account-in'), w = el('welcome-signin');
+      if (out) out.classList.toggle('hidden', !!me);
+      if (inn) inn.classList.toggle('hidden', !me);
+      if (w) w.classList.toggle('hidden', !!me);
+      if (me) { el('account-name').textContent = me.name || ''; el('account-email').textContent = me.email || ''; }
+    }
+
+    async function fetchMe() {
+      try {
+        const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
+        me = r.ok ? await r.json() : null;
+      } catch (_) { me = null; }   // offline / no backend (e.g. local file): app keeps working signed-out
+      if (me && me.sub) { try { localStorage.setItem(KEY_SUB, me.sub); } catch (_) {} }
+      paint();
+      return me;
+    }
+
+    function loadGsi() {
+      if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+      if (gsiLoaded) return gsiLoaded;
+      gsiLoaded = new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
+        s.onload = res; s.onerror = () => { gsiLoaded = null; rej(new Error('gsi')); };
+        document.head.appendChild(s);
+      });
+      return gsiLoaded;
+    }
+
+    async function onCredential(resp) {
+      const st = el('signin-status'); st.textContent = 'جارٍ التحقق…';
+      try {
+        const r = await fetch('/api/auth/google', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: resp && resp.credential }) });
+        if (!r.ok) { st.textContent = 'تعذّر تسجيل الدخول. حاول مرة أخرى.'; return; }
+      } catch (_) { st.textContent = 'تعذّر الاتصال بالخادم.'; return; }
+      const u = await fetchMe();   // name shown comes from the verified /api/me response
+      closeSignIn();
+      if (u && u.name) showToast('أهلاً يا ' + u.name, { icon: 'sparkles' });
+    }
+
+    window.openSignIn = async function () {
+      if (me) return;
+      const m = el('modal-signin'); m.classList.remove('hidden'); m.classList.add('flex');
+      const st = el('signin-status'), wrap = el('g-btn-wrap');
+      st.textContent = '';
+      const cid = await getClientId();
+      if (!cid) { st.textContent = 'تسجيل الدخول غير مفعّل بعد.'; return; }
+      try {
+        await loadGsi();
+        google.accounts.id.initialize({ client_id: cid, callback: onCredential, auto_select: false, ux_mode: 'popup' });
+        wrap.innerHTML = '';
+        google.accounts.id.renderButton(wrap, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ar', width: 260 });
+      } catch (_) { st.textContent = 'تعذّر تحميل خدمة جوجل. تأكد من الاتصال.'; }
+    };
+    window.closeSignIn = function () { const m = el('modal-signin'); m.classList.add('hidden'); m.classList.remove('flex'); };
+
+    window.signOutGoogle = async function () {
+      try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+      try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (_) {}
+      me = null; paint();   // local data (meals, chats, goals, settings, su3rah_google_sub) is deliberately untouched
+      showToast('تم تسجيل الخروج', { icon: 'check' });
+    };
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('modal-signin').classList.contains('hidden')) closeSignIn(); });
+    paint();
+    fetchMe();
   })();
   </script>
 </body>
