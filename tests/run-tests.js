@@ -102,6 +102,8 @@ async function newContext(browser, extra = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ar', permissions: ['microphone', 'camera'], serviceWorkers: 'block', ...extra });
   await ctx.route(/cdn\.tailwindcss\.com/, (r) => r.fulfill({ contentType: 'text/javascript', body: TW_BODY }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ contentType: 'text/css', body: '' }));
+  // Returning user: the first-run intro (su3rah_intro_v2) is already done, so tests land on the dashboard. extra.freshIntro = a profile that never saw the intro.
+  if (!extra.freshIntro) await ctx.addInitScript(() => { try { if (localStorage.getItem('su3rah_intro_v2') === null) localStorage.setItem('su3rah_intro_v2', '1'); } catch (_) {} });
   // The app's real 11 PM reminder (confirm → meal sheet) must not fire in the middle of a test run that happens at 23:xx.
   if (!extra.keepNightReminder) await ctx.addInitScript(() => { try { if (location.pathname.endsWith('/index.html') || location.pathname === '/') { const d = new Date(); localStorage.setItem('last_11pm_reminder_day', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); } } catch (_) {} });
   return ctx;
@@ -486,11 +488,10 @@ const SCAN_COLORS = () => {
     const ctx = await newContext(browser); mockAll(ctx);
     const page = await ctx.newPage(); watch(page, 'first-run');
     await openApp(page);
-    ok('first run: sample meal seeded exactly once on a truly empty device', await page.evaluate(() => state.meals.length === 1 && state.meals[0].id === 'meal-init-1'));
-    await page.evaluate(() => deleteMeal('meal-init-1'));
+    ok('first run: the dashboard starts EMPTY (no sample meal, no test data)', await page.evaluate(() => state.meals.length === 0 && !state.meals.some((m) => m.id === 'meal-init-1')));
     await page.waitForTimeout(300);
     await page.reload(); await booted(page);
-    ok('first run: sample not re-seeded after the user deleted it', await page.evaluate(() => state.meals.length === 0));
+    ok('first run: still empty after a reload (nothing is auto-added)', await page.evaluate(() => state.meals.length === 0));
     await shot(page, '02-empty-state');
     await ctx.close();
   }
@@ -1484,11 +1485,11 @@ const SCAN_COLORS = () => {
     await openApp(p2);
     await p2.evaluate(() => { quickAddFood('وجبة الجهاز الثاني', 200, 10, 20, 5); state.x.products = [{ id: 'prod_local', name: 'لبن نادك', keywords: ['لبن'], per100: { kcal: 45, p: 3, c: 4, f: 1.5 }, basis: 'ml', at: 1, updatedAt: 1 }]; saveX('products'); switchTab('settings'); });
     await p2.setInputFiles('#import-file-input', f1);
-    await p2.waitForFunction(() => state.meals.length >= 9 && state.goalConfig.targetCalories === 2300, null, { timeout: 8000 }).catch(() => {});
+    await p2.waitForFunction(() => state.meals.length >= 8 && state.goalConfig.targetCalories === 2300, null, { timeout: 8000 }).catch(() => {});
     const s = await p2.evaluate(() => ({ n: state.meals.length, own: state.meals.some((m) => m.title === 'وجبة الجهاز الثاني'), w: state.x.weight.length, fav: state.x.favorites.length, rec: state.x.recipes.length, prods: state.x.products.map((p) => p.id).sort().join(), goal: state.goalConfig.targetCalories }));
-    ok('import: merged by id; local data kept; extras + My Products merged', s.n === 9 && s.own && s.w === 1 && s.fav === 1 && s.rec === 1 && s.prods === 'prod_b,prod_local' && s.goal === 2300, JSON.stringify(s));
+    ok('import: merged by id; local data kept; extras + My Products merged', s.n === 8 && s.own && s.w === 1 && s.fav === 1 && s.rec === 1 && s.prods === 'prod_b,prod_local' && s.goal === 2300, JSON.stringify(s));
     await p2.setInputFiles('#import-file-input', f1); await p2.waitForTimeout(600);
-    ok('import twice: no duplicates', await p2.evaluate(() => state.meals.length) === 9);
+    ok('import twice: no duplicates', await p2.evaluate(() => state.meals.length) === 8);
     await ctx2.close();
     const ctx3 = await newContext(browser); mockAll(ctx3); const p3 = await ctx3.newPage(); watch(p3, 'undo');
     await openApp(p3); await p3.evaluate(() => { quickAddFood('محلي', 100, 1, 1, 1); });
@@ -1496,7 +1497,7 @@ const SCAN_COLORS = () => {
     ok('import: automatic snapshot taken first', await p3.evaluate(async () => (await Snapshot.get()).reason === 'import'));
     await p3.evaluate(() => undoLastSnapshot()); await p3.waitForTimeout(400);
     const u = await p3.evaluate(() => ({ n: state.meals.length, local: state.meals.some((m) => m.title === 'محلي'), w: state.x.weight.length, rec: state.x.recipes.length, prods: (state.x.products || []).length, goal: state.goalConfig.targetCalories }));
-    ok('import undo: imported meals + extras + products removed, local meal kept, goal restored', u.n === 2 && u.local && u.w === 0 && u.rec === 0 && u.prods === 0 && u.goal !== 2300, JSON.stringify(u));
+    ok('import undo: imported meals + extras + products removed, local meal kept, goal restored', u.n === 1 && u.local && u.w === 0 && u.rec === 0 && u.prods === 0 && u.goal !== 2300, JSON.stringify(u));
     await ctx3.close();
     const ctx4 = await newContext(browser); mockAll(ctx4); const p4 = await ctx4.newPage(); watch(p4, 'wipe');
     await seedLegacy(p4); await openApp(p4);

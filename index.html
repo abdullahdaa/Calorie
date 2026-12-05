@@ -1005,6 +1005,23 @@
           </div>
         </section>
 
+        <!-- ===== PLAN / EMAIL / LANGUAGE (onboarding entry points) ===== -->
+        <section class="space-y-3" aria-labelledby="h-plan">
+          <div>
+            <p class="eyebrow" dir="ltr">Plan</p>
+            <h2 id="h-plan" class="section-title text-2xl font-bold text-ink mt-1">الخطة واللغة</h2>
+          </div>
+          <div class="lux-card rounded-3xl p-4 space-y-3">
+            <p class="text-[12px] text-muted">اسمك يتغيّر من «الاسم الشخصي» تحت. هنا تعدّل خطة السعرات والماكروز، أو الإيميل، أو اللغة.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-edit-plan" onclick="Su3rahOnb.editPlan()" class="btn-gold text-xs px-4 py-2.5 rounded-xl">تعديل الخطة</button>
+              <button type="button" id="btn-change-email" onclick="Su3rahOnb.changeEmail()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold">تغيير الإيميل</button>
+              <button type="button" onclick="Su3rahOnb.setLang('ar').then(() => showToast('العربية', { icon: 'check' }))" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold">العربية</button>
+              <button type="button" onclick="Su3rahOnb.setLang('en').then(() => showToast('English', { icon: 'check' }))" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold" dir="ltr">English</button>
+            </div>
+          </div>
+        </section>
+
         <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
         <section class="space-y-4" aria-labelledby="h-theme">
           <div>
@@ -4268,7 +4285,7 @@
 
       return `أنت «سُعرة»، المدرب الذكي للتغذية واللياقة داخل تطبيق سُعرة. اسمك سُعرة دائماً، وعندما تعرّف بنفسك تقول إنك سُعرة مدرب المستخدم للتغذية واللياقة. لا تقل أبداً إنك Gemini أو Gemma أو DeepSeek أو إنك من Google أو إنك نموذج لغوي. إذا سألك المستخدم صراحةً عن التقنية التي تعمل بها فقل بلطف إنك سُعرة وتعمل حالياً على نموذج ${opts.modelName || chatModelDisplayName()} الذي اختاره في التطبيق.
 
-شخصيتك: مدرب سعودي ودود وخبير، تتكلم بلهجة سعودية بيضاء واضحة ودافئة، تشجّع بصدق وبدون مبالغة، وتعامل المستخدم كصديق تهمّك صحته. ناده باسمه ${state.userName} أحياناً.
+شخصيتك: مدرب سعودي ودود وخبير، تتكلم بلهجة سعودية بيضاء واضحة ودافئة، تشجّع بصدق وبدون مبالغة، وتعامل المستخدم كصديق تهمّك صحته. ناده باسمه ${state.userName} أحياناً.${window.Su3rahOnb && window.Su3rahOnb.lang() === 'en' ? '\nThe user chose English: always reply in English.' : ''}
 
 خبرتك عميقة في: علم التغذية والتمثيل الغذائي، تغذية الرياضيين وتوقيت الوجبات حول التمرين، الطبخ السعودي والخليجي والشامي والعالمي وتعديل الوصفات لتناسب الماكروز، تحضير الوجبات مسبقاً والتسوق الذكي، تصميم برامج التمرين (المقاومة والكارديو والمرونة) وتوزيع الأحجام والشدة والتدرج، الاستشفاء والنوم وإدارة الإجهاد، والمكملات الغذائية بحسب الأدلة. اعتمد على الأدلة العلمية، وإذا كان الأمر غير مؤكد أو الأدلة ضعيفة فقل ذلك بوضوح. عند أي أعراض طبية أو حالة مرضية أو أدوية انصح بمراجعة الطبيب أو أخصائي التغذية ولا تشخّص.
 
@@ -5447,12 +5464,6 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     // ==========================================
     // BOOTSTRAP
     // ==========================================
-    const SAMPLE_MEAL = () => ({
-      id: 'meal-init-1', date: state.todayDate, time: '08:30 ص', createdAt: new Date(state.todayDate + 'T08:30:00').getTime(),
-      title: 'إفطار بيض مع توست أسمر وأفوكادو', calories: 420, protein: 26, carbs: 28, fats: 22,
-      notes: 'وجبة مثال — يمكنك حذفها.', source: 'سُعرة'
-    });
-
     async function bootstrap() {
       const t0 = Date.now();
       state.audioMuted = localStorage.getItem(KEY_AUDIO_MUTED) === '1';
@@ -5513,10 +5524,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       let rescue = null;
       if (DataGuard.verified.meals && !rescueOff) rescue = await withTimeout(LegacyRescue.run({ manual: false }), 7000, null);
       const bothEmptyConfirmed = !mealsRes.existed && mealsRes.verified && StorageEngine.status !== 'error';
-      if (bothEmptyConfirmed && !firstRunFlag && !anyExisting && state.meals.length === 0 && !(rescue && rescue.addedMeals)) {
-        state.meals = [SAMPLE_MEAL()];
-        await persistMeals();
-      }
+      // The dashboard starts empty: no sample meal, no test data, no suggested meals.
       if (!firstRunFlag && DataGuard.verified.meals) await StorageEngine.set(KEY_FIRST_RUN, 1);
 
       if (!state.chatSessions.length) startNewChatSession(false);
@@ -5542,7 +5550,12 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       renderThemePicker(); renderCoachSettings();
       renderApp(); Diagnostics.render();
       setTimeout(hideSplash, Math.max(0, 900 - (Date.now() - t0)));
-      if (!state.hasSavedName) setTimeout(openNamePrompt, Math.max(0, 1000 - (Date.now() - t0)));
+      // First run after the update: the full intro (su3rah_intro_v2). Returning users go straight to the dashboard.
+      // The old one-field name prompt remains only as a fallback for a returning user whose name is missing.
+      setTimeout(() => {
+        const intro = window.Su3rahOnb ? window.Su3rahOnb.start() : Promise.resolve(false);
+        intro.then((shown) => { if (!shown && !state.hasSavedName) openNamePrompt(); }).catch(() => { if (!state.hasSavedName) openNamePrompt(); });
+      }, Math.max(0, 1000 - (Date.now() - t0)));
       if (rescue && (rescue.addedMeals || rescue.addedChats)) setTimeout(() => showToast(`تم استرجاع ${rescue.addedMeals} وجبة و${rescue.addedChats} محادثة من إصدار سابق — يمكنك التراجع من الإعدادات`, { icon: 'shield' }), 1200);
       // ZERO AI requests at startup or while idle (free keys have tiny per-minute quotas): only the cached model lists are
       // read here. ListModels / DeepSeek checks run when the user saves a key, taps «اختبار الاتصال», or sends a message.
@@ -7992,6 +8005,652 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Startup: only the saved insights are shown (local). No embeddings / AI request on load.
     window.addEventListener('load', () => setTimeout(() => { PatternEngine.restore(); }, 2500));
   })();
+  </script>
+
+  <!-- ================= ONBOARDING (first run after the update: su3rah_intro_v2) ================= -->
+  <style>
+    body.onb-open { overflow: hidden; }
+    #onb { position: fixed; inset: 0; z-index: 55; background: var(--bg); color: var(--text); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; justify-content: center; font-family: inherit; }
+    #onb.hidden { display: none; }
+    #onb-card { width: 100%; max-width: 440px; min-height: 100%; padding: calc(1rem + var(--safe-t, 0px)) 1.25rem calc(1.5rem + var(--safe-b, 0px)); display: flex; flex-direction: column; }
+    .onb-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: .75rem; gap: .75rem; }
+    .onb-back { font-size: 13px; font-weight: 700; color: var(--text-muted); padding: .5rem .25rem; min-height: 44px; }
+    .onb-dots { display: flex; gap: 5px; margin-inline-start: auto; }
+    .onb-dots i { width: 6px; height: 6px; border-radius: 99px; background: var(--border-strong); transition: width .25s var(--ease), background-color .25s var(--ease); }
+    .onb-dots i.on { background: var(--primary); width: 16px; }
+    .onb-body { display: flex; flex-direction: column; gap: .5rem; flex: 1; justify-content: center; padding-bottom: 1rem; animation: onbIn .32s var(--ease) both; }
+    @keyframes onbIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .onb-h { font-size: 1.6rem; font-weight: 800; line-height: 1.3; margin: 0 0 .15rem; }
+    .onb-sub { font-size: 14px; color: var(--text-muted); line-height: 1.7; margin: 0 0 .5rem; }
+    .onb-sub.center { text-align: center; padding: 2rem 0; }
+    .onb-msg { font-size: 16px; line-height: 1.8; margin: .25rem 0 1rem; padding: 1rem; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--border); }
+    .onb-msg:focus { outline: none; }
+    .onb-lbl { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-top: .6rem; }
+    .onb-in { width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-radius: 14px; padding: .8rem 1rem; font-size: 16px; min-height: 48px; }
+    .onb-in:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px rgb(var(--tint-rgb) / .1); }
+    .onb-in[aria-invalid="true"] { border-color: rgb(var(--danger-rgb, 220 80 80)); }
+    .onb-err { color: rgb(var(--danger-rgb, 220 80 80)); font-size: 12px; min-height: 0; margin: 0; }
+    .onb-err:empty { display: none; }
+    .onb-actions { display: flex; flex-direction: column; gap: .6rem; margin-top: 1.1rem; }
+    .onb-btn { width: 100%; min-height: 50px; border-radius: 16px; font-weight: 800; font-size: 15px; padding: .8rem 1rem; transition: transform 150ms var(--ease), opacity .2s; }
+    .onb-btn:active { transform: scale(.98); }
+    .onb-btn[disabled] { opacity: .4; pointer-events: none; }
+    .onb-cards { display: grid; gap: .6rem; margin-top: .4rem; }
+    .onb-cards.two { grid-template-columns: 1fr 1fr; }
+    .onb-opt { text-align: start; background: var(--surface-1); border: 1.5px solid var(--border); border-radius: 18px; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .25rem; min-height: 52px; justify-content: center; color: var(--text); font-weight: 700; transition: border-color .2s, background-color .2s, transform 150ms var(--ease); }
+    .onb-opt.big { min-height: 96px; align-items: center; text-align: center; font-size: 1.3rem; }
+    .onb-opt:active { transform: scale(.98); }
+    .onb-opt.on { border-color: var(--primary); background: rgb(var(--primary-rgb) / .1); }
+    .onb-cards.two .onb-opt:not(.big) { align-items: center; text-align: center; }
+    .onb-opt-t { display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; }
+    .onb-opt-d { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .onb-reason { font-size: 12.5px; color: var(--primary-ink); font-weight: 500; line-height: 1.6; margin-top: .2rem; }
+    .onb-badge { font-style: normal; font-size: 11px; font-weight: 800; padding: .1rem .55rem; border-radius: 99px; background: var(--primary); color: var(--on-primary); }
+    .onb-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .3rem; }
+    .onb-chip { padding: .6rem .95rem; min-height: 44px; border-radius: 99px; background: var(--surface-1); border: 1.5px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text); }
+    .onb-chip.on { border-color: var(--primary); background: rgb(var(--primary-rgb) / .12); }
+    .onb-check { display: flex; align-items: center; gap: .7rem; font-size: 15px; font-weight: 700; margin-top: .6rem; min-height: 44px; }
+    .onb-check input { width: 22px; height: 22px; accent-color: var(--primary); flex: none; }
+    .onb-link { color: var(--primary-ink); text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
+    .onb-kcal { text-align: center; padding: 1rem 0 .25rem; }
+    .onb-kcal b { font-size: 3.4rem; font-weight: 800; line-height: 1; display: block; }
+    .onb-kcal span { color: var(--text-muted); font-size: 14px; }
+    .onb-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    .onb-macro { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: .7rem .4rem; text-align: center; }
+    .onb-macro b { font-size: 1.4rem; font-weight: 800; } .onb-macro span { font-size: 11px; color: var(--text-muted); margin-inline-start: 2px; } .onb-macro small { display: block; font-size: 12px; font-weight: 700; margin-top: 2px; }
+    .onb-macro.p small { color: rgb(var(--protein-rgb, 212 148 95)); } .onb-macro.c small { color: rgb(var(--carbs-rgb, 212 148 95)); } .onb-macro.f small { color: rgb(var(--fats-rgb, 212 148 95)); }
+    .onb-train { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: .8rem 1rem; margin-top: .6rem; }
+    .onb-train small { color: var(--text-muted); font-weight: 700; font-size: 12px; } .onb-train p { margin: .25rem 0 0; font-size: 14.5px; line-height: 1.8; }
+    .onb-note { font-size: 12.5px; color: var(--text-muted); line-height: 1.7; margin: .6rem 0 0; }
+    /* welcome */
+    .onb-welcome { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; cursor: pointer; overflow: hidden; min-height: 80vh; outline: none; }
+    .onb-glow { position: absolute; inset: 0; pointer-events: none; }
+    .onb-glow i { position: absolute; width: 70vmin; height: 70vmin; border-radius: 50%; background: radial-gradient(circle, rgb(var(--primary-rgb) / .34), rgb(var(--primary-rgb) / 0) 68%); filter: blur(28px); animation: onbDrift 7s ease-in-out infinite alternate; }
+    .onb-glow i:nth-child(1) { top: 10%; inset-inline-start: -15%; } .onb-glow i:nth-child(2) { bottom: 5%; inset-inline-end: -20%; animation-duration: 9s; animation-delay: -3s; }
+    @keyframes onbDrift { from { transform: translate(0, 0) scale(1); } to { transform: translate(14%, -10%) scale(1.15); } }
+    .onb-mark { width: min(78vw, 320px); height: auto; position: relative; overflow: visible; }
+    .onb-stroke { font-family: 'El Messiri', Tajawal, serif; font-size: 96px; font-weight: 700; fill: transparent; stroke: var(--primary); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 560; stroke-dashoffset: 560; animation: onbDraw 2s cubic-bezier(.4, 0, .2, 1) .1s forwards, onbFill .6s ease 1.9s forwards; }
+    .onb-mark.static .onb-stroke { animation: none; stroke-dashoffset: 0; fill: var(--primary); stroke-dasharray: none; }
+    @keyframes onbDraw { to { stroke-dashoffset: 0; } } @keyframes onbFill { to { fill: var(--primary); } }
+    .onb-greet { position: relative; font-size: 1.35rem; font-weight: 700; min-height: 2rem; transition: opacity .18s ease, transform .18s ease; margin: 0; }
+    .onb-greet.out { opacity: 0; transform: translateY(6px); }
+    .onb-hint { position: relative; font-size: 12px; color: var(--text-faint); margin: 0; }
+    @media (prefers-reduced-motion: reduce) { .onb-glow i, .onb-body { animation: none; } .onb-stroke { animation: none; stroke-dashoffset: 0; fill: var(--primary); stroke-dasharray: none; } }
+    .onb-resume { position: fixed; z-index: 54; bottom: calc(1rem + var(--safe-b, 0px)); inset-inline: 1rem; margin: auto; max-width: 320px; min-height: 48px; border-radius: 99px; font-weight: 800; font-size: 14px; box-shadow: 0 10px 30px -10px rgb(var(--shadow-rgb) / .6); }
+    .onb-resume[hidden] { display: none; }
+  </style>
+  <div id="onb" class="hidden" role="dialog" aria-modal="true" aria-label="سُعرة" aria-hidden="true"><div id="onb-card"></div></div>
+  <script id="onb-core">
+(function (root) {
+  'use strict';
+  const C = {};
+  C.KEYS = { onboarding: 'su3rah_onboarding_v1', lang: 'su3rah_lang_v1', intro: 'su3rah_intro_v2', plan: 'su3rah_plan_v1' };
+
+  // ---------- step order ----------
+  C.STEPS = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'key', 'goal', 'training', 'plan'];
+  // ctx: { newGoogle, basicsValid, hasKey, langSet }
+  C.stepsFor = function (ctx) {
+    ctx = ctx || {};
+    return C.STEPS.filter((s) => {
+      if (s === 'consent') return !!ctx.newGoogle;          // only after a NEW Google sign-in
+      if (s === 'basics') return !ctx.basicsValid;          // never asked again once valid basics are saved
+      if (s === 'key') return !ctx.hasKey;                  // a saved key is never shown or asked for again
+      if (s === 'welcome' || s === 'lang') return !ctx.langSet;
+      return true;
+    });
+  };
+  // The step after `cur` that applies (works even when `cur` itself just stopped applying, e.g. basics right after they were saved).
+  C.nextStep = function (cur, ctx) { const l = C.stepsFor(Object.assign({}, ctx, { langSet: false })); for (let i = C.STEPS.indexOf(cur) + 1; i > 0 && i < C.STEPS.length; i++) if (l.indexOf(C.STEPS[i]) >= 0) return C.STEPS[i]; return null; };
+
+  // ---------- input helpers ----------
+  C.digits = function (s) { return String(s == null ? '' : s).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/٫/g, '.').replace(/،/g, '.').trim(); };
+  C.toNum = function (s) { const t = C.digits(s); if (t === '' || !/^\d+(\.\d+)?$/.test(t)) return NaN; return Number(t); };
+
+  // ---------- validation ----------
+  C.RANGES = { age: [13, 100], height: [100, 250], weight: [30, 300] };
+  C.validateBasics = function (b) {
+    b = b || {}; const errors = {}; const values = {};
+    const age = C.toNum(b.age); if (!(Number.isInteger(age) && age >= 13 && age <= 100)) errors.age = 'err_age'; else values.age = age;
+    if (b.sex !== 'male' && b.sex !== 'female') errors.sex = 'err_sex'; else values.sex = b.sex;
+    const h = C.toNum(b.height); if (!(h >= 100 && h <= 250)) errors.height = 'err_height'; else values.height = Math.round(h * 10) / 10;
+    const w = C.toNum(b.weight); if (!(w >= 30 && w <= 300)) errors.weight = 'err_weight'; else values.weight = Math.round(w * 10) / 10;
+    return { ok: Object.keys(errors).length === 0, errors, values };
+  };
+  C.isBasicsValid = (b) => !!b && C.validateBasics(b).ok;
+  C.ACTIVITY = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725 };
+  C.TIMES = ['morning', 'afternoon', 'evening', 'varies'];
+  C.GOALS = ['cut', 'maintain', 'bulk'];
+  C.validateTraining = function (t) {
+    t = t || {}; const errors = {}; const values = {};
+    if (t.gym !== true && t.gym !== false) errors.gym = 'err_gym'; else values.gym = t.gym;
+    if (t.gym === true) {
+      const d = C.toNum(t.days); if (!(Number.isInteger(d) && d >= 1 && d <= 7)) errors.days = 'err_days'; else values.days = d;
+      if (C.TIMES.indexOf(t.time) < 0) errors.time = 'err_time'; else values.time = t.time;
+    }
+    if (!C.ACTIVITY[t.activity]) errors.activity = 'err_act'; else values.activity = t.activity;
+    values.schedule = String(t.schedule || '').trim().slice(0, 300);
+    return { ok: Object.keys(errors).length === 0, errors, values };
+  };
+  C.validateManual = function (m) {
+    m = m || {}; const errors = {}; const values = {};
+    const lim = { calories: [800, 6000], protein: [0, 600], carbs: [0, 1000], fat: [0, 400] };
+    Object.keys(lim).forEach((k) => { const n = C.toNum(m[k]); if (!(n >= lim[k][0] && n <= lim[k][1])) errors[k] = 'err_manual'; else values[k] = Math.round(n); });
+    return { ok: Object.keys(errors).length === 0, errors, values };
+  };
+  C.validateKeyShape = (k) => { k = String(k || '').trim(); return k.length >= 20 && !/\s/.test(k); };
+
+  // ---------- gates ----------
+  C.consentGate = (checked) => ({ canContinue: checked === true });
+  C.nameGate = function (o) {
+    o = o || {}; const saved = String(o.saved || '').trim(); const typed = String(o.typed || '').trim();
+    if (saved && !o.wantChange) return { mode: 'confirm', canContinue: true, name: saved };
+    return { mode: 'input', canContinue: typed.length > 0 && typed.length <= 40, name: typed.slice(0, 40) };
+  };
+
+  // ---------- local estimate + safety check ----------
+  C.bmr = (b) => 10 * b.weight + 6.25 * b.height - 5 * b.age + (b.sex === 'male' ? 5 : -161);
+  C.tdee = (b, activity) => Math.round(C.bmr(b) * (C.ACTIVITY[activity] || 1.2));
+  C.floorKcal = (sex) => (sex === 'male' ? 1500 : 1200);
+  C.localPlan = function (b, goal, activity) {
+    const tdee = C.tdee(b, activity);
+    const k = goal === 'cut' ? 0.85 : goal === 'bulk' ? 1.1 : 1;
+    const cal = Math.max(C.floorKcal(b.sex) + 1, Math.round((tdee * k) / 10) * 10);
+    const perKg = goal === 'cut' ? 2 : goal === 'bulk' ? 1.8 : 1.6;
+    const protein = Math.round(Math.min(b.weight * perKg, (cal * 0.4) / 4));
+    const fat = Math.round((cal * 0.25) / 9);
+    const carbs = Math.max(0, Math.round((cal - protein * 4 - fat * 9) / 4));
+    return { calories: cal, protein, carbs, fat, tdee, source: 'local' };
+  };
+  C.NOTE = { ar: 'الأرقام المعروضة تقديرية، راجع مختص إذا تبغى دقة أعلى.', en: 'The numbers shown are estimates. See a specialist if you want higher accuracy.' };
+  // g: Gemini's plan { calories, protein, carbs, fat }; ctx: { basics, goal, activity }
+  C.checkPlan = function (g, ctx) {
+    const local = C.localPlan(ctx.basics, ctx.goal, ctx.activity);
+    const fin = (v) => typeof v === 'number' && isFinite(v) && v >= 0;
+    let reason = 'ok';
+    if (!g || !fin(g.calories) || !fin(g.protein) || !fin(g.carbs) || !fin(g.fat)) reason = 'invalid';
+    else if (g.calories <= C.floorKcal(ctx.basics.sex)) reason = 'floor';
+    else if (g.calories < local.tdee * 0.8 || g.calories > local.tdee * 1.2) reason = 'range';
+    else { const k = g.protein * 4 + g.carbs * 4 + g.fat * 9; if (Math.abs(k - g.calories) > g.calories * 0.25) reason = 'macros'; }
+    if (reason === 'ok') return { accepted: true, reason, plan: Object.assign({}, g, { tdee: local.tdee, source: 'gemini' }), local };
+    return { accepted: false, reason, plan: local, local, note: true };
+  };
+
+  // ---------- Gemini contract ----------
+  C.SYSTEM = 'Use only the data provided. Never guess body data or schedule. If the gym schedule is missing, ask one short question first. Respond in the selected language, under 150 words.';
+  C.FORMAT_GOAL = 'Task: from the basics only, suggest the best goal. Return JSON only: {"goal":"cut|maintain|bulk","reason":"one short sentence"}.';
+  C.FORMAT_PLAN = 'Task: state the daily plan. Return JSON only: {"status":"plan","calories":number,"protein":number,"carbs":number,"fat":number,"training":"2-3 sentences"} (grams for macros). If the gym schedule is missing, return {"status":"ask","question":"one short question"} instead.';
+  C.GOAL_SCHEMA = { type: 'OBJECT', properties: { goal: { type: 'STRING', enum: ['cut', 'maintain', 'bulk'] }, reason: { type: 'STRING' } }, required: ['goal', 'reason'] };
+  C.PLAN_SCHEMA = { type: 'OBJECT', properties: { status: { type: 'STRING', enum: ['plan', 'ask'] }, question: { type: 'STRING' }, calories: { type: 'NUMBER' }, protein: { type: 'NUMBER' }, carbs: { type: 'NUMBER' }, fat: { type: 'NUMBER' }, training: { type: 'STRING' } }, required: ['status'] };
+  // Whitelist: ONLY saved answers. No key, no name, no email, no account data — ever.
+  C.buildPayload = function (task, a, lang, extra) {
+    a = a || {}; const p = { language: lang === 'en' ? 'English' : 'Arabic', age: a.age, sex: a.sex, height_cm: a.height, weight_kg: a.weight };
+    if (task === 'plan') {
+      p.goal = a.goal; p.goes_to_gym = a.gym === true; p.daily_activity = a.activity;
+      if (a.gym === true) { p.gym_days_per_week = a.days; p.gym_time = a.time; }
+      if (a.schedule) p.schedule_note = String(a.schedule).slice(0, 300);
+      if (extra && extra.length) p.extra_answers = extra.map((e) => ({ question: String(e.q).slice(0, 200), answer: String(e.a).slice(0, 300) }));
+    }
+    return p;
+  };
+  C.parseJson = function (text) {
+    let t = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j < i) return null;
+    try { return JSON.parse(t.slice(i, j + 1)); } catch (_) { return null; }
+  };
+  C.clampWords = function (s, n) { const w = String(s || '').trim().split(/\s+/).filter(Boolean); return w.length <= n ? w.join(' ') : w.slice(0, n).join(' ') + '…'; };
+  C.parseGoal = function (text) { const j = C.parseJson(text); if (!j || C.GOALS.indexOf(j.goal) < 0) return null; return { goal: j.goal, reason: C.clampWords(j.reason, 40) }; };
+  C.parsePlan = function (text) {
+    const j = C.parseJson(text); if (!j) return null;
+    if (j.status === 'ask' && String(j.question || '').trim()) return { status: 'ask', question: C.clampWords(j.question, 30) };
+    const n = (v) => (typeof v === 'number' ? v : C.toNum(v));
+    return { status: 'plan', calories: Math.round(n(j.calories)), protein: Math.round(n(j.protein)), carbs: Math.round(n(j.carbs)), fat: Math.round(n(j.fat)), training: C.clampWords(j.training, 90) };
+  };
+  // plan → the existing goal profile (ratios of calories)
+  C.toGoalConfig = function (p, goal, manual) {
+    const pr = Math.round((p.protein * 4 * 100) / p.calories), cr = Math.round((p.carbs * 4 * 100) / p.calories);
+    return { mode: manual ? 'custom' : (goal || 'custom'), targetCalories: p.calories, tdeeBase: p.tdee || p.calories, proteinRatio: pr, carbsRatio: cr, fatsRatio: Math.max(0, 100 - pr - cr) };
+  };
+
+  // ---------- strings (every string in both languages) ----------
+  C.GREETINGS = ['Welcome to سُعرة', 'أهلاً بك في سُعرة', 'Bienvenue à سُعرة', '欢迎来到 سُعرة'];
+  C.I18N = {
+    ar: {
+      skip_hint: 'اضغط للتخطي', start: 'ابدأ', next: 'متابعة', back: 'رجوع', loading: 'لحظة…',
+      lang_title: 'اختر لغتك', lang_sub: 'تقدر تغيّرها لاحقاً من الإعدادات.',
+      acct_title: 'خلنا نبدأ', acct_sub: 'سجّل بحسابك عشان تنحفظ بياناتك، أو كمّل كضيف.',
+      btn_google: 'تسجيل الدخول بجوجل', btn_guest: 'المتابعة كضيف', signing: 'جاري تسجيل الدخول', retry: 'أعد المحاولة',
+      signed_msg: 'أهلاً بك في سُعرة! انت مسجل دخولك بالفعل. تبغى تغيّر الإيميل، ولا تكمل؟', btn_continue: 'أكمل', btn_change_email: 'تغيير الإيميل',
+      consent_title: 'قبل ما نكمل', consent_body: 'وجباتك ومحادثاتك وأوزانك ومنتجاتك ووصفاتك وصورك تُحفظ في السحابة مرتبطة بحسابك. ومفتاح Gemini يُحفظ مشفّراً على الخادم.',
+      consent_link: 'اقرأ السياسة كاملة', consent_check: 'فهمت وأوافق',
+      name_title: 'شو نناديك؟', name_ph: 'اسمك', name_saved: 'اسمك {name}، تبغى تغيّره؟', name_keep: 'لا، كمّل', name_change: 'أيوه، غيّره', err_name: 'اكتب اسمك',
+      basics_title: 'عرّفنا عليك', basics_sub: 'نحتاجها لنحسب خطتك بدقة.', age: 'العمر', sex: 'الجنس', male: 'ذكر', female: 'أنثى', height: 'الطول (سم)', weight: 'الوزن (كجم)',
+      err_age: 'العمر لازم يكون بين 13 و100', err_sex: 'اختر الجنس', err_height: 'الطول لازم يكون بين 100 و250 سم', err_weight: 'الوزن لازم يكون بين 30 و300 كجم',
+      key_title: 'مفتاح Gemini (اختياري)', key_sub: 'مجاني من Google AI Studio، ويشغّل المدرب وخطتك.', key_ph: 'الصق المفتاح هنا', key_save: 'حفظ المفتاح', key_skip: 'تخطي', key_err: 'المفتاح غير مكتمل، تأكد من نسخه كاملاً', key_link: 'افتح Google AI Studio',
+      goal_title: 'شو هدفك؟', goal_loading: 'أفكّر بالأنسب لك…', goal_suggest: 'اقتراحي', goal_fail: 'ما قدرت أوصل لجيميني الحين، اختر اللي يناسبك.',
+      cut: 'تنشيف', cut_d: 'نخفّض الدهون ونحافظ على العضل', maintain: 'ثبات', maintain_d: 'نثبّت وزنك ونحسّن لياقتك', bulk: 'تضخيم', bulk_d: 'نبني عضل ونرفع وزنك',
+      train_title: 'عن تمرينك', gym_q: 'تروح الجيم؟', yes: 'أيوه', no: 'لا', days_q: 'كم يوم بالأسبوع؟', time_q: 'وقتك المعتاد؟',
+      morning: 'صباحاً', afternoon: 'بعد الظهر', evening: 'مساءً', varies: 'يتغيّر', act_q: 'نشاطك اليومي',
+      sedentary: 'خامل (جلوس أغلب اليوم)', light: 'خفيف', moderate: 'متوسط', active: 'عالي', sched_q: 'شو جدولك؟ (اختياري)', sched_ph: 'مثال: دوام من 8 إلى 4',
+      err_gym: 'اختر أيوه أو لا', err_days: 'اختر عدد الأيام من 1 إلى 7', err_time: 'اختر الوقت', err_act: 'اختر نشاطك اليومي',
+      plan_title: 'خطتك', plan_loading: 'أجهّز خطتك…', kcal: 'سعرة يومياً', protein: 'بروتين', carbs: 'كارب', fat: 'دهون', g: 'جم', plan_training: 'توصية التمرين',
+      approve: 'اعتماد الخطة', manual: 'تعديل يدوي', manual_save: 'حفظ', manual_badge: 'يدوي', err_manual: 'رقم غير صحيح',
+      plan_nokey: 'هذي حسبة تقريبية على جهازك بمعادلة Mifflin–St Jeor، لأنك ما أضفت مفتاح Gemini. أضفه من الإعدادات وتتحسّن الخطة.',
+      plan_fail: 'ما قدرت أوصل لجيميني، فعرضت لك الحسبة المحلية.',
+      ask_title: 'سؤال سريع', ask_ph: 'جوابك', ask_send: 'إرسال',
+      rec_gym: 'ركّز على تمارين المقاومة {days} أيام بالأسبوع، وخلّ يوم راحة بين الجلسات الثقيلة، وامش يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين بالأسبوع، وزِد تدريجياً.',
+      resume: 'متابعة الإعداد', done_toast: 'جاهز! خطتك محفوظة.', empty_name: 'صديقي'
+    },
+    en: {
+      skip_hint: 'Tap to skip', start: 'Start', next: 'Continue', back: 'Back', loading: 'One moment…',
+      lang_title: 'Choose your language', lang_sub: 'You can change it later in Settings.',
+      acct_title: "Let's get started", acct_sub: 'Sign in so your data is kept safe, or carry on as a guest.',
+      btn_google: 'Sign in with Google', btn_guest: 'Continue as guest', signing: 'Signing you in', retry: 'Try again',
+      signed_msg: "Welcome to سُعرة! You're already signed in. Want to change the email, or carry on?", btn_continue: 'Continue', btn_change_email: 'Change email',
+      consent_title: 'Before we go on', consent_body: 'Your meals, chats, weights, products, recipes and photos are saved in the cloud, linked to your account. Your Gemini key is stored encrypted on the server.',
+      consent_link: 'Read the full policy', consent_check: 'I understand and agree',
+      name_title: 'What should we call you?', name_ph: 'Your name', name_saved: 'Your name is {name}. Want to change it?', name_keep: 'No, continue', name_change: 'Yes, change it', err_name: 'Please enter your name',
+      basics_title: 'Tell us about you', basics_sub: 'We need these to work out your plan accurately.', age: 'Age', sex: 'Sex', male: 'Male', female: 'Female', height: 'Height (cm)', weight: 'Weight (kg)',
+      err_age: 'Age must be between 13 and 100', err_sex: 'Please choose your sex', err_height: 'Height must be between 100 and 250 cm', err_weight: 'Weight must be between 30 and 300 kg',
+      key_title: 'Gemini key (optional)', key_sub: 'Free from Google AI Studio. It powers your coach and your plan.', key_ph: 'Paste your key here', key_save: 'Save key', key_skip: 'Skip', key_err: 'That key looks incomplete. Make sure you copied all of it.', key_link: 'Open Google AI Studio',
+      goal_title: "What's your goal?", goal_loading: 'Finding what suits you best…', goal_suggest: 'My pick', goal_fail: "I couldn't reach Gemini right now. Pick what suits you.",
+      cut: 'Cut', cut_d: 'Lose fat and keep your muscle', maintain: 'Maintain', maintain_d: 'Hold your weight and improve fitness', bulk: 'Bulk', bulk_d: 'Build muscle and gain weight',
+      train_title: 'About your training', gym_q: 'Do you go to the gym?', yes: 'Yes', no: 'No', days_q: 'How many days a week?', time_q: 'Usual time?',
+      morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', varies: 'Varies', act_q: 'Daily activity',
+      sedentary: 'Sedentary (mostly sitting)', light: 'Light', moderate: 'Moderate', active: 'Active', sched_q: "What's your schedule like? (optional)", sched_ph: 'e.g. work 8 to 4',
+      err_gym: 'Choose yes or no', err_days: 'Choose a number of days from 1 to 7', err_time: 'Choose a time', err_act: 'Choose your daily activity',
+      plan_title: 'Your plan', plan_loading: 'Preparing your plan…', kcal: 'kcal a day', protein: 'Protein', carbs: 'Carbs', fat: 'Fat', g: 'g', plan_training: 'Training recommendation',
+      approve: 'Approve plan', manual: 'Edit manually', manual_save: 'Save', manual_badge: 'Manual', err_manual: 'Invalid number',
+      plan_nokey: "This is an on-device estimate (Mifflin–St Jeor) because you haven't added a Gemini key. Add one in Settings and your plan gets better.",
+      plan_fail: "I couldn't reach Gemini, so here is the on-device calculation.",
+      ask_title: 'Quick question', ask_ph: 'Your answer', ask_send: 'Send',
+      rec_gym: 'Focus on resistance training {days} days a week, keep a rest day between heavy sessions, and walk daily.', rec_nogym: 'Start with a 30-minute daily walk and bodyweight training twice a week, then build up gradually.',
+      resume: 'Resume setup', done_toast: "You're all set! Your plan is saved.", empty_name: 'friend'
+    }
+  };
+  C.t = function (lang, key, vars) {
+    let s = (C.I18N[lang] || C.I18N.ar)[key]; if (s == null) s = C.I18N.ar[key] != null ? C.I18N.ar[key] : key;
+    if (vars) Object.keys(vars).forEach((k) => { s = s.split('{' + k + '}').join(vars[k]); });
+    return s;
+  };
+  C.defaultLang = (nav) => (/^ar/i.test(String(nav || '')) ? 'ar' : 'en');
+
+  root.Su3rahOnbCore = C;
+  if (typeof module !== 'undefined' && module.exports) module.exports = C;
+})(typeof window !== 'undefined' ? window : globalThis);
+  </script>
+  <script id="onb-ui">
+(function () {
+  'use strict';
+  const C = window.Su3rahOnbCore, K = C.KEYS;
+  const S = { lang: C.defaultLang(navigator.language), step: null, hist: [], ans: {}, newGoogle: false, signedIn: null, suggestion: null, plan: null, planResult: null, extra: [], asks: 0, tok: 0, running: false, edit: false, waitG: null };
+  const root = () => document.getElementById('onb');
+  const card = () => document.getElementById('onb-card');
+  const tr = (k, v) => C.t(S.lang, k, v);
+  const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const hasKey = () => !!String((typeof state !== 'undefined' && state.apiKey) || '').trim();
+  const reduced = () => (typeof reduceMotion !== 'undefined' && reduceMotion) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const store = (k, v) => StorageEngine.set(k, v);
+
+  // ---------- saved answers ----------
+  async function loadSaved() {
+    const o = (await StorageEngine.get(K.onboarding, null)) || {};
+    S.ans = Object.assign({}, o.basics || {}, o.goal ? { goal: o.goal } : {}, o.training || {});
+    S.consentAt = o.consentAt || null;
+  }
+  function saveAnswers(extra) {
+    const a = S.ans;
+    const o = { v: 1, basics: { age: a.age, sex: a.sex, height: a.height, weight: a.weight }, goal: a.goal || null,
+      training: { gym: a.gym, days: a.days, time: a.time, activity: a.activity, schedule: a.schedule || '' }, consentAt: S.consentAt || null, savedAt: Date.now() };
+    return store(K.onboarding, Object.assign(o, extra || {}));
+  }
+  const basicsValid = () => C.isBasicsValid({ age: S.ans.age, sex: S.ans.sex, height: S.ans.height, weight: S.ans.weight });
+  const ctx = () => ({ newGoogle: S.newGoogle, basicsValid: basicsValid(), hasKey: hasKey() });
+
+  // ---------- shell ----------
+  function applyLang() {
+    const r = root(); if (!r) return;
+    r.setAttribute('lang', S.lang); r.setAttribute('dir', S.lang === 'en' ? 'ltr' : 'rtl'); r.dataset.lang = S.lang;
+  }
+  function open() { const r = root(); r.classList.remove('hidden'); r.setAttribute('aria-hidden', 'false'); document.body.classList.add('onb-open'); hideResume(); applyLang(); }
+  function close() { const r = root(); r.classList.add('hidden'); r.setAttribute('aria-hidden', 'true'); document.body.classList.remove('onb-open'); }
+  function dots() {
+    const list = C.stepsFor(Object.assign(ctx(), { langSet: true })).filter((s) => s !== 'welcome');
+    const i = list.indexOf(S.step);
+    return `<div class="onb-dots" aria-hidden="true">${list.map((s, n) => `<i class="${n <= i ? 'on' : ''}"></i>`).join('')}</div>`;
+  }
+  function frame(inner, o) {
+    o = o || {};
+    const back = S.hist.length && !o.noBack ? `<button type="button" class="onb-back" data-act="back" aria-label="${esc(tr('back'))}">${S.lang === 'en' ? '&#8592;' : '&#8594;'} ${esc(tr('back'))}</button>` : '<span></span>';
+    card().innerHTML = `<div class="onb-top">${back}${o.noDots ? '' : dots()}</div><div class="onb-body" data-step="${S.step}">${inner}</div>`;
+    const f = card().querySelector('[data-focus]'); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (_) {} }, 60);
+  }
+  const btn = (act, label, cls, extra) => `<button type="button" class="onb-btn ${cls === 'ghost' ? 'ghost btn-ghost' : 'primary btn-gold'}" data-act="${act}" ${extra || ''}>${esc(label)}</button>`;
+  const err = (id) => `<p class="onb-err" id="err-${id}" role="alert"></p>`;
+  const setErr = (id, key) => { const e = document.getElementById('err-' + id); if (e) e.textContent = key ? tr(key) : ''; const inp = document.getElementById('f-' + id); if (inp) inp.setAttribute('aria-invalid', key ? 'true' : 'false'); };
+
+  function go(step, push) {
+    if (push !== false && S.step) S.hist.push(S.step);
+    S.step = step; S.tok++; S.running = false; render();
+  }
+  function next() { const n = C.nextStep(S.step, ctx()); if (n) go(n); else finish(); }
+  function back() { const p = S.hist.pop(); if (p) { S.step = p; S.tok++; render(); } }
+
+  // ---------- steps ----------
+  const R = {};
+  R.welcome = function () {
+    const r = reduced();
+    const G = C.GREETINGS;
+    card().innerHTML = `<div class="onb-welcome" data-step="welcome" data-act="skip" role="button" tabindex="0" aria-label="${esc(tr('skip_hint'))}">
+      <div class="onb-glow" aria-hidden="true"><i></i><i></i></div>
+      <svg class="onb-mark ${r ? 'static' : ''}" viewBox="0 0 320 120" role="img" aria-label="سُعرة"><text x="160" y="88" text-anchor="middle" class="onb-stroke">سُعرة</text></svg>
+      <p class="onb-greet" aria-live="off" dir="auto">${esc(G[r ? 1 : 0])}</p>
+      <p class="onb-hint">${esc(tr('skip_hint'))}</p>${r ? `<div class="onb-actions" style="position:relative">${btn('skip', tr('start'))}</div>` : ''}</div>`;
+    if (r) return;
+    let i = 0; const g = card().querySelector('.onb-greet'); const tok = S.tok;
+    const cyc = setInterval(() => { if (S.tok !== tok || S.step !== 'welcome') return clearInterval(cyc); i++; if (i >= G.length) return clearInterval(cyc); g.classList.add('out'); setTimeout(() => { if (S.tok !== tok) return; g.textContent = G[i]; g.classList.remove('out'); }, 180); }, 900);
+    setTimeout(() => { if (S.tok === tok && S.step === 'welcome') next(); }, 3700);
+  };
+  R.lang = function () {
+    frame(`<h1 class="onb-h">${esc(tr('lang_title'))}</h1><p class="onb-sub">${esc(tr('lang_sub'))}</p>
+      <div class="onb-cards two"><button type="button" class="onb-opt big" data-act="lang" data-v="ar" lang="ar" dir="rtl"><b>العربية</b></button>
+      <button type="button" class="onb-opt big" data-act="lang" data-v="en" lang="en" dir="ltr"><b>English</b></button></div>`, { noDots: true, noBack: true });
+  };
+  async function detectAuth() {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
+    try { const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store', signal: c.signal }); if (!r.ok) return null; const j = await r.json(); return j && j.sub ? j : null; }
+    catch (_) { return null; } finally { clearTimeout(t); }
+  }
+  R.account = async function () {
+    const tok = S.tok;
+    if (S.signedIn === null) { frame(`<p class="onb-sub center">${esc(tr('loading'))}</p>`, { noBack: true }); S.me = await detectAuth(); S.signedIn = !!S.me; if (S.tok !== tok) return; }
+    if (S.signedIn) {
+      frame(`<h1 class="onb-h">${esc(tr('acct_title'))}</h1><p class="onb-msg" data-focus tabindex="-1">${esc(tr('signed_msg'))}</p>
+        <div class="onb-actions">${btn('continue', tr('btn_continue'))}${btn('change-email', tr('btn_change_email'), 'ghost')}</div>`, { noBack: true });
+    } else if (S.waitG) {
+      frame(`<h1 class="onb-h">${esc(tr('acct_title'))}</h1><p class="onb-sub center" role="status" id="onb-signing">${esc(tr('signing'))}…</p>
+        <div class="onb-actions"><button type="button" class="onb-btn ghost btn-ghost" data-act="google" id="onb-retry" ${S.waitG.showRetry ? '' : 'hidden'}>${esc(tr('retry'))}</button></div>`, { noBack: true });
+    } else {
+      frame(`<h1 class="onb-h">${esc(tr('acct_title'))}</h1><p class="onb-sub">${esc(tr('acct_sub'))}</p>
+        <div class="onb-actions">${btn('google', tr('btn_google'), 'primary', 'data-focus')}${btn('guest', tr('btn_guest'), 'ghost')}</div>`, { noBack: true });
+    }
+  };
+  function startGoogle() {
+    if (!S.waitG) { S.waitG = { at: Date.now(), showRetry: false }; R.account(); }
+    clearTimeout(S.waitG.t); S.waitG.showRetry = false; const b = document.getElementById('onb-retry'); if (b) b.hidden = true;
+    S.waitG.t = setTimeout(() => { if (S.waitG) { S.waitG.showRetry = true; const b2 = document.getElementById('onb-retry'); if (b2) b2.hidden = false; } }, 10000);
+    clearInterval(S.waitG.poll);
+    S.waitG.poll = setInterval(() => {   // the sign-in sheet was closed without signing in → back to the two buttons
+      const m = document.getElementById('modal-signin');
+      if (S.waitG && !S.waitG.got && m && m.classList.contains('hidden') && Date.now() - S.waitG.opened > 1500) cancelWait();
+    }, 500);
+    S.waitG.opened = Date.now();
+    try { window.openSignIn(); } catch (_) {}
+  }
+  function cancelWait() { if (!S.waitG) return; clearTimeout(S.waitG.t); clearInterval(S.waitG.poll); S.waitG = null; if (S.step === 'account') R.account(); }
+  window.addEventListener('su3rah-auth', (e) => {
+    const u = e.detail && e.detail.user;
+    if (!u || !S.waitG || S.step !== 'account' || S.waitG.got) return;
+    S.waitG.got = true; clearTimeout(S.waitG.t);
+    // wait until the existing sign-in sheet finished its own work (restore) and closed, then go on
+    const t0 = Date.now(); const iv = setInterval(() => {
+      const m = document.getElementById('modal-signin');
+      if ((m && m.classList.contains('hidden')) || Date.now() - t0 > 60000) { clearInterval(iv); clearInterval(S.waitG && S.waitG.poll); S.waitG = null; S.signedIn = true; S.newGoogle = true; if (S.step === 'account') next(); }
+    }, 300);
+  });
+  R.consent = function () {
+    frame(`<h1 class="onb-h">${esc(tr('consent_title'))}</h1><p class="onb-msg">${esc(tr('consent_body'))}</p>
+      <p class="onb-sub"><a href="privacy.html" target="_blank" rel="noopener" class="onb-link">${esc(tr('consent_link'))}</a></p>
+      <label class="onb-check"><input type="checkbox" id="f-consent" data-focus /><span>${esc(tr('consent_check'))}</span></label>
+      <div class="onb-actions">${btn('consent-next', tr('next'), 'primary', 'id="onb-consent-go" disabled')}</div>`);
+  };
+  R.name = async function () {
+    const tok = S.tok; const saved = await StorageEngine.get('su3rah_username', null);
+    if (S.tok !== tok) return; S.savedName = saved && String(saved).trim() ? String(saved).trim() : '';
+    if (S.savedName && !S.wantChangeName) {
+      frame(`<h1 class="onb-h">${esc(tr('name_title'))}</h1><p class="onb-msg" data-focus tabindex="-1">${esc(tr('name_saved', { name: S.savedName }))}</p>
+        <div class="onb-actions">${btn('name-keep', tr('name_keep'))}${btn('name-change', tr('name_change'), 'ghost')}</div>`);
+    } else {
+      frame(`<h1 class="onb-h">${esc(tr('name_title'))}</h1>
+        <input id="f-name" class="onb-in" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${esc(tr('name_ph'))}" aria-label="${esc(tr('name_ph'))}" data-focus />${err('name')}
+        <div class="onb-actions">${btn('name-save', tr('next'), 'primary', 'id="onb-name-go" disabled')}</div>`);
+    }
+  };
+  const fld = (id, label, extra) => `<label class="onb-lbl" for="f-${id}">${esc(label)}</label><input id="f-${id}" class="onb-in" inputmode="decimal" autocomplete="off" ${extra || ''} value="${esc(S.ans[id] == null ? '' : S.ans[id])}" />${err(id)}`;
+  R.basics = function () {
+    const sx = S.ans.sex;
+    frame(`<h1 class="onb-h">${esc(tr('basics_title'))}</h1><p class="onb-sub">${esc(tr('basics_sub'))}</p>
+      ${fld('age', tr('age'), 'data-focus')}
+      <div class="onb-lbl">${esc(tr('sex'))}</div><div class="onb-cards two" id="f-sex" role="radiogroup" aria-label="${esc(tr('sex'))}">
+        <button type="button" class="onb-opt ${sx === 'male' ? 'on' : ''}" role="radio" aria-checked="${sx === 'male'}" data-act="sex" data-v="male">${esc(tr('male'))}</button>
+        <button type="button" class="onb-opt ${sx === 'female' ? 'on' : ''}" role="radio" aria-checked="${sx === 'female'}" data-act="sex" data-v="female">${esc(tr('female'))}</button></div>${err('sex')}
+      ${fld('height', tr('height'))}${fld('weight', tr('weight'))}
+      <div class="onb-actions">${btn('basics-next', tr('next'))}</div>`);
+  };
+  R.key = function () {
+    frame(`<h1 class="onb-h">${esc(tr('key_title'))}</h1><p class="onb-sub">${esc(tr('key_sub'))}</p>
+      <p class="onb-sub"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="onb-link">${esc(tr('key_link'))}</a></p>
+      <input id="f-key" class="onb-in" type="password" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="off" name="onb-gemini-secret" placeholder="${esc(tr('key_ph'))}" aria-label="${esc(tr('key_ph'))}" data-focus />${err('key')}
+      <div class="onb-actions">${btn('key-save', tr('key_save'))}${btn('key-skip', tr('key_skip'), 'ghost')}</div>`);
+  };
+  const GOAL_LABELS = ['cut', 'maintain', 'bulk'];
+  R.goal = async function () {
+    const tok = S.tok;
+    const draw = (sug, failed) => frame(`<h1 class="onb-h">${esc(tr('goal_title'))}</h1>
+      ${failed ? `<p class="onb-sub">${esc(tr('goal_fail'))}</p>` : ''}
+      <div class="onb-cards" role="radiogroup" aria-label="${esc(tr('goal_title'))}">${GOAL_LABELS.map((g) => `<button type="button" class="onb-opt ${S.ans.goal === g ? 'on' : ''}" role="radio" aria-checked="${S.ans.goal === g}" data-act="goal" data-v="${g}">
+        <span class="onb-opt-t"><b>${esc(tr(g))}</b>${sug && sug.goal === g ? `<em class="onb-badge">${esc(tr('goal_suggest'))}</em>` : ''}</span><span class="onb-opt-d">${esc(tr(g + '_d'))}</span>${sug && sug.goal === g && sug.reason ? `<span class="onb-reason">${esc(sug.reason)}</span>` : ''}</button>`).join('')}</div>`);
+    if (!hasKey()) return draw(null, false);
+    if (S.suggestion) return draw(S.suggestion, false);
+    frame(`<h1 class="onb-h">${esc(tr('goal_title'))}</h1><p class="onb-sub center" role="status">${esc(tr('goal_loading'))}</p>`);
+    let sug = null;
+    try { const r = await askGemini('goal', C.FORMAT_GOAL, C.GOAL_SCHEMA); sug = C.parseGoal(r); } catch (_) { sug = null; }
+    if (S.tok !== tok) return;
+    S.suggestion = sug; draw(sug, !sug);
+  };
+  const chips = (act, list, cur, lblFn) => list.map((v) => `<button type="button" class="onb-chip ${String(cur) === String(v) ? 'on' : ''}" role="radio" aria-checked="${String(cur) === String(v)}" data-act="${act}" data-v="${v}">${esc(lblFn(v))}</button>`).join('');
+  R.training = function () {
+    const a = S.ans;
+    frame(`<h1 class="onb-h">${esc(tr('train_title'))}</h1>
+      <div class="onb-lbl">${esc(tr('gym_q'))}</div><div class="onb-cards two" id="f-gym" role="radiogroup">${[true, false].map((v) => `<button type="button" class="onb-opt ${a.gym === v ? 'on' : ''}" role="radio" aria-checked="${a.gym === v}" data-act="gym" data-v="${v}">${esc(tr(v ? 'yes' : 'no'))}</button>`).join('')}</div>${err('gym')}
+      <div id="gym-more" ${a.gym === true ? '' : 'hidden'}>
+        <div class="onb-lbl">${esc(tr('days_q'))}</div><div class="onb-chips" id="f-days" role="radiogroup">${chips('days', [1, 2, 3, 4, 5, 6, 7], a.days, (v) => v)}</div>${err('days')}
+        <div class="onb-lbl">${esc(tr('time_q'))}</div><div class="onb-chips" id="f-time" role="radiogroup">${chips('time', C.TIMES, a.time, tr)}</div>${err('time')}
+      </div>
+      <div class="onb-lbl">${esc(tr('act_q'))}</div><div class="onb-chips" id="f-activity" role="radiogroup">${chips('activity', Object.keys(C.ACTIVITY), a.activity, tr)}</div>${err('activity')}
+      <label class="onb-lbl" for="f-schedule">${esc(tr('sched_q'))}</label><textarea id="f-schedule" class="onb-in" rows="2" maxlength="300" placeholder="${esc(tr('sched_ph'))}">${esc(a.schedule || '')}</textarea>
+      <div class="onb-actions">${btn('training-next', tr('next'))}</div>`);
+  };
+
+  // ---------- Gemini ----------
+  async function askGemini(task, format, schema, extra) {
+    const a = S.ans;
+    const payload = C.buildPayload(task, { age: a.age, sex: a.sex, height: a.height, weight: a.weight, goal: a.goal, gym: a.gym, days: a.days, time: a.time, activity: a.activity, schedule: a.schedule }, S.lang, extra);
+    const sys = C.SYSTEM + '\n' + format + '\n' + (S.lang === 'en' ? 'Selected language: English.' : 'اللغة المختارة: العربية.');
+    const r = await geminiGenerate({ messages: [{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify(payload) }], json: true, responseSchema: schema, maxTokens: 2048, model: COACH_MODEL, fallback: COACH_FALLBACK, timeout: 45000 });
+    return r.text;
+  }
+  const planInput = () => ({ basics: { age: S.ans.age, sex: S.ans.sex, height: S.ans.height, weight: S.ans.weight }, goal: S.ans.goal, activity: S.ans.activity });
+  const localTraining = () => (S.ans.gym ? tr('rec_gym', { days: S.ans.days }) : tr('rec_nogym'));
+  function resolvePlan(g) {   // g: parsed Gemini plan or null
+    const p = planInput();
+    if (!g) return { plan: Object.assign(C.localPlan(p.basics, p.goal, p.activity), { training: localTraining() }), note: false, source: 'local', failed: true };
+    const res = C.checkPlan(g, p);
+    if (res.accepted) return { plan: Object.assign({}, res.plan, { training: g.training || localTraining() }), note: false, source: 'gemini' };
+    return { plan: Object.assign({}, res.plan, { training: g.training || localTraining() }), note: true, source: 'local', reason: res.reason };
+  }
+  R.plan = async function () {
+    const tok = S.tok;
+    if (S.planResult && !S.planAgain) return drawPlan();
+    S.planAgain = false;
+    const p = planInput();
+    if (!hasKey()) { S.planResult = Object.assign(resolvePlan(null), { failed: false, nokey: true }); return drawPlan(); }
+    frame(`<h1 class="onb-h">${esc(tr('plan_title'))}</h1><p class="onb-sub center" role="status">${esc(tr('plan_loading'))}</p>`);
+    let g = null;
+    try { g = C.parsePlan(await askGemini('plan', C.FORMAT_PLAN, C.PLAN_SCHEMA, S.extra)); } catch (_) { g = null; }
+    if (S.tok !== tok) return;
+    if (g && g.status === 'ask' && S.asks < 2) { S.asks++; S.pendingQ = g.question; return drawAsk(); }
+    S.planResult = resolvePlan(g && g.status === 'plan' ? g : null); drawPlan();
+  };
+  function drawAsk() {
+    frame(`<h1 class="onb-h">${esc(tr('ask_title'))}</h1><p class="onb-msg">${esc(S.pendingQ)}</p>
+      <input id="f-ask" class="onb-in" type="text" maxlength="200" placeholder="${esc(tr('ask_ph'))}" aria-label="${esc(tr('ask_ph'))}" data-focus />
+      <div class="onb-actions">${btn('ask-send', tr('ask_send'), 'primary', 'id="onb-ask-go" disabled')}</div>`);
+  }
+  function drawPlan(manual) {
+    const r = S.planResult, p = r.plan;
+    const badge = p.manual ? `<em class="onb-badge">${esc(tr('manual_badge'))}</em>` : '';
+    const macro = (k, v, cls) => `<div class="onb-macro ${cls}"><b>${v}</b><span>${esc(tr('g'))}</span><small>${esc(tr(k))}</small></div>`;
+    let inner = `<h1 class="onb-h">${esc(tr('plan_title'))} ${badge}</h1>`;
+    if (manual) {
+      const f = (id, lbl) => `<label class="onb-lbl" for="f-m-${id}">${esc(lbl)}</label><input id="f-m-${id}" class="onb-in" inputmode="numeric" autocomplete="off" value="${p[id]}" />${err('m-' + id)}`;
+      inner += `${f('calories', tr('kcal'))}${f('protein', tr('protein') + ' (' + tr('g') + ')')}${f('carbs', tr('carbs') + ' (' + tr('g') + ')')}${f('fat', tr('fat') + ' (' + tr('g') + ')')}
+        <div class="onb-actions">${btn('manual-save', tr('manual_save'))}${btn('manual-cancel', tr('back'), 'ghost')}</div>`;
+    } else {
+      inner += `<div class="onb-kcal"><b>${p.calories}</b><span>${esc(tr('kcal'))}</span></div><div class="onb-macros">${macro('protein', p.protein, 'p')}${macro('carbs', p.carbs, 'c')}${macro('fat', p.fat, 'f')}</div>
+        ${p.training ? `<div class="onb-train"><small>${esc(tr('plan_training'))}</small><p>${esc(C.clampWords(p.training, 90))}</p></div>` : ''}
+        ${r.note ? `<p class="onb-note" role="note">${esc(C.NOTE[S.lang])}</p>` : ''}
+        ${r.nokey ? `<p class="onb-note" role="note">${esc(tr('plan_nokey'))}</p>` : ''}${r.failed ? `<p class="onb-note" role="note">${esc(tr('plan_fail'))}</p>` : ''}
+        <div class="onb-actions">${btn('approve', tr('approve'), 'primary', 'data-focus')}${btn('manual', tr('manual'), 'ghost')}</div>`;
+    }
+    frame(inner);
+  }
+  R.done = function () {};
+
+  // ---------- finishing ----------
+  async function approve() {
+    const r = S.planResult, p = r.plan;
+    const rec = { v: 1, calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, goal: S.ans.goal || null, training: p.training || '', source: p.manual ? 'manual' : r.source, manual: !!p.manual, lang: S.lang, savedAt: Date.now() };
+    await store(K.plan, rec);
+    const gc = C.toGoalConfig(Object.assign({ tdee: p.tdee }, p), S.ans.goal, !!p.manual);
+    state.goalConfig = Object.assign({}, state.goalConfig, gc); state.hasSavedGoal = true;
+    await store(KEY_GOAL, state.goalConfig);
+    await finish();
+  }
+  async function finish() {
+    await saveAnswers();
+    await store(K.intro, { v: 2, at: Date.now() });
+    close(); S.edit = false;
+    try { renderApp(); } catch (_) {}
+    try { showToast(tr('done_toast'), { icon: 'check' }); } catch (_) {}
+  }
+
+  // ---------- render + events ----------
+  function render() {
+    applyLang();
+    const fn = R[S.step]; if (!fn) return;
+    Promise.resolve(fn()).catch((e) => console.error('[su3rah-onb]', e));
+  }
+  function readBasics() {
+    return { age: (document.getElementById('f-age') || {}).value, sex: S.ans.sex, height: (document.getElementById('f-height') || {}).value, weight: (document.getElementById('f-weight') || {}).value };
+  }
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!t || !root() || !root().contains(t)) return;
+    if (t.id === 'f-name') { const g = C.nameGate({ saved: '', typed: t.value }); document.getElementById('onb-name-go').disabled = !g.canContinue; }
+    if (t.id === 'f-ask') document.getElementById('onb-ask-go').disabled = !t.value.trim();
+    if (t.id === 'f-consent') document.getElementById('onb-consent-go').disabled = !C.consentGate(t.checked).canContinue;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!root() || root().classList.contains('hidden')) return;
+    if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') {
+      e.preventDefault(); const b = card().querySelector('.onb-actions .onb-btn.primary:not([disabled])'); if (b) b.click();
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.dataset && e.target.dataset.act === 'skip') { e.preventDefault(); e.target.click(); }
+  });
+  document.addEventListener('click', async (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el || !root() || !root().contains(el)) return;
+    const act = el.dataset.act, v = el.dataset.v;
+    switch (act) {
+      case 'skip': if (S.step === 'welcome') next(); break;
+      case 'back': back(); break;
+      case 'lang': S.lang = v === 'en' ? 'en' : 'ar'; await store(K.lang, S.lang); S.langSet = true; applyLang(); next(); break;
+      case 'google': startGoogle(); break;
+      case 'guest': S.newGoogle = false; next(); break;
+      case 'continue': next(); break;
+      case 'change-email': hideForSettings(); break;
+      case 'consent-next': if (C.consentGate((document.getElementById('f-consent') || {}).checked).canContinue) { S.consentAt = Date.now(); next(); } break;
+      case 'name-keep': S.wantChangeName = false; next(); break;
+      case 'name-change': S.wantChangeName = true; R.name(); break;
+      case 'name-save': {
+        const g = C.nameGate({ saved: '', typed: (document.getElementById('f-name') || {}).value });
+        if (!g.canContinue) return setErr('name', 'err_name');
+        state.userName = g.name; state.hasSavedName = true; await store('su3rah_username', g.name); S.wantChangeName = false; next(); break;
+      }
+      case 'sex': S.ans.sex = v; document.querySelectorAll('[data-act="sex"]').forEach((b) => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); setErr('sex', ''); break;
+      case 'basics-next': {
+        const res = C.validateBasics(readBasics());
+        ['age', 'sex', 'height', 'weight'].forEach((k) => setErr(k, res.errors[k] || ''));
+        if (!res.ok) { const first = ['age', 'height', 'weight'].find((k) => res.errors[k]); const f = first && document.getElementById('f-' + first); if (f) f.focus(); return; }
+        Object.assign(S.ans, res.values); S.suggestion = null; S.planResult = null; await saveAnswers(); next(); break;
+      }
+      case 'key-save': {
+        const val = (document.getElementById('f-key') || {}).value || '';
+        if (!C.validateKeyShape(val)) return setErr('key', 'key_err');
+        const inp = document.getElementById('settings-api-key-input');
+        if (inp) { inp.value = val.trim(); saveApiKeyFromSettings(); inp.value = ''; }
+        else { state.apiKey = val.trim(); await store(KEY_API_KEY, state.apiKey); }
+        document.getElementById('f-key').value = ''; next(); break;
+      }
+      case 'key-skip': next(); break;
+      case 'goal': S.ans.goal = v; S.planResult = null; await saveAnswers(); next(); break;
+      case 'gym': S.ans.gym = v === 'true'; document.querySelectorAll('[data-act="gym"]').forEach((b) => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); document.getElementById('gym-more').hidden = !S.ans.gym; setErr('gym', ''); break;
+      case 'days': case 'time': case 'activity': S.ans[act] = act === 'days' ? Number(v) : v; document.querySelectorAll(`[data-act="${act}"]`).forEach((b) => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); setErr(act, ''); break;
+      case 'training-next': {
+        S.ans.schedule = (document.getElementById('f-schedule') || {}).value || '';
+        const res = C.validateTraining(S.ans);
+        ['gym', 'days', 'time', 'activity'].forEach((k) => setErr(k, res.errors[k] || ''));
+        if (!res.ok) return;
+        Object.assign(S.ans, res.values); S.planResult = null; S.extra = []; S.asks = 0; await saveAnswers(); next(); break;
+      }
+      case 'ask-send': { const a = (document.getElementById('f-ask') || {}).value.trim(); if (!a) return; S.extra.push({ q: S.pendingQ, a }); S.planResult = null; S.planAgain = true; R.plan(); break; }
+      case 'approve': await approve(); break;
+      case 'manual': S.planResult.plan = Object.assign({}, S.planResult.plan); drawPlan(true); break;
+      case 'manual-cancel': drawPlan(false); break;
+      case 'manual-save': {
+        const res = C.validateManual({ calories: (document.getElementById('f-m-calories') || {}).value, protein: (document.getElementById('f-m-protein') || {}).value, carbs: (document.getElementById('f-m-carbs') || {}).value, fat: (document.getElementById('f-m-fat') || {}).value });
+        ['calories', 'protein', 'carbs', 'fat'].forEach((k) => setErr('m-' + k, res.errors[k] || ''));
+        if (!res.ok) return;
+        S.planResult.plan = Object.assign({}, S.planResult.plan, res.values, { manual: true }); S.planResult.note = false; S.planResult.nokey = false; S.planResult.failed = false; drawPlan(false); break;
+      }
+    }
+  });
+
+  // «تغيير الإيميل»: reveal the Settings account section (existing sign-out / sign-in), keep a small resume pill
+  function hideForSettings() {
+    close();
+    try { window.openAccount(); } catch (_) {}
+    let p = document.getElementById('onb-resume');
+    if (!p) { p = document.createElement('button'); p.id = 'onb-resume'; p.type = 'button'; p.className = 'onb-resume btn-gold'; document.body.appendChild(p); p.addEventListener('click', () => { S.signedIn = null; S.waitG = null; open(); go('account', false); }); }
+    p.textContent = tr('resume'); p.hidden = false; p.dir = S.lang === 'en' ? 'ltr' : 'rtl';
+  }
+  function hideResume() { const p = document.getElementById('onb-resume'); if (p) p.hidden = true; }
+
+  // ---------- public API ----------
+  async function loadLang() { const l = await StorageEngine.get(K.lang, null); if (l === 'ar' || l === 'en') { S.lang = l; S.langSet = true; } return S.langSet; }
+  window.Su3rahOnb = {
+    S, core: C,
+    lang() { return S.lang; },
+    // Returns true when the intro was shown. Returning users (su3rah_intro_v2 set) skip it entirely.
+    async start() {
+      await loadLang();
+      const done = await StorageEngine.get(K.intro, null);
+      if (done) return false;
+      await loadSaved();
+      open(); S.hist = [];
+      S.step = null;
+      go(S.langSet ? 'account' : 'welcome', false);
+      return true;
+    },
+    // Settings → «تعديل الخطة»: re-open on the plan (or on the basics when none were ever saved)
+    async editPlan() {
+      await loadLang(); await loadSaved(); S.edit = true; S.hist = []; S.step = null; S.planResult = null; S.suggestion = null;
+      const ok = basicsValid() && S.ans.goal && S.ans.activity;
+      open(); go(ok ? 'plan' : (basicsValid() ? 'goal' : 'basics'), false);
+    },
+    async changeEmail() { try { if (S.me || document.getElementById('account-in') && !document.getElementById('account-in').classList.contains('hidden')) await window.signOutGoogle(); } catch (_) {} window.openSignIn(); },
+    async setLang(l) { S.lang = l === 'en' ? 'en' : 'ar'; S.langSet = true; await store(K.lang, S.lang); }
+  };
+})();
   </script>
 
   <!-- ================= FIRST-RUN NAME PROMPT (saves under the existing su3rah_username key) ================= -->
