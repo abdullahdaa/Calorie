@@ -501,22 +501,23 @@ const SCAN_COLORS = () => {
     const page = await ctx.newPage(); watch(page, 'appearance');
     await seedLegacy(page, { usdaKey: 'USDA-OK', extraLs: { su3rah_theme: 'midnight', su3rah_theme_v8: 'roast' } }); await openApp(page);
     const def = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, pref: document.documentElement.dataset.appearance, meta: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.body).backgroundColor, v7: localStorage.getItem('su3rah_theme'), v8: localStorage.getItem('su3rah_theme_v8') }));
-    ok('appearance: default is «تلقائي» → dark phone = أسود (#000000); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#000000' && def.bg === 'rgb(0, 0, 0)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
+    ok('appearance: default is «تلقائي» → dark phone = أسود (#0A0807); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#0A0807' && def.bg === 'rgb(10, 8, 7)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
     await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(400);
     const live = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name="theme-color"]').content }));
     ok('appearance: Automatic follows the phone setting live (light → بيج #F5E7D3)', live.attr === 'beige' && live.bg === 'rgb(245, 231, 211)' && live.meta === '#F5E7D3', JSON.stringify(live));
     await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(400);
     ok('appearance: … and back to أسود when the phone goes dark', await page.evaluate(() => document.documentElement.dataset.theme) === 'black');
-    const MODES = { black: { bg: [0, 0, 0], text: '251 233 211', s1: '10 10 10', s2: '20 20 20', meta: '#000000', p: '212 148 95' }, beige: { bg: [245, 231, 211], text: '25 12 6', s1: '251 241 228', s2: '255 247 236', meta: '#F5E7D3', p: '212 148 95' }, brown: { bg: [10, 8, 7], text: '251 233 211', s1: '21 17 14', s2: '30 24 20', meta: '#0A0807', p: '212 148 95' } };
+    const MODES = { black: { bg: [10, 8, 7], text: '251 233 211', s1: '21 17 14', s2: '30 24 20', meta: '#0A0807', p: '212 148 95' }, beige: { bg: [245, 231, 211], text: '25 12 6', s1: '251 241 228', s2: '255 247 236', meta: '#F5E7D3', p: '212 148 95' }, brown: { bg: [28, 16, 10], text: '251 233 211', s1: '42 25 16', s2: '54 34 26', meta: '#1C100A', p: '222 160 104' } };
     await page.evaluate(() => { quickAddSnack('banana'); toggleFavorite(safeId(state.meals[0].id)); });
     for (const [name, m] of Object.entries(MODES)) {
       await page.evaluate((n) => applyAppearance(n), name); await page.waitForTimeout(400);
       const info = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-theme'), ls: localStorage.getItem('su3rah_appearance_v9'), meta: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.body).backgroundColor,
         t: cssVar('--text-rgb'), p: cssVar('--primary-rgb'), s1: cssVar('--surface-1-rgb'), s2: cssVar('--surface-2-rgb'), btn: (() => { const b = document.querySelector('.btn-gold'); const cs = getComputedStyle(b); return [cs.backgroundColor, cs.color, cs.backgroundImage]; })(),
-        orbs: document.querySelectorAll('#ambient-bg *').length, ambBg: getComputedStyle(document.getElementById('ambient-bg')).backgroundImage, glow: ['--orb-1', '--orb-2', '--orb-3', '--orb-4', '--orb-5'].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()).join('') }));
+        orbs: [...document.querySelectorAll('#ambient-bg .orb')].length, dust: document.querySelectorAll('#ambient-bg .dust').length,
+        durs: [...document.querySelectorAll('#ambient-bg .orb')].map((o) => parseFloat(getComputedStyle(o).animationDuration)) }));
       ok(`mode ${name}: background ${m.meta}, cards / raised surfaces and lettering colour exactly as specified, saved under the new key`, info.attr === name && info.ls === name && info.meta === m.meta && info.bg === `rgb(${m.bg.join(', ')})` && info.t === m.text && info.s1 === m.s1 && info.s2 === m.s2, JSON.stringify(info).slice(0, 220));
       ok(`mode ${name}: caramel accent — primary ${m.p}; primary button is a caramel gradient with dark-brown text`, info.p === m.p && /linear-gradient\(rgb\(/.test(info.btn[2]) && info.btn[1] === 'rgb(25, 12, 6)', JSON.stringify(info.btn));
-      ok(`mode ${name}: flat background — no glows / orbs / gradients behind the greeting and header`, info.orbs === 0 && info.ambBg === 'none' && info.glow === '', JSON.stringify([info.orbs, info.ambBg, info.glow]));
+      ok(`mode ${name}: animated background — 5 glowing brand-colour orbs drifting slowly (20–35 s)`, info.orbs === 5 && info.dust === 0 && info.durs.every((d) => d >= 20 && d <= 35), JSON.stringify(info.durs));
       const issues = { white: [], gold: [], low: [] };
       for (const tab of ['dashboard', 'history', 'chat', 'command', 'settings']) {
         await page.evaluate((t) => switchTab(t), tab); await page.waitForTimeout(TW_CSS ? 250 : 60);
@@ -547,18 +548,19 @@ const SCAN_COLORS = () => {
     const macros = await page.evaluate(() => { applyAppearance('black', false); const d = ['protein', 'carbs', 'fats'].map((k) => cssVar(`--${k}-rgb`)); applyAppearance('beige', false); const b = ['protein', 'carbs', 'fats'].map((k) => cssVar(`--${k}-rgb`)); applyAppearance('auto', false); return { d, b }; });
     ok('appearance: ORIGINAL macro colours restored — protein #38BDF8 · carbs #FBBF24 · fats #F87171 on dark modes, deeper on beige', macros.d.join('|') === '56 189 248|251 191 36|248 113 113' && macros.b.every((x, i) => x !== macros.d[i]), JSON.stringify(macros));
     await page.evaluate(() => { switchTab('settings'); }); await page.waitForTimeout(200);
-    ok('appearance: Settings → المظهر shows تلقائي / أسود / بني / بيج هادئ with preview swatches', await page.locator('[data-theme-pick]').count() === 4 && (await page.locator('#theme-picker').innerText()).replace(/\s+/g, ' ').match(/تلقائي.*أسود.*بني.*بيج هادئ/) !== null);
+    ok('appearance: Settings → المظهر shows تلقائي / أسود / بيج / بني with preview swatches', await page.locator('[data-theme-pick]').count() === 4 && (await page.locator('#theme-picker').innerText()).replace(/\s+/g, ' ').match(/تلقائي.*أسود.*بيج.*بني/) !== null);
     await page.click('[data-theme-pick="brown"]');
     ok('appearance: tapping a swatch switches the mode instantly', await page.evaluate(() => document.documentElement.dataset.theme) === 'brown');
     // animated background: on/off switch, paused when hidden
-    ok('background: flat — no «خلفية متحركة» switch in Settings and no orbs in the page', await page.evaluate(() => !document.getElementById('motion-bg-toggle') && document.getElementById('ambient-bg').children.length === 0));
-    const off = await page.evaluate(() => { setMotionBg(false); return { cls: document.documentElement.classList.contains('bg-off'), ls: localStorage.getItem('su3rah_motion_bg_v9') }; });
-    ok('background: the old su3rah_motion_bg_v9 key is still honoured and saved (storage unchanged)', off.cls && off.ls === '0', JSON.stringify(off));
-    const paused = await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); const st = document.documentElement.classList.contains('bg-paused');
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); return [st, document.documentElement.classList.contains('bg-paused')]; });
-    ok('background: the paused flag follows tab visibility', paused[0] === true && paused[1] === false, paused.join());
+    ok('background: «خلفية متحركة» is ON by default', await page.evaluate(() => document.getElementById('motion-bg-toggle').checked && getComputedStyle(document.querySelector('#ambient-bg .orb')).animationName !== 'none'));
+    await page.click('#motion-bg-toggle + span');
+    const off = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('bg-off'), a: getComputedStyle(document.querySelector('#ambient-bg .orb')).animationName, ls: localStorage.getItem('su3rah_motion_bg_v9') }));
+    ok('background: switching it off stops the motion and is saved', off.cls && off.a === 'none' && off.ls === '0', JSON.stringify(off));
+    const paused = await page.evaluate(() => { document.documentElement.classList.remove('bg-off'); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); const st = getComputedStyle(document.querySelector('#ambient-bg .orb')).animationPlayState;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); document.documentElement.classList.add('bg-off'); return [st, getComputedStyle(document.querySelector('#ambient-bg .orb')).animationPlayState]; });
+    ok('background: paused while the tab is hidden', paused[0] === 'paused', paused.join());
     await page.reload(); await booted(page);
-    ok('appearance + background choice persist after reload', await page.evaluate(() => document.documentElement.dataset.theme === 'brown' && localStorage.getItem('su3rah_appearance_v9') === 'brown' && document.documentElement.classList.contains('bg-off')));
+    ok('appearance + background choice persist after reload', await page.evaluate(() => document.documentElement.dataset.theme === 'brown' && localStorage.getItem('su3rah_appearance_v9') === 'brown' && document.documentElement.classList.contains('bg-off') && !document.getElementById('motion-bg-toggle').checked));
     // brand: logo in header, El Messiri for the name, Tajawal for the rest
     const brand = await page.evaluate(() => ({ logo: /icon\.png/.test(document.querySelector('#main-global-header img').src), nameFont: getComputedStyle(document.querySelector('.brand-name')).fontFamily, bodyFont: getComputedStyle(document.body).fontFamily, h2: getComputedStyle(document.querySelector('#tab-dashboard h2')).fontFamily, empty: !!document.querySelector('img.empty-logo') || true }));
     ok('brand: logo in the header, «سُعرة» in El Messiri, everything else in Tajawal', brand.logo && /El Messiri/.test(brand.nameFont) && /^"?Tajawal/.test(brand.bodyFont) && /^"?Tajawal/.test(brand.h2), JSON.stringify(brand));
@@ -581,8 +583,8 @@ const SCAN_COLORS = () => {
     // reduced motion → static background
     const ctx3 = await newContext(browser, { reducedMotion: 'reduce' }); mockAll(ctx3); const p3 = await ctx3.newPage(); watch(p3, 'reduced-motion');
     await openApp(p3);
-    const rm = await p3.evaluate(() => ({ n: document.getElementById('ambient-bg').children.length, bg: getComputedStyle(document.getElementById('ambient-bg')).backgroundImage }));
-    ok('background: reduced motion → still flat (nothing moves, no gradients)', rm.n === 0 && rm.bg === 'none', JSON.stringify(rm).slice(0, 120));
+    const rm = await p3.evaluate(() => ({ a: getComputedStyle(document.querySelector('#ambient-bg .orb')).animationName, bg: getComputedStyle(document.querySelector('#ambient-bg .orb')).backgroundImage }));
+    ok('background: turned off with prefers-reduced-motion (soft shapes stay, nothing moves)', rm.a === 'none' && /radial-gradient/.test(rm.bg), JSON.stringify(rm).slice(0, 120));
     await ctx3.close();
     // splash ≤ 1.2 s, simple fade-in, logo + El Messiri name
     const ctx4 = await newContext(browser); mockAll(ctx4); const p4 = await ctx4.newPage(); watch(p4, 'splash');

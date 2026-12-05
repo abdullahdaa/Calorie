@@ -7,8 +7,8 @@
   - Gemini عبر Interactions API (POST /v1beta/interactions) مع محوّل generateContent احتياطي لنفس النموذج،
     والنماذج الحالية فقط (3.8 Flash / 3.6 Flash / 3.5 Flash Lite) مع ListModels لمفتاحك، وخطأ كل نموذج يظهر كما هو،
     ولوحة «تشخيص الاتصال» في الإعدادات.
-  - التصميم: أسود صافٍ #000000 (الافتراضي في الوضع الداكن) / بني (اختياري فقط) / بيج هادئ، لمسة كراميل #D4945F،
-    ألوان الماكروز الأصلية، شارات مصادر ملونة، وخلفية مسطحة بلا توهجات أو تدرجات.
+  - التصميم: أسود دافئ غني / بني شوكولاتة / بيج، لمسة كراميل #D4945F، ألوان الماكروز الأصلية، شارات مصادر ملونة،
+    وخلفية متحركة من كرات متوهجة بألوان الهوية.
   - «سُعرة» هو المدرب: ردود طويلة مفصلة دائماً، صور وصوت ويوتيوب وروابط، وتسجيل الوجبات من المحادثة بالأرقام من محرك
     التغذية (منتجاتي ← الجدول العربي ← USDA ← تقدير)، ويسأل عند الغموض قبل الحفظ.
   - حماية البيانات: لا تُعاد تسمية أي مخزن قديم؛ البيانات الجديدة بمفاتيح جديدة فقط.
@@ -21,7 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>سُعرة</title>
   <meta name="description" content="سُعرة: متتبع السعرات والماكروز الذكي بأرقام USDA الموثوقة ومدرب تغذية ولياقة ذكي، يعمل محلياً على جهازك." />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#0A0807" />
   <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -32,7 +32,7 @@
        The old theme keys (su3rah_theme, su3rah_theme_v8) are left untouched. -->
   <script>
     (function () {
-      var BG = { black: '#000000', beige: '#F5E7D3', brown: '#0A0807' };
+      var BG = { black: '#0A0807', beige: '#F5E7D3', brown: '#1C100A' };
       var pref = 'auto';
       try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
@@ -89,26 +89,25 @@
     /* ================= DESIGN TOKENS (V10) — rich, warm and colourful; the brand stays the icon =================
        Brand: beige «سُعرة» #FBE9D3 on dark brown #190C06. Accent: caramel #D4945F (hover #C07F4A).
        Macros (the original colours): protein #38BDF8 · carbs #FBBF24 · fats #F87171 · success #4ADE80 (deeper on beige). */
-    /* black = the dark theme (default for «تلقائي» on a dark phone): true black, every neutral value has R = G = B (no brown tint).
-       page #000000 · cards #0A0A0A · raised surfaces #141414 (surface-3 #1F1F1F). Beige lettering, caramel accent, macros: unchanged. */
     :root, [data-theme="black"] {
-      --bg-rgb: 0 0 0; --surface-1-rgb: 10 10 10; --surface-2-rgb: 20 20 20; --surface-3-rgb: 31 31 31;
-      --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 150 133 116;
-      --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 228 168 112; --on-primary-rgb: 25 12 6;
-      --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
-      --hairline-rgb: 251 233 211; --line-a: .08; --line-strong-a: .16;
-      --ring-a: #D4945F; --ring-b: #EDBB8A; --ring-c: #FBE9D3; --ring-glow: rgba(212, 148, 95, .55);
-      --shadow-rgb: 0 0 0; --card-hi: rgba(251, 233, 211, .06);
-    }
-    /* brown = «بني», a selectable theme only (never the default, never an accent). Values = the former dark-brown "black" block, unchanged. */
-    [data-theme="brown"] {
       --bg-rgb: 10 8 7; --surface-1-rgb: 21 17 14; --surface-2-rgb: 30 24 20; --surface-3-rgb: 41 33 27;
       --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 150 133 116;
       --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 228 168 112; --on-primary-rgb: 25 12 6;
       --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
       --hairline-rgb: 251 233 211; --line-a: .08; --line-strong-a: .16;
+      --orb-1: rgba(212, 148, 95, .30); --orb-2: rgba(245, 158, 11, .16); --orb-3: rgba(156, 74, 26, .34); --orb-4: rgba(251, 233, 211, .09); --orb-5: rgba(232, 121, 63, .16);
       --ring-a: #D4945F; --ring-b: #EDBB8A; --ring-c: #FBE9D3; --ring-glow: rgba(212, 148, 95, .55);
       --shadow-rgb: 0 0 0; --card-hi: rgba(251, 233, 211, .06);
+    }
+    [data-theme="brown"] {
+      --bg-rgb: 28 16 10; --surface-1-rgb: 42 25 16; --surface-2-rgb: 54 34 26; --surface-3-rgb: 67 44 33;
+      --text-rgb: 251 233 211; --text-muted-rgb: 210 186 163; --text-faint-rgb: 163 139 118;
+      --primary-rgb: 222 160 104; --primary-hover-rgb: 205 140 86; --primary-ink-rgb: 236 178 122; --on-primary-rgb: 25 12 6;
+      --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
+      --hairline-rgb: 251 233 211; --line-a: .10; --line-strong-a: .19;
+      --orb-1: rgba(226, 156, 96, .34); --orb-2: rgba(245, 158, 11, .18); --orb-3: rgba(120, 52, 18, .55); --orb-4: rgba(251, 233, 211, .10); --orb-5: rgba(236, 120, 60, .20);
+      --ring-a: #DEA068; --ring-b: #F0C394; --ring-c: #FBE9D3; --ring-glow: rgba(232, 160, 100, .6);
+      --shadow-rgb: 8 3 1; --card-hi: rgba(251, 233, 211, .07);
     }
     [data-theme="beige"] {
       --bg-rgb: 245 231 211; --surface-1-rgb: 251 241 228; --surface-2-rgb: 255 247 236; --surface-3-rgb: 238 220 196;
@@ -116,6 +115,7 @@
       --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 140 78 30; --on-primary-rgb: 25 12 6;
       --protein-rgb: 3 100 154; --carbs-rgb: 154 74 7; --fats-rgb: 185 28 28; --success-rgb: 20 106 55; --danger-rgb: 185 28 28; --warn-rgb: 154 74 7;
       --hairline-rgb: 25 12 6; --line-a: .09; --line-strong-a: .17;
+      --orb-1: rgba(255, 178, 130, .55); --orb-2: rgba(212, 148, 95, .32); --orb-3: rgba(240, 160, 96, .30); --orb-4: rgba(255, 246, 234, .85); --orb-5: rgba(255, 196, 160, .45);
       --ring-a: #B8692F; --ring-b: #D4945F; --ring-c: #EDB988; --ring-glow: rgba(212, 148, 95, .45);
       --shadow-rgb: 92 52 22; --card-hi: rgba(255, 255, 255, .5);
     }
@@ -147,8 +147,13 @@
     }
     @media (min-width: 1024px) { body { padding-bottom: 4rem; } }
 
-    /* ---------- Flat background: a plain layer in the theme colour — no glows, orbs or gradients behind the greeting / header in any theme. ---------- */
+    /* ---------- Calm animated background (brand tones only) ----------
+       Very soft blurred shapes, slightly lighter / darker than the background, drifting over 30–40 s.
+       Transform-only animation (GPU). Off: Settings → «خلفية متحركة», prefers-reduced-motion, or a hidden tab. */
     .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; background: var(--bg); }
+    .ambient .orb { position: absolute; border-radius: 50%; will-change: transform; transform: translate3d(0, 0, 0); backface-visibility: hidden; }
+    html.bg-paused .ambient .orb { animation-play-state: paused; }
+    html.bg-off .ambient .orb { animation: none; }
     #main-content-wrapper, header { position: relative; z-index: 1; }
 
     ::selection { background: rgb(var(--text-rgb) / .22); color: var(--text); }
@@ -443,6 +448,17 @@
     [data-theme="beige"] .text-primary { color: var(--primary-ink) !important; }
     .text-primary-ink { color: var(--primary-ink); }
 
+    /* Animated glowing orbs (brand tones) */
+    .ambient .orb:nth-child(1) { width: 78vmax; height: 78vmax; top: -34vmax; right: -26vmax; background: radial-gradient(closest-side, var(--orb-1), transparent 72%); animation: orbA 26s ease-in-out infinite alternate; }
+    .ambient .orb:nth-child(2) { width: 62vmax; height: 62vmax; top: 22vh; left: -30vmax; background: radial-gradient(closest-side, var(--orb-2), transparent 72%); animation: orbB 23s ease-in-out infinite alternate; }
+    .ambient .orb:nth-child(3) { width: 70vmax; height: 70vmax; bottom: -34vmax; right: -12vmax; background: radial-gradient(closest-side, var(--orb-3), transparent 72%); animation: orbC 29s ease-in-out infinite alternate; }
+    .ambient .orb:nth-child(4) { width: 40vmax; height: 40vmax; top: 38vh; right: 8vw; background: radial-gradient(closest-side, var(--orb-4), transparent 72%); animation: orbD 21s ease-in-out infinite alternate; opacity: 1; }
+    .ambient .orb:nth-child(5) { width: 46vmax; height: 46vmax; top: -8vh; left: 4vw; background: radial-gradient(closest-side, var(--orb-5), transparent 72%); animation: orbE 31s ease-in-out infinite alternate; }
+    @keyframes orbE { 0% { transform: translate3d(0, 0, 0) scale(.92); } 100% { transform: translate3d(14vw, 22vh, 0) scale(1.1); } }
+    @keyframes orbA { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(-12vmax, 14vmax, 0) scale(1.12); } }
+    @keyframes orbB { 0% { transform: translate3d(0, 0, 0) scale(1.04); } 100% { transform: translate3d(16vmax, -8vmax, 0) scale(.92); } }
+    @keyframes orbC { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(-10vmax, -12vmax, 0) scale(1.1); } }
+    @keyframes orbD { 0% { transform: translate3d(0, 0, 0) scale(.9); } 100% { transform: translate3d(-14vw, -18vh, 0) scale(1.08); } }
 
     /* Cards: soft depth + a faint top highlight */
     .lux-card { background: linear-gradient(180deg, rgb(var(--surface-1-rgb) / .96), rgb(var(--surface-1-rgb) / .92)); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: var(--radius); }
@@ -492,6 +508,7 @@
     /* Calorie ring: caramel → beige with a soft glow */
     .ring-glow { filter: drop-shadow(0 0 10px var(--ring-glow)); }
     .cal-hero { position: relative; }
+    .cal-hero::before { content: ''; position: absolute; inset: -10% -10% auto; height: 70%; background: radial-gradient(closest-side, rgb(var(--primary-rgb) / .16), transparent); pointer-events: none; }
 
     /* Macro cards: side accent, icon chip, coloured progress */
     .macro-card { position: relative; overflow: hidden; }
@@ -526,13 +543,13 @@
     .scan-frame i:nth-child(4) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
     .scan-laser { position: absolute; inset-inline: 6px; top: 50%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #F87171, transparent); box-shadow: 0 0 12px #F87171; animation: laser 1.8s ease-in-out infinite alternate; }
     @keyframes laser { from { transform: translateY(-38px); } to { transform: translateY(38px); } }
-    .scan-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #FBE9D3; background: rgba(0, 0, 0, .55); border: 1px solid rgba(251, 233, 211, .25); backdrop-filter: blur(6px); }
+    .scan-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #FBE9D3; background: rgba(10, 8, 7, .55); border: 1px solid rgba(251, 233, 211, .25); backdrop-filter: blur(6px); }
     .scan-btn.is-on { background: #D4945F; color: #190C06; }
-    .scan-badge { font-size: 10px; font-weight: 800; color: #FBE9D3; background: rgba(0, 0, 0, .55); border: 1px solid rgba(251, 233, 211, .2); border-radius: 999px; padding: 2px 8px; }
+    .scan-badge { font-size: 10px; font-weight: 800; color: #FBE9D3; background: rgba(10, 8, 7, .55); border: 1px solid rgba(251, 233, 211, .2); border-radius: 999px; padding: 2px 8px; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-      .skeleton::after, .typing i, #splash .logo, .scan-laser { animation: none !important; }
+      .ambient .orb, .skeleton::after, .typing i, #splash .logo, .scan-laser { animation: none !important; }
     }
   </style>
 <script>
@@ -552,9 +569,9 @@
 </head>
 
 <body>
-  <div class="ambient" id="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient" id="ambient-bg" aria-hidden="true"><div class="orb"></div><div class="orb"></div><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
   <script>
-    /* Keeps the html.bg-paused flag in step with the tab (the glow orbs were removed; the flag and the su3rah_motion_bg_v9 key stay for compatibility) */
+    /* Pause the ambient animation while the tab is hidden (it is also off with reduced motion or Settings → خلفية متحركة) */
     (function () {
       var sync = function () { document.documentElement.classList.toggle('bg-paused', document.hidden); };
       document.addEventListener('visibilitychange', sync); sync();
@@ -1009,9 +1026,15 @@
           <div>
             <p class="eyebrow" dir="ltr">Appearance</p>
             <h2 id="h-theme" class="section-title text-2xl font-bold text-ink mt-1">المظهر</h2>
-            <p class="text-xs text-muted mt-1">«تلقائي» يتبع إعداد جوالك (داكن ← أسود، فاتح ← بيج هادئ). البني والبيج الهادئ والأسود اختياريان من هنا.</p>
+            <p class="text-xs text-muted mt-1">ألوان سُعرة من أيقونتها: البني والبيج والأسود. «تلقائي» يتبع إعداد جوالك (داكن ← أسود، فاتح ← بيج).</p>
           </div>
           <div id="theme-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="المظهر"></div>
+          <div class="lux-card rounded-3xl p-4">
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <span><span class="text-sm font-bold text-ink block">خلفية متحركة</span><span class="text-[12px] text-muted">أشكال ناعمة بألوان الأيقونة تتحرك ببطء شديد. تتوقف تلقائياً مع «تقليل الحركة» وعند إخفاء التطبيق.</span></span>
+              <span class="switch"><input type="checkbox" id="motion-bg-toggle" onchange="setMotionBg(this.checked)" /><span></span></span>
+            </label>
+          </div>
         </section>
 
         <!-- ===== سُعرة COACH ===== -->
@@ -1770,13 +1793,13 @@
     const USDA_PROXY = '/api/usda/search';   // server-side USDA key (env USDA_API_KEY); the browser never holds one
     const OFF_BASE = 'https://world.openfoodfacts.org/api/v2/product';
 
-    // Appearance modes: «تلقائي» (default, follows the phone) · أسود (true black) · بني (selectable only) · بيج هادئ.
+    // Three appearance modes built only from the icon colours (+ a soft warm black). «auto» follows the phone.
     const MODES = {
-      black: { name: 'أسود', bg: '#000000', s: '#0A0A0A', r: '#141414', t: '#FBE9D3', a: '#D4945F' },
-      brown: { name: 'بني', bg: '#0A0807', s: '#15110E', r: '#1E1814', t: '#FBE9D3', a: '#D4945F' },
-      beige: { name: 'بيج هادئ', bg: '#F5E7D3', s: '#FBF1E4', r: '#FFF7EC', t: '#190C06', a: '#D4945F' }
+      black: { name: 'أسود', bg: '#0A0807', s: '#15110E', r: '#1E1814', t: '#FBE9D3', a: '#D4945F' },
+      beige: { name: 'بيج', bg: '#F5E7D3', s: '#FBF1E4', r: '#FFF7EC', t: '#190C06', a: '#D4945F' },
+      brown: { name: 'بني', bg: '#1C100A', s: '#2A1910', r: '#36221A', t: '#FBE9D3', a: '#DEA068' }
     };
-    const APPEARANCES = ['auto', 'black', 'brown', 'beige'];
+    const APPEARANCES = ['auto', 'black', 'beige', 'brown'];
     const BRAND = { brown: '#190C06', beige: '#FBE9D3' };
 
     const $id = (id) => document.getElementById(id);
@@ -1847,9 +1870,9 @@
       const sw = (m) => `<span style="position:absolute;inset:0;background:${m.bg}"></span><span style="position:absolute;top:12px;right:10px;left:34%;height:14px;border-radius:5px;background:${m.s};border:1px solid ${m.t}22"></span><span style="position:absolute;top:32px;right:10px;width:40%;height:5px;border-radius:3px;background:${m.t};opacity:.85"></span><span style="position:absolute;top:42px;right:10px;width:26%;height:4px;border-radius:3px;background:${m.t};opacity:.45"></span><span style="position:absolute;left:10px;bottom:10px;width:24px;height:24px;border-radius:50%;border:3px solid ${m.a};box-shadow:0 0 10px ${m.a}88"></span><span style="position:absolute;right:10px;bottom:12px;display:flex;gap:3px"><i style="width:7px;height:7px;border-radius:50%;background:#38BDF8"></i><i style="width:7px;height:7px;border-radius:50%;background:#FBBF24"></i><i style="width:7px;height:7px;border-radius:50%;background:#F87171"></i></span>`;
       const opts = [
         { k: 'auto', name: 'تلقائي', sub: 'يتبع جوالك', prev: `<span style="position:absolute;inset:0">${sw(MODES.beige)}</span><span style="position:absolute;inset:0;clip-path:polygon(0 0,58% 0,42% 100%,0 100%)">${sw(MODES.black)}</span>` },
-        { k: 'black', name: MODES.black.name, sub: 'أسود صافٍ', prev: sw(MODES.black) },
-        { k: 'brown', name: MODES.brown.name, sub: 'بني داكن', prev: sw(MODES.brown) },
-        { k: 'beige', name: MODES.beige.name, sub: 'بيج الأيقونة', prev: sw(MODES.beige) }
+        { k: 'black', name: MODES.black.name, sub: 'أسود دافئ فاخر', prev: sw(MODES.black) },
+        { k: 'beige', name: MODES.beige.name, sub: 'بيج الأيقونة', prev: sw(MODES.beige) },
+        { k: 'brown', name: MODES.brown.name, sub: 'شوكولاتة داكنة فاخرة', prev: sw(MODES.brown) }
       ];
       box.innerHTML = opts.map((o) => `
         <button type="button" role="radio" aria-checked="${cur === o.k}" onclick="applyAppearance('${o.k}')" data-theme-pick="${o.k}" class="theme-swatch press ${cur === o.k ? 'is-on' : ''}">
