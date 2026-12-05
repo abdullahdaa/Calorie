@@ -60,7 +60,8 @@
   <link rel="preconnect" href="https://accounts.google.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" /></noscript>
 
   <!-- Tailwind CDN — every colour is a theme variable, so switching a theme recolours everything -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -8709,6 +8710,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Every failure point logs "[su3rah-auth] <step>: ..." with console.error AND shows an Arabic message in the sign-in panel.
     // Tokens / cookies are never logged.
     const KEY_SUB = 'su3rah_google_sub';
+    const KEY_ME = 'su3rah_google_me';                    // last verified {sub,name,email}: shown at once on launch while the server check runs in the background
     const TAG = '[su3rah-auth]';
     const STEP_MS = () => window.__AUTH_STEP_MS || 20000;                          // every network call in sign-in (a slow phone connection needs more than 10 s — 10 s made sign-in fail where it used to just take a while)
     const GSI_MS = () => window.__AUTH_GSI_MS || 30000;                          // the Google script (~280 KB) is the slowest step
@@ -8720,10 +8722,11 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     const mark = (step, t0) => { timings[step] = Math.round(performance.now() - t0); console.info(TAG + ' timing ' + step + '=' + timings[step] + 'ms'); };
     class StepTimeout extends Error {}
     // fetch with a hard 10 s limit; a timeout throws StepTimeout (logged by the caller with the step name)
-    async function fetchStep(url, init) {
-      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), STEP_MS());
+    async function fetchStep(url, init, ms) {
+      const lim = ms || STEP_MS();
+      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), lim);
       try { return await fetch(url, { ...(init || {}), signal: ctrl.signal }); }
-      catch (e) { if (ctrl.signal.aborted) throw new StepTimeout('timeout after ' + STEP_MS() + 'ms'); throw e; }
+      catch (e) { if (ctrl.signal.aborted) throw new StepTimeout('timeout after ' + lim + 'ms'); throw e; }
       finally { clearTimeout(t); }
     }
     // reading the body is part of the step and is bounded too
@@ -8756,14 +8759,15 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     }
 
     // Returns the verified user or null. `why` tells the caller what went wrong (status / reason), for diagnostics.
-    async function fetchMe(fresh, retries) {
+    async function fetchMe(fresh, retries, ms) {
       let why = '';
       const t0 = performance.now();
+      const remembered = me;       // shown at launch from KEY_ME; kept through timeouts / offline / 5xx (a cold network must not look like «signed out»)
       // A definitive 401 means «signed out». Anything else (timeout, offline, 5xx, a deploy in progress) is retried before the UI shows signed-out.
       for (let attempt = 0; ; attempt++) {
       why = '';
       try {
-        const r = await fetchStep('/api/me', { credentials: 'same-origin', cache: 'no-store' });
+        const r = await fetchStep('/api/me', { credentials: 'same-origin', cache: 'no-store' }, ms);
         if (r.ok) {
           const j = await bodyStep(r.json());            // a static-hosting fallback returns HTML → throws → treated as signed-out
           me = j && j.sub ? j : null;
@@ -8773,11 +8777,13 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         me = null; why = e instanceof StepTimeout ? 'timeout' : 'unreachable_or_not_json';
         
       }
-      if (me || why === 'http_401' || attempt >= (retries || 0)) break;
+      if ((me && !why) || why === 'http_401' || attempt >= (retries || 0)) break;
       await new Promise((res) => setTimeout(res, 1200 * (attempt + 1)));
       }
       mark('me', t0);
-      if (me) { try { localStorage.setItem(KEY_SUB, me.sub); } catch (_) {} }
+      if (why && why !== 'http_401' && remembered) { me = remembered; fetchMe.stale = true; } else fetchMe.stale = false;   // transient failure: keep the remembered account
+      if (me && !fetchMe.stale) { try { localStorage.setItem(KEY_SUB, me.sub); localStorage.setItem(KEY_ME, JSON.stringify({ sub: me.sub, name: me.name || '', email: me.email || '' })); } catch (_) {} }
+      if (!me && why === 'http_401') { try { localStorage.removeItem(KEY_ME); } catch (_) {} }
       paint(fresh);
       fetchMe.why = why;
       return me;
@@ -8926,18 +8932,20 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     window.signOutGoogle = async function () {
       try { await fetchStep('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { console.error(TAG + ' logout: ' + (e instanceof StepTimeout ? e.message : 'network error: ' + (e && e.message))); }
       try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (_) {}
-      me = null; paint();   // local data (meals, chats, goals, settings, su3rah_google_sub) is deliberately untouched
+      me = null; try { localStorage.removeItem(KEY_ME); } catch (_) {} paint();   // local data (meals, chats, goals, settings, su3rah_google_sub) is deliberately untouched
       showToast('تم تسجيل الخروج', { icon: 'check' });
     };
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('modal-signin').classList.contains('hidden')) closeSignIn(); });
+    // Launch: show the last verified account straight away (avatar, no «sign in» button, sync starts); the server check below confirms or corrects it.
+    try { const c = JSON.parse(localStorage.getItem(KEY_ME) || 'null'); if (c && c.sub) me = c; } catch (_) {}
     paint();
     // Warm-up: fetch the client id and the Google script in the background while the user reads the app, so the sign-in sheet opens instantly.
     // Silent: a failure here only clears the cache; tapping «تسجيل الدخول» retries with visible status.
     const warmUp = () => { if (me) return; getClientId().then((id) => id && loadGsi()).catch(() => {}).finally(() => { const st = el('signin-status'); if (el('modal-signin').classList.contains('hidden') && st) { st.textContent = ''; const rb = el('signin-retry'); if (rb) rb.classList.add('hidden'); } }); };
-    window.addEventListener('load', () => setTimeout(warmUp, 2500));
+    setTimeout(warmUp, 1500);                  // not on 'load': that waits for fonts / Tailwind, which is exactly what is slow on a cold start
     // Boot check: retry transient failures; if a previously signed-in user ends up signed out, say why (so «logged out after an update» is diagnosable).
-    fetchMe(false, 2).then((u) => {
+    fetchMe(false, 2, 8000).then((u) => {
       let was = false; try { was = !!localStorage.getItem(KEY_SUB); } catch (_) {}
       if (u || !was) return;
       const why = fetchMe.why;
