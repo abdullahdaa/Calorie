@@ -198,6 +198,9 @@
       border-radius: 12px; padding: .65rem .85rem; font-size: 14px; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
     .field:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px rgb(var(--tint-rgb) / .1); }
     .field::placeholder { color: var(--text-faint); }
+    /* API-key fields are plain text inputs masked with CSS: a type=password field makes Chrome / Google Password Manager keep asking «Save password?» */
+    .key-mask { -webkit-text-security: disc; text-security: disc; }
+    .key-mask.shown { -webkit-text-security: none; text-security: none; }
     select.field { appearance: none; -webkit-appearance: none; padding-left: 2rem;
       background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
       background-position: left 1rem center, left .7rem center; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
@@ -1074,7 +1077,7 @@
               </div>
               <div class="flex gap-2">
                 <div class="relative flex-1">
-                  <input id="settings-api-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." aria-label="مفتاح Gemini" class="field font-mono text-xs !pl-10" dir="ltr" />
+                  <input id="settings-api-key-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="AIza..." aria-label="مفتاح Gemini" class="field key-mask font-mono text-xs !pl-10" dir="ltr" />
                   <button type="button" onclick="toggleKeyVisibility('settings-api-key-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-muted hover:text-primary" aria-label="إظهار أو إخفاء المفتاح"><svg class="ico"><use href="#i-eye"/></svg></button>
                 </div>
                 <button onclick="saveApiKeyFromSettings()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button>
@@ -1114,7 +1117,7 @@
               </div>
               <div class="flex gap-2">
                 <div class="relative flex-1">
-                  <input id="settings-deepseek-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." aria-label="مفتاح DeepSeek" class="field font-mono text-xs !pl-10" dir="ltr" />
+                  <input id="settings-deepseek-key-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="sk-..." aria-label="مفتاح DeepSeek" class="field key-mask font-mono text-xs !pl-10" dir="ltr" />
                   <button type="button" onclick="toggleKeyVisibility('settings-deepseek-key-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-muted hover:text-primary" aria-label="إظهار أو إخفاء المفتاح"><svg class="ico"><use href="#i-eye"/></svg></button>
                 </div>
                 <button onclick="saveDeepseekKeyFromSettings()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button>
@@ -4825,7 +4828,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     // ==========================================
     function toggleKeyVisibility(inputId, btn) {
       const el = $id(inputId); if (!el) return;
-      const show = el.type === 'password'; el.type = show ? 'text' : 'password';
+      const show = !el.classList.contains('shown'); el.classList.toggle('shown', show);
       if (btn) btn.setAttribute('aria-pressed', show ? 'true' : 'false');
     }
     function saveApiKeyFromSettings() {
@@ -8136,6 +8139,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // Step 4/5 — the callback gets the credential and POSTs it; then the cookie is checked through /api/me
     async function onCredential(resp) {
       if (!resp || !resp.credential) return fail('callback', 'لم تُرجع جوجل بيانات الدخول. حاول مرة أخرى.', 'GSI callback fired without a credential' + (resp && resp.select_by ? ' (select_by=' + resp.select_by + ')' : ''));
+      showSheet();                                   // the account chooser has no sheet of its own: show progress / errors here
       setStatus('جارٍ التحقق…');
       let r, body = null;
       const t0 = performance.now();
@@ -8174,9 +8178,34 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       if (u.name) showToast('أهلاً يا ' + u.name, { icon: 'sparkles' });
     }
 
+    function showSheet() { const m = el('modal-signin'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function renderButton(cid) {
+      const wrap = el('g-btn-wrap'); wrap.innerHTML = '';
+      google.accounts.id.renderButton(wrap, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ar', width: 260 });
+    }
+    // One tap on «تسجيل الدخول» → Google's account chooser straight away (no second tap on «Continue with Google»).
+    // Needs the warm-up to have finished; if Google does not show the chooser (cooldown after the user closed it, blocked, unsupported)
+    // the old sheet with the Google button opens as the fallback.
+    function tryDirectChooser() {
+      if (!(clientId && window.google && google.accounts && google.accounts.id && typeof google.accounts.id.prompt === 'function')) return false;
+      const fallback = (why) => { if (me) return; console.info(TAG + ' chooser not shown (' + why + ') → sheet with button'); showSheet(); setStatus(''); try { renderButton(); } catch (e) { fail('gsi-render', 'تعذّر رسم زر جوجل (renderButton).', 'renderButton threw: ' + (e && e.message)); } };
+      try {
+        google.accounts.id.initialize({ client_id: clientId, callback: onCredential, auto_select: false, cancel_on_tap_outside: false, use_fedcm_for_prompt: true });
+        google.accounts.id.prompt((n) => {
+          try {
+            if (n.isNotDisplayed && n.isNotDisplayed()) fallback('not_displayed:' + (n.getNotDisplayedReason ? n.getNotDisplayedReason() : ''));
+            else if (n.isSkippedMoment && n.isSkippedMoment()) fallback('skipped:' + (n.getSkippedReason ? n.getSkippedReason() : ''));
+            else if (n.isDismissedMoment && n.isDismissedMoment() && n.getDismissedReason && n.getDismissedReason() !== 'credential_returned') fallback('dismissed:' + n.getDismissedReason());
+          } catch (e) { fallback('notification_error'); }
+        });
+        return true;
+      } catch (e) { console.error(TAG + ' prompt: ' + (e && e.message)); return false; }
+    }
+
     window.openSignIn = async function () {
       if (me) { openAccount(); return; }
-      const m = el('modal-signin'); m.classList.remove('hidden'); m.classList.add('flex');
+      if (tryDirectChooser()) return;
+      showSheet();
       const wrap = el('g-btn-wrap'); wrap.innerHTML = '';
       setStatus('جارٍ التحميل…');
       for (const k of Object.keys(timings)) delete timings[k];
