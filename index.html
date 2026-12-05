@@ -8175,16 +8175,23 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   };
 
   // ---------- local estimate + safety check ----------
-  C.bmr = (b) => 10 * b.weight + 6.25 * b.height - 5 * b.age + (b.sex === 'male' ? 5 : -161);
+  // Body fat burns far less than muscle, so for BMI >= 30 the formulas use an ADJUSTED weight (ideal + 25 % of the excess) instead of the full
+  // weight. With the full weight a 155 cm / 200 kg person got ~3 400 kcal «maintenance» — far too high.
+  C.bmi = (b) => b.weight / Math.pow(b.height / 100, 2);
+  C.isObese = (b) => C.bmi(b) >= 30;
+  C.idealWeight = (b) => (b.sex === 'male' ? 50 : 45.5) + 0.9 * Math.max(0, b.height - 152.4);   // Devine
+  C.effWeight = (b) => { if (!C.isObese(b)) return b.weight; const i = Math.min(C.idealWeight(b), b.weight); return i + 0.25 * (b.weight - i); };
+  C.bmr = (b) => 10 * C.effWeight(b) + 6.25 * b.height - 5 * b.age + (b.sex === 'male' ? 5 : -161);
   C.tdee = (b, activity) => Math.round(C.bmr(b) * (C.ACTIVITY[activity] || 1.2));
   C.floorKcal = (sex) => (sex === 'male' ? 1500 : 1200);
   C.localPlan = function (b, goal, activity) {
     const tdee = C.tdee(b, activity);
-    const k = goal === 'cut' ? 0.85 : goal === 'bulk' ? 1.1 : 1;
+    const ob = C.isObese(b);
+    const k = goal === 'cut' ? (ob ? 0.75 : 0.85) : goal === 'bulk' ? 1.1 : 1;   // a larger deficit is normal and safe for obesity (the floor below still applies)
     const cal = Math.max(C.floorKcal(b.sex) + 1, Math.round((tdee * k) / 10) * 10);
-    const perKg = goal === 'cut' ? 2 : goal === 'bulk' ? 1.8 : 1.6;
-    const protein = Math.round(Math.min(b.weight * perKg, (cal * 0.4) / 4));
-    const fat = Math.round((cal * 0.25) / 9);
+    const perKg = ob ? (goal === 'maintain' ? 1.3 : 1.6) : (goal === 'cut' ? 2 : goal === 'bulk' ? 1.8 : 1.6);   // × adjusted weight when obese
+    const protein = Math.round(Math.min(C.effWeight(b) * perKg, (cal * 0.4) / 4));
+    const fat = Math.round((cal * (ob ? 0.3 : 0.25)) / 9);                          // obese: a little more fat, fewer carbs
     const carbs = Math.max(0, Math.round((cal - protein * 4 - fat * 9) / 4));
     return { calories: cal, protein, carbs, fat, tdee, source: 'local' };
   };
@@ -8196,7 +8203,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     let reason = 'ok';
     if (!g || !fin(g.calories) || !fin(g.protein) || !fin(g.carbs) || !fin(g.fat)) reason = 'invalid';
     else if (g.calories <= C.floorKcal(ctx.basics.sex)) reason = 'floor';
-    else if (g.calories < local.tdee * 0.8 || g.calories > local.tdee * 1.2) reason = 'range';
+    else if (g.calories < (C.isObese(ctx.basics) ? Math.min(local.tdee * 0.8, local.calories * 0.9) : local.tdee * 0.8) || g.calories > local.tdee * 1.2) reason = 'range';
     else { const k = g.protein * 4 + g.carbs * 4 + g.fat * 9; if (Math.abs(k - g.calories) > g.calories * 0.25) reason = 'macros'; }
     if (reason === 'ok') return { accepted: true, reason, plan: Object.assign({}, g, { tdee: local.tdee, source: 'gemini' }), local };
     return { accepted: false, reason, plan: local, local, note: true };
@@ -8205,7 +8212,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   // ---------- Gemini contract ----------
   C.SYSTEM = 'Use only the data provided. Never guess body data or schedule. If the gym schedule is missing, ask one short question first. Respond in the selected language, under 150 words.';
   C.FORMAT_GOAL = 'Task: from the basics only, suggest the best goal. Return JSON only: {"goal":"cut|maintain|bulk","reason":"one short sentence"}.';
-  C.FORMAT_PLAN = 'Task: state the daily plan. Return JSON only: {"status":"plan","calories":number,"protein":number,"carbs":number,"fat":number,"training":"2-3 sentences"} (grams for macros). If the gym schedule is missing, return {"status":"ask","question":"one short question"} instead.';
+  C.FORMAT_PLAN = 'Task: state the daily plan. Return JSON only: {"status":"plan","calories":number,"protein":number,"carbs":number,"fat":number,"training":"2-3 sentences"} (grams for macros). If BMI (weight_kg / (height_cm/100)^2) is 30 or more, base calories and protein on an adjusted body weight (ideal weight + 25% of the excess), not on the full weight: for a goal of cut use about 25% below maintenance, protein about 1.6 g per kg of adjusted weight, and fewer carbs. If the gym schedule is missing, return {"status":"ask","question":"one short question"} instead.';
   C.GOAL_SCHEMA = { type: 'OBJECT', properties: { goal: { type: 'STRING', enum: ['cut', 'maintain', 'bulk'] }, reason: { type: 'STRING' } }, required: ['goal', 'reason'] };
   C.PLAN_SCHEMA = { type: 'OBJECT', properties: { status: { type: 'STRING', enum: ['plan', 'ask'] }, question: { type: 'STRING' }, calories: { type: 'NUMBER' }, protein: { type: 'NUMBER' }, carbs: { type: 'NUMBER' }, fat: { type: 'NUMBER' }, training: { type: 'STRING' } }, required: ['status'] };
   // Whitelist: ONLY saved answers. No key, no name, no email, no account data — ever.

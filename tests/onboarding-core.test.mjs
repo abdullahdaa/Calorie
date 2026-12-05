@@ -84,6 +84,15 @@ const smallF = { age: 50, sex: 'female', height: 150, weight: 45 };   // TDEE se
 t('check: woman floor — 1200 is rejected, even if inside ±20 % of TDEE', (() => { const c = { basics: smallF, goal: 'maintain', activity: 'light' }; const td = C.tdee(smallF, 'light'); return C.checkPlan(mk(1200), c).reason === 'floor' && td * 1.2 > 1200; })());
 t('check: woman 1250 accepted when inside the band', (() => { const c = { basics: smallF, goal: 'maintain', activity: 'light' }; return C.checkPlan(mk(1250), c).accepted; })());
 t('check: bulk — +10 % accepted, +40 % rejected', C.checkPlan(mk(Math.round(TD * 1.1)), { ...ctxM, goal: 'bulk' }).accepted && !C.checkPlan(mk(Math.round(TD * 1.4)), { ...ctxM, goal: 'bulk' }).accepted);
+// Obesity (BMI >= 30): the full body weight must not drive calories / protein (155 cm, 200 kg used to get 2940 kcal, 294 g protein on a cut).
+const big = { age: 19, sex: 'male', height: 155, weight: 200 };
+const bigCut = C.localPlan(big, 'cut', 'sedentary');
+t('obese: BMI and adjusted weight (ideal + 25 % of the excess)', C.isObese(big) && Math.abs(C.bmi(big) - 83.2) < 0.1 && C.effWeight(big) > 80 && C.effWeight(big) < 100, 'adj ' + C.effWeight(big).toFixed(1));
+t('obese 155 cm / 200 kg, cut: about 1500-1800 kcal, not ~3000', bigCut.calories >= 1500 && bigCut.calories <= 1800, JSON.stringify(bigCut));
+t('obese cut: protein 100-190 g (not 294), carbs lower than protein x 1.2, macros add up', bigCut.protein >= 100 && bigCut.protein <= 190 && bigCut.carbs < bigCut.protein * 1.2 && Math.abs(bigCut.protein * 4 + bigCut.carbs * 4 + bigCut.fat * 9 - bigCut.calories) < 25);
+t('obese woman cut stays above the 1200 floor', C.localPlan({ age: 30, sex: 'female', height: 155, weight: 200 }, 'cut', 'sedentary').calories > 1200);
+t('obese: a 3000 kcal AI plan is rejected, a 1600 one is accepted', C.checkPlan({ calories: 3000, protein: 200, carbs: 300, fat: 100 }, { basics: big, goal: 'cut', activity: 'sedentary' }).accepted === false && C.checkPlan({ calories: 1600, protein: 140, carbs: 140, fat: 53 }, { basics: big, goal: 'cut', activity: 'sedentary' }).accepted === true);
+t('non-obese people are unchanged (BMI < 30 uses the real weight)', C.effWeight(male) === male.weight && !C.isObese(male));
 t('check: garbage (NaN, missing, negative, strings) rejected', [null, {}, { calories: NaN, protein: 1, carbs: 1, fat: 1 }, { calories: 2000, protein: -5, carbs: 1, fat: 1 }, { calories: '2000', protein: 1, carbs: 1, fat: 1 }].every((x) => C.checkPlan(x, ctxM).accepted === false));
 t('check: macros that do not add up to the calories rejected', C.checkPlan({ calories: 2300, protein: 10, carbs: 10, fat: 5 }, ctxM).reason === 'macros');
 t('check: the note text is exactly the required Arabic sentence', C.NOTE.ar === 'الأرقام المعروضة تقديرية، راجع مختص إذا تبغى دقة أعلى.');
