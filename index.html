@@ -1009,6 +1009,15 @@
               <span class="min-w-0"><span id="account-name" class="text-sm font-bold text-ink block truncate"></span><span id="account-email" class="text-[12px] text-muted block truncate" dir="ltr" style="text-align:right"></span></span>
               <button type="button" onclick="signOutGoogle()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold flex-shrink-0">تسجيل الخروج</button>
             </div>
+            <div id="sync-box" class="hidden mt-3 space-y-2">
+              <p class="text-[12px] text-muted">المزامنة السحابية: <span id="sync-status" class="font-bold" aria-live="polite"></span></p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-sync-now" onclick="Su3rahSync.syncNow({ interactive: true })" class="btn-gold text-xs px-3 py-2 rounded-xl">مزامنة الآن</button>
+                <button type="button" id="btn-sync-restore" onclick="Su3rahSync.restoreFromCloud()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">استعادة من السحابة</button>
+                <button type="button" id="btn-sync-export" onclick="Su3rahSync.exportBackup()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">تصدير نسخة احتياطية</button>
+              </div>
+              <p class="text-[11px] text-muted">الصور تبقى على جهازك ولا تُرفع. مفاتيح Gemini وUSDA لا تُرفع أبداً.</p>
+            </div>
           </div>
         </section>
 
@@ -8002,6 +8011,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
         if (me) { ha.textContent = (Array.from(String(me.name || me.email || '؟').trim())[0] || '؟').toUpperCase(); ha.setAttribute('aria-label', 'الحساب: ' + (me.name || '')); }
       }
       if (me) { el('account-name').textContent = me.name || ''; el('account-email').textContent = me.email || ''; }
+      // Cloud sync listens to this (sync-client.js). Only the public Google id goes out — never a token or the cookie.
+      try { window.dispatchEvent(new CustomEvent('su3rah-auth', { detail: { user: me ? { sub: me.sub } : null } })); } catch (_) {}
     }
 
     // Returns the verified user or null. `why` tells the caller what went wrong (status / reason), for diagnostics.
@@ -8116,5 +8127,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     fetchMe();
   })();
   </script>
+  <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
+  <script src="sync-merge.js"></script>
+  <script src="sync-client.js"></script>
 </body>
 </html>
