@@ -1117,19 +1117,12 @@
                   <div><h3 class="font-bold text-ink">USDA FoodData Central</h3><p class="text-[11px] text-muted">أرقام السعرات والماكروز الموثوقة</p></div>
                 </div>
               </div>
-              <div class="flex gap-2">
-                <div class="relative flex-1">
-                  <input id="settings-usda-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="USDA API key" aria-label="مفتاح USDA" class="field font-mono text-xs !pl-10" dir="ltr" />
-                  <button type="button" onclick="toggleKeyVisibility('settings-usda-key-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-muted hover:text-primary" aria-label="إظهار أو إخفاء المفتاح"><svg class="ico"><use href="#i-eye"/></svg></button>
-                </div>
-                <button onclick="saveUsdaKeyFromSettings()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button>
-              </div>
-              <div class="flex items-center justify-between gap-2 mt-3">
+              <div class="flex items-center justify-between gap-2">
                 <p id="usda-key-status" class="text-[11px] text-muted" aria-live="polite"></p>
                 <button onclick="testUsdaConnection()" class="btn-ghost text-[11px] px-3 py-1.5 rounded-xl font-bold whitespace-nowrap inline-flex items-center gap-1"><svg class="ico"><use href="#i-zap"/></svg>اختبار الاتصال</button>
               </div>
-              <p class="text-[11px] text-muted mt-3 leading-relaxed">بدون مفتاح يُستخدم مرجع USDA مضمّن لأشهر الأطعمة. <span id="usda-cache-count" class="num"></span></p>
-              <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px]"><a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener" class="text-primary hover:underline">احصل على مفتاح USDA مجاناً</a><button onclick="clearUsdaCache()" class="text-muted hover:text-primary">مسح ذاكرة USDA المؤقتة</button></div>
+              <p class="text-[11px] text-muted mt-3 leading-relaxed">لا تحتاج مفتاحاً: البحث يمر عبر خادم سُعرة. بدون إنترنت يُستخدم مرجع USDA مضمّن لأشهر الأطعمة. <span id="usda-cache-count" class="num"></span></p>
+              <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px]"><button onclick="clearUsdaCache()" class="text-muted hover:text-primary">مسح ذاكرة USDA المؤقتة</button></div>
             </div>
             <!-- DeepSeek -->
             <div class="lux-card rounded-3xl p-5">
@@ -1763,7 +1756,6 @@
     const KEY_RESCUE_OFF = 'su3rah_legacy_rescue_off';
     // V7 keys — NEW keys only (additive)
     const KEY_THEME = 'su3rah_theme';
-    const KEY_USDA_KEY = 'su3rah_usda_api_key';
     const KEY_DS_VERIFIED = 'su3rah_deepseek_verified';
     const KEY_CHAT_MODEL = 'su3rah_chat_model_v7';
     // V8 keys — NEW keys only (additive). The V7 theme key above is left untouched.
@@ -1798,7 +1790,7 @@
     const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
     const DEEPSEEK_BASE = 'https://api.deepseek.com';
     const DEEPSEEK_FALLBACK_MODELS = ['deepseek-chat', 'deepseek-reasoner'];
-    const USDA_BASE = 'https://api.nal.usda.gov/fdc/v1';
+    const USDA_PROXY = '/api/usda/search';   // server-side USDA key (env USDA_API_KEY); the browser never holds one
     const OFF_BASE = 'https://world.openfoodfacts.org/api/v2/product';
 
     // Three appearance modes built only from the icon colours (+ a soft warm black). «auto» follows the phone.
@@ -2024,7 +2016,6 @@
       selectedDate: getTodayDateString(),
       apiKey: '',
       deepseekKey: '',
-      usdaKey: '',
       selectedModel: DEFAULT_MODEL,           // Gemini model for meal understanding / photos
       chatModel: { provider: 'gemini', model: COACH_MODEL },
       theme: document.documentElement.getAttribute('data-theme') || 'black',
@@ -2628,7 +2619,7 @@
       current: null,
       async take(reason) {
         const snap = JSON.parse(JSON.stringify({ at: Date.now(), reason, meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
-          goal: state.goalConfig, userName: state.userName, apiKey: state.apiKey, deepseekKey: state.deepseekKey, usdaKey: state.usdaKey, hasSavedGoal: !!state.hasSavedGoal, extras: state.x }));
+          goal: state.goalConfig, userName: state.userName, apiKey: state.apiKey, deepseekKey: state.deepseekKey, hasSavedGoal: !!state.hasSavedGoal, extras: state.x }));
         snap.ops = { addedMeals: [], replacedMeals: [], addedChats: [], replacedChats: [], extras: {}, settingsChanged: false };
         snap.pending = true;
         this.current = snap;
@@ -2690,9 +2681,9 @@
         ExtraStore.verified[name] = true; await saveX(name);
       }
       if (o.settingsChanged) {
-        state.goalConfig = s.goal; state.userName = s.userName; state.apiKey = s.apiKey || ''; state.deepseekKey = s.deepseekKey || ''; state.usdaKey = s.usdaKey || '';
+        state.goalConfig = s.goal; state.userName = s.userName; state.apiKey = s.apiKey || ''; state.deepseekKey = s.deepseekKey || '';
         await StorageEngine.set(KEY_GOAL, state.goalConfig); await StorageEngine.set('su3rah_username', state.userName);
-        await StorageEngine.set(KEY_API_KEY, state.apiKey); await StorageEngine.set(KEY_DEEPSEEK_KEY, state.deepseekKey); await StorageEngine.set(KEY_USDA_KEY, state.usdaKey);
+        await StorageEngine.set(KEY_API_KEY, state.apiKey); await StorageEngine.set(KEY_DEEPSEEK_KEY, state.deepseekKey);
         if (s.extras && s.extras.snacks) { state.x.snacks = s.extras.snacks; await saveX('snacks'); }
         if (s.extras && s.extras.ramadan) { state.x.ramadan = s.extras.ramadan; await saveX('ramadan'); }
         if (s.extras && s.extras.units) { state.x.units = s.extras.units; await saveX('units'); }
@@ -2717,7 +2708,7 @@
           deletedIds: { meals: [...DataGuard.tomb.meals], chats: [...DataGuard.tomb.chats] }
         }
       };
-      if (includeKeys) payload.keys = { gemini: state.apiKey || '', deepseek: state.deepseekKey || '', usda: state.usdaKey || '' };
+      if (includeKeys) payload.keys = { gemini: state.apiKey || '', deepseek: state.deepseekKey || '' };
       return payload;
     }
     async function exportAllData() {
@@ -2776,7 +2767,7 @@
       if (!meals.length && !chats.length && !hasSettings && !extras) { if (interactive) alert('لم يُعثر على بيانات سُعرة في هذا الملف.'); return null; }
       const applySettings = hasSettings && (!interactive || confirm('هل تريد أيضاً استيراد الأهداف والاسم والسمة والإعدادات من الملف؟\n(موافق = نعم، إلغاء = الإبقاء على الحالية)'));
       const keys = obj && obj.keys;
-      const applyKeys = keys && (keys.gemini || keys.deepseek || keys.usda) && (!interactive || confirm('الملف يحتوي مفاتيح API. هل تريد استخدامها على هذا الجهاز؟'));
+      const applyKeys = keys && (keys.gemini || keys.deepseek) && (!interactive || confirm('الملف يحتوي مفاتيح API. هل تريد استخدامها على هذا الجهاز؟'));
 
       await Snapshot.take('import');
       const byId = new Map(state.meals.map((m) => [String(m.id), m]));
@@ -2824,7 +2815,6 @@
       if (applyKeys) {
         if (keys.gemini) { state.apiKey = String(keys.gemini).trim(); await StorageEngine.set(KEY_API_KEY, state.apiKey); }
         if (keys.deepseek) { state.deepseekKey = String(keys.deepseek).trim(); await StorageEngine.set(KEY_DEEPSEEK_KEY, state.deepseekKey); }
-        if (keys.usda) { state.usdaKey = String(keys.usda).trim(); await StorageEngine.set(KEY_USDA_KEY, state.usdaKey); }
         ops.settingsChanged = true;
       }
       await persistMeals(); await persistChats();
@@ -3601,7 +3591,6 @@
       setVal('goal-fats-ratio', state.goalConfig.fatsRatio);
       setVal('settings-api-key-input', state.apiKey);
       setVal('settings-deepseek-key-input', state.deepseekKey);
-      setVal('settings-usda-key-input', state.usdaKey);
       renderKeyStatuses();
       renderGoalPresets();
       renderHistoryView();
@@ -3618,8 +3607,8 @@
         el.className = has ? 'text-[11px] font-bold text-primary' : 'text-[11px] text-muted';
         el.textContent = has ? savedText : emptyText;
       };
-      paint('settings-key-status', KeyStatus.gemini, !!state.apiKey, 'المفتاح محفوظ على جهازك', 'لم يُضف بعد — المدرب وفهم الوجبات يحتاجانه.');
-      paint('usda-key-status', KeyStatus.usda, !!state.usdaKey, 'المفتاح محفوظ على جهازك', 'لم يُضف بعد — سيُستخدم المرجع المضمّن.');
+      paint('settings-key-status', KeyStatus.gemini, !!state.apiKey, 'المفتاح محفوظ على جهازك ومشفّراً في حسابك عند تسجيل الدخول', 'لم يُضف بعد — المدرب وفهم الوجبات يحتاجانه.');
+      paint('usda-key-status', KeyStatus.usda, true, 'متاح للجميع عبر خادم سُعرة — بدون مفتاح منك', '');
       paint('deepseek-key-status', KeyStatus.deepseek, !!state.deepseekKey, DeepSeek.isVerified() ? 'محفوظ ومُختبَر — متاح في قائمة المدرب' : 'محفوظ — اضغط «اختبار الاتصال» لتفعيله', 'غير مضاف (اختياري).');
     }
 
@@ -5373,7 +5362,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       DataGuard.verified = { meals: true, chats: true };
       Snapshot.current = null;
       state.meals = []; state.chatSessions = []; state.activeChatId = null;
-      state.apiKey = ''; state.deepseekKey = ''; state.usdaKey = ''; state.hasSavedGoal = false;
+      state.apiKey = ''; state.deepseekKey = ''; state.hasSavedGoal = false;
       DeepSeek.verifiedTag = null; state.chatModel = { provider: 'gemini', model: COACH_MODEL };
       Object.entries(EXTRAS).forEach(([n, s]) => { state.x[n] = s.d(); ExtraStore.verified[n] = true; });
       AISettings.v = { ...AISettings.d };
@@ -5432,12 +5421,12 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       await StorageEngine.init();
       await DataGuard.loadTombstones();   // must be known before collections are merged
 
-      const [savedAI, savedName, mealsRes, savedGoal, savedGeminiKey, savedDsKey, savedModel, chatsRes, savedActiveChatId, firstRunFlag, rescueOff, savedUsda, savedChatModel, dsVerified] = await Promise.all([
+      const [savedAI, savedName, mealsRes, savedGoal, savedGeminiKey, savedDsKey, savedModel, chatsRes, savedActiveChatId, firstRunFlag, rescueOff, savedChatModel, dsVerified] = await Promise.all([
         StorageEngine.get(KEY_AI, null), StorageEngine.get('su3rah_username', null), loadCollection(KEY_MEALS, 'meals'),
         StorageEngine.get(KEY_GOAL, null), StorageEngine.get(KEY_API_KEY, ''), StorageEngine.get(KEY_DEEPSEEK_KEY, ''),
         StorageEngine.get(KEY_MODEL, DEFAULT_MODEL), loadCollection(KEY_CHAT_SESSIONS, 'chats'),
         StorageEngine.get(KEY_ACTIVE_CHAT_ID, null), StorageEngine.get(KEY_FIRST_RUN, null), StorageEngine.get(KEY_RESCUE_OFF, null),
-        StorageEngine.get(KEY_USDA_KEY, ''), StorageEngine.get(KEY_CHAT_MODEL, null), StorageEngine.get(KEY_DS_VERIFIED, null),
+        StorageEngine.get(KEY_CHAT_MODEL, null), StorageEngine.get(KEY_DS_VERIFIED, null),
         ExtraStore.loadAll()
       ]);
 
@@ -5452,7 +5441,6 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       if (savedGoal && typeof savedGoal === 'object') { state.goalConfig = { ...state.goalConfig, ...savedGoal }; state.hasSavedGoal = true; }
       state.apiKey = savedGeminiKey || '';
       state.deepseekKey = savedDsKey || '';
-      state.usdaKey = savedUsda || '';
       state.selectedModel = SUPPORTED_MODELS.some((m) => m.id === savedModel) ? savedModel : DEFAULT_MODEL;
       DeepSeek.verifiedTag = typeof dsVerified === 'string' ? dsVerified : null;
       // Remember the last chosen chat model (Gemini 3.8 Flash is the default)
@@ -5535,8 +5523,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     // and only as a last resort an AI estimate clearly labelled "تقديري".
     // =====================================================================
 
-    // Embedded USDA reference (SR Legacy, per 100 g) — used offline / without a USDA key.
-    // With a key, live USDA search results replace these and are cached in IndexedDB.
+    // Embedded USDA reference (SR Legacy, per 100 g) — used offline or when the server cannot reach USDA.
+    // Live USDA results (through /api/usda/search) replace these and are cached in IndexedDB.
     const USDA_REF = {
       rice_cooked: { d: 'Rice, white, long-grain, regular, enriched, cooked', st: 'cooked', v: [130, 2.69, 28.17, 0.28] },
       rice_raw: { d: 'Rice, white, long-grain, regular, raw, enriched', st: 'raw', v: [365, 7.13, 79.95, 0.66] },
@@ -5682,10 +5670,10 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
     // ---------- USDA FoodData Central ----------
     class UsdaError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
     const USDA_ERR = {
-      badkey: 'مفتاح USDA غير صالح — تأكد منه في الإعدادات.',
+      badkey: 'خادم سُعرة لا يستطيع الوصول إلى USDA حالياً',
       rate: 'تجاوزت حد طلبات USDA مؤقتاً — انتظر قليلاً ثم أعد المحاولة.',
-      network: 'تعذّر الوصول إلى USDA (الإنترنت أو حجب CORS من الشبكة).',
-      nokey: 'لا يوجد مفتاح USDA — يُستخدم المرجع المضمّن.',
+      network: 'تعذّر الوصول إلى خادم سُعرة للبحث في USDA (الإنترنت).',
+      nokey: 'USDA غير مهيّأ على الخادم بعد — يُستخدم المرجع المضمّن.',
       http: 'خطأ من خادم USDA.'
     };
     function usdaNutrients(food) {
@@ -5722,8 +5710,6 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       return s;
     }
     async function usdaSearch(query, st = 'n/a', { force = false } = {}) {
-      const key = String(state.usdaKey || '').trim();
-      if (!key) throw new UsdaError('nokey', USDA_ERR.nokey);
       const q = String(query || '').trim().toLowerCase().slice(0, 80); if (!q) return [];
       const ck = 'search:' + q;
       let foods = null;
@@ -5731,33 +5717,23 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       if (!foods) {
         if (navigator.onLine === false) throw new UsdaError('network', USDA_ERR.network);
         let r;
-        const url = `${USDA_BASE}/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(q)}&dataType=Foundation,SR%20Legacy&pageSize=5`;
-        try { r = await fetchWithTimeout(url, {}, 20000); } catch (_) { throw new UsdaError('network', USDA_ERR.network); }
-        if (r.status === 403 || r.status === 401) throw new UsdaError('badkey', USDA_ERR.badkey);
+        const url = `${USDA_PROXY}?query=${encodeURIComponent(q)}&dataType=Foundation,SR%20Legacy&pageSize=5`;
+        try { r = await fetchWithTimeout(url, { cache: 'no-store' }, 20000); } catch (_) { throw new UsdaError('network', USDA_ERR.network); }
+        const j = await r.json().catch(() => null);
         if (r.status === 429) throw new UsdaError('rate', USDA_ERR.rate);
-        const j = await r.json().catch(() => ({}));
-        if (j && j.error && /API_KEY/i.test(JSON.stringify(j.error))) throw new UsdaError('badkey', USDA_ERR.badkey);
-        if (!r.ok) throw new UsdaError('http', `${USDA_ERR.http} (HTTP ${r.status})`);
+        if (j && j.error === 'usda_not_configured') throw new UsdaError('nokey', USDA_ERR.nokey);
+        if (j && j.error === 'usda_key_rejected') throw new UsdaError('badkey', USDA_ERR.badkey);
+        if (!r.ok || !j) throw new UsdaError('http', `${USDA_ERR.http} (HTTP ${r.status})`);
         foods = (j.foods || []).map((f) => ({ fdcId: f.fdcId, description: f.description, dataType: f.dataType, per100: usdaNutrients(f) })).filter((f) => f.per100.kcal > 0 || f.per100.p > 0 || f.per100.f > 0 || f.per100.c > 0 || /water/i.test(f.description));
         FoodCache.put(ck, foods);
       }
       return foods.map((f) => ({ ...f, score: scoreUsda(f, q, st) })).sort((a, b) => b.score - a.score);
     }
     async function testUsdaConnection() {
-      if (!state.usdaKey) { KeyStatus.usda = { ok: false, text: 'أدخل المفتاح واحفظه أولاً.' }; renderKeyStatuses(); return; }
       KeyStatus.usda = { pending: true, text: 'جاري الاختبار مع USDA...' }; renderKeyStatuses();
       try { const r = await usdaSearch('bananas raw', 'raw', { force: true }); KeyStatus.usda = r.length ? { ok: true, text: `متصل · مثال: ${r[0].description} = ${Math.round(r[0].per100.kcal)} سعرة/100جم` } : { ok: false, text: 'متصل لكن لم تُرجع نتائج' }; Snacks.refresh(); }
       catch (e) { KeyStatus.usda = { ok: false, text: e.message }; }
       renderKeyStatuses(); renderSettingsExtras();
-    }
-    function saveUsdaKeyFromSettings() {
-      const val = $id('settings-usda-key-input').value.trim();
-      if (!val && state.usdaKey && !confirm('سيُحذف مفتاح USDA من هذا الجهاز. متابعة؟')) return;
-      state.usdaKey = val; KeyStatus.usda = null;
-      StorageEngine.set(KEY_USDA_KEY, val);
-      renderKeyStatuses();
-      showToast(val ? 'تم حفظ مفتاح USDA — جاري الاختبار...' : 'تم حذف مفتاح USDA', { icon: 'key' });
-      if (val) testUsdaConnection();
     }
 
     // ---------- Open Food Facts (barcodes) ----------
@@ -5767,6 +5743,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       if (r.status === 404) return null;
       const j = await r.json().catch(() => ({}));
       if (!j || j.status !== 1 || !j.product) return null;
+    // USDA goes through the app's own server (/api/usda/search, server key) for every user — signed in or not.
       const p = j.product, n = p.nutriments || {};
       let kcal = num(n['energy-kcal_100g']);
       if (!kcal && n.energy_100g) kcal = num(n.energy_100g) / 4.184;
@@ -5930,7 +5907,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         if (tb) return { ...out, per100: tb.per100, source: 'table', sourceName: `${tb.ar} — ${tb.src}`, verify: !!tb.verify, tableId: tb.id, state: 'n/a' };
       }
       const st = it.state;
-      if (state.usdaKey && it.name_en) {
+      if (it.name_en && navigator.onLine !== false) {
         try {
           const q = String(it.name_en).replace(/\b(grilled|roasted|boiled|fried|cooked|raw)\b/gi, (w) => w).trim();
           const res = await usdaSearch(q, st);
@@ -6092,7 +6069,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       row.innerHTML = `
         ${matched.length || others.length ? `<p class="text-[10px] font-bold text-muted">منتجاتي</p>${matched.map(prodBtn).join('')}${others.map(prodBtn).join('')}${list.length ? '<p class="text-[10px] font-bold text-muted pt-1">USDA</p>' : ''}` : ''}
         ${list.map((c, k) => `<button type="button" class="w-full text-right text-[11px] tile rounded-xl px-2.5 py-2 hover:border-primary/40 flex items-center justify-between gap-2" onclick="pickCandidate(${i}, ${k})"><span class="truncate" dir="ltr">${escapeHtml(c.description)}</span><span class="num text-muted flex-shrink-0">${Math.round(c.per100.kcal)}/100g</span></button>`).join('')}
-        <div class="flex gap-1.5"><input class="field !py-1.5 text-xs" dir="ltr" placeholder="${state.usdaKey ? 'ابحث في USDA بالإنجليزي' : 'أضف مفتاح USDA للبحث'}" value="${escapeHtml(it.name_en || '')}" data-swapq /><button type="button" class="btn-ghost text-[11px] px-3 rounded-xl font-bold" onclick="searchCandidate(${i}, this.previousElementSibling.value)">بحث</button></div>`;
+        <div class="flex gap-1.5"><input class="field !py-1.5 text-xs" dir="ltr" placeholder="ابحث في USDA بالإنجليزي" value="${escapeHtml(it.name_en || '')}" data-swapq /><button type="button" class="btn-ghost text-[11px] px-3 rounded-xl font-bold" onclick="searchCandidate(${i}, this.previousElementSibling.value)">بحث</button></div>`;
       row._list = list;
     }
     function pickCandidate(i, k) {
@@ -6243,7 +6220,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       } catch (err) { setAnalyzing(false); alert(`تعذّر تحليل الوجبة:\n${err.message}`); }
     }
     async function finishMealAnalysis(u, desc, answered = {}) {
-      setAnalyzing(true, `يجلب الأرقام الموثوقة (${state.usdaKey ? 'USDA' : 'مرجع USDA المضمّن'})...`);
+      setAnalyzing(true, 'يجلب الأرقام الموثوقة (USDA)...');
       const resolved = [];
       for (const it of u.items) resolved.push(await resolveItem(it));
       await estimateMissing(resolved);
@@ -6635,7 +6612,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
         const r = USDA_REF.banana; return { grams: c.bananaG, per100: per100Of(r.v), source: 'usda', sourceName: `USDA SR Legacy — ${r.d} (موزة متوسطة 118 جم)` };
       },
       async refresh() {   // only the banana comes from live USDA (cached 30 days)
-        if (!state.usdaKey || navigator.onLine === false) return;
+        if (navigator.onLine === false) return;
         const snacks = state.x.snacks || (state.x.snacks = {}); const usda = snacks.usda || (snacks.usda = {});
         if (usda.banana && Date.now() - usda.banana.at < 30 * 864e5) return;
         try { const res = await usdaSearch('bananas raw', 'raw'); const best = res.find((f) => /^bananas, raw$/i.test(f.description)) || res[0]; if (best) { usda.banana = { per100: best.per100, description: best.description, fdcId: best.fdcId, at: Date.now() }; saveX('snacks'); renderQuickSnacks(); } } catch (_) {}

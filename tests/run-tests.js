@@ -313,11 +313,13 @@ const USDA_DB = [
 ];
 function mockUSDA(ctx, behaviour = {}) {
   const log = [];
-  ctx.route(/api\.nal\.usda\.gov/, (route) => {
+  // v13: the browser calls the app's own /api/usda/search (server key). This stands in for that function.
+  // A direct call to api.nal.usda.gov from the browser is also logged, so a test can prove none happens.
+  ctx.route(/api\.nal\.usda\.gov|\/api\/usda\/search/, (route) => {
     const u = new URL(route.request().url()); log.push(u);
     const h = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' };
-    if (behaviour.badKey || u.searchParams.get('api_key') === 'BAD') return route.fulfill({ status: 403, headers: h, body: JSON.stringify({ error: { code: 'API_KEY_INVALID', message: 'An invalid api_key was supplied.' } }) });
-    if (behaviour.rate) return route.fulfill({ status: 429, headers: h, body: JSON.stringify({ error: { code: 'OVER_RATE_LIMIT' } }) });
+    if (behaviour.badKey) return route.fulfill({ status: 502, headers: h, body: JSON.stringify({ error: 'usda_key_rejected' }) });
+    if (behaviour.rate) return route.fulfill({ status: 429, headers: h, body: JSON.stringify({ error: 'rate_limited' }) });
     const q = (u.searchParams.get('query') || '').toLowerCase();
     const hit = USDA_DB.find(([re]) => re.test(q));
     return route.fulfill({ headers: h, body: JSON.stringify({ totalHits: hit ? hit[1].length : 0, foods: hit ? hit[1] : [] }) });
@@ -607,7 +609,7 @@ const SCAN_COLORS = () => {
     const und = M.gemini.find((l) => /محلل وجبات/.test(l.sys || ''));
     ok('engine: meal understanding goes to the Interactions API on gemini-3.5-flash-lite with a system_instruction (no calories asked), JSON response_format, no temperature / thinking', und && und.api === 'interactions' && und.model === 'gemini-3.5-flash-lite' && /ممنوع منعاً باتاً كتابة أي سعرات/.test(und.sys) && und.body.response_format && und.body.response_format.mime_type === 'application/json' && !('temperature' in (und.body.generation_config || {})) && und.store === false, und && JSON.stringify(und.body.generation_config));
     const usdaUrls = M.usda.map((u) => u.toString());
-    ok('engine: USDA called with api_key, dataType=Foundation,SR Legacy, pageSize=5', usdaUrls.length >= 3 && usdaUrls.every((u) => /api_key=USDA-OK/.test(u) && /dataType=Foundation%2CSR%20Legacy|dataType=Foundation,SR%20Legacy/.test(u) && /pageSize=5/.test(u)), usdaUrls[0]);
+    ok('engine: USDA called through /api/usda/search (no key in the browser), dataType=Foundation,SR Legacy, pageSize=5', usdaUrls.length >= 3 && usdaUrls.every((u) => new URL(u).pathname === '/api/usda/search' && !/api_key/.test(u) && /dataType=Foundation%2CSR%20Legacy|dataType=Foundation,SR%20Legacy/.test(u) && /pageSize=5/.test(u)), usdaUrls[0]);
     const C = await page.evaluate(() => ({ items: Confirm.items.map((i) => ({ n: i.name_ar, g: i.grams, s: i.source, d: i.sourceName, kcal: i.per100.kcal })), T: confirmTotals(), pills: [...document.querySelectorAll('#confirm-items .pill')].map((p) => p.textContent.trim()), q: document.getElementById('confirm-questions').innerText.trim(), totalTxt: document.getElementById('confirm-kcal').textContent }));
     ok('engine: 3 ingredients, each sourced from USDA', C.items.length === 3 && C.items.every((i) => i.s === 'usda') && C.pills.filter((p) => p === 'USDA').length === 3, JSON.stringify(C.items.map((i) => i.s)));
     ok('engine: correct raw/cooked USDA match picked (cooked rice, roasted breast)', /enriched, cooked/.test(C.items[0].d) && /meat only, cooked, roasted/.test(C.items[1].d) && /olive/i.test(C.items[2].d), C.items.map((i) => i.d).join(' | '));
@@ -659,7 +661,7 @@ const SCAN_COLORS = () => {
     const p2 = await ctx2.newPage(); watch(p2, 'usda-errors');
     await seedLegacy(p2, { usdaKey: 'BAD' }); await openApp(p2);
     await p2.evaluate(() => testUsdaConnection()); await p2.waitForTimeout(300);
-    ok('engine: bad USDA key → clear Arabic error', /مفتاح USDA غير صالح/.test(await p2.locator('#usda-key-status').innerText()));
+    ok('engine: server cannot reach USDA → clear Arabic error', /خادم سُعرة لا يستطيع الوصول إلى USDA/.test(await p2.locator('#usda-key-status').innerText()));
     const off = await p2.evaluate(async () => { state.usdaKey = ''; state.apiKey = ''; const u = parseItemsLocally('200 جرام رز مطبوخ و150 جرام صدر دجاج مشوي وملعقة زيت زيتون'); const items = []; for (const it of u.items) items.push(await resolveItem(it)); const T = items.reduce((a, it) => { const t = itemTotals(it); a.kcal += t.kcal; a.p += t.p; return a; }, { kcal: 0, p: 0 }); return { n: items.length, g: items.map((i) => i.grams), st: items.map((i) => i.state), src: items.map((i) => i.source), kcal: Math.round(T.kcal), p: r1(T.p) }; });
     ok('engine: offline local parser understands the sentence (200 g / 150 g / 13.5 g)', off.n === 3 && off.g.join() === '200,150,13.5' && off.st.join() === 'cooked,cooked,n/a', JSON.stringify(off));
     ok('engine: offline numbers come from the embedded USDA reference (627 kcal)', off.src.every((s) => s === 'usda') && off.kcal === 627 && off.p === 51.9, JSON.stringify(off));
@@ -1341,9 +1343,9 @@ const SCAN_COLORS = () => {
     ok('deepseek: hidden from the model switcher without a key', !opts0.some((v) => v.startsWith('deepseek')) && opts0[0] === 'gemini:gemini-3.8-flash', opts0.join(','));
     ok('deepseek: Gemma is fallback only (not offered as a chat model)', !opts0.some((v) => /gemma/.test(v)));
     await page.evaluate(() => switchTab('settings'));
-    ok('deepseek: Settings shows 3 key cards (Gemini, USDA, DeepSeek)', await page.locator('#settings-api-key-input').isVisible() && await page.locator('#settings-usda-key-input').isVisible() && await page.locator('#settings-deepseek-key-input').isVisible());
+    ok('deepseek: Settings shows the Gemini and DeepSeek key fields; USDA has no key field (server key)', await page.locator('#settings-api-key-input').isVisible() && (await page.locator('#settings-usda-key-input').count()) === 0 && await page.locator('#settings-deepseek-key-input').isVisible());
     await page.fill('#settings-deepseek-key-input', 'sk-test-123456');
-    await page.click('button:has-text("حفظ") >> nth=2');
+    await page.click('button:has-text("حفظ") >> nth=1');
     await page.waitForFunction(() => DeepSeek.isVerified(), null, { timeout: 8000 });
     await page.waitForFunction(() => !!document.querySelector('#chat-model-select option[value^="deepseek:"]'), null, { timeout: 5000 }).catch(() => {});
     const opts1 = await page.evaluate(() => [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value));
@@ -1359,7 +1361,7 @@ const SCAN_COLORS = () => {
     ok('deepseek: last chosen chat model remembered after reload', await page.evaluate(() => state.chatModel.provider === 'deepseek' && document.getElementById('chat-model-select').value === 'deepseek:deepseek-chat'));
     await page.evaluate(() => switchTab('settings'));
     await page.fill('#settings-deepseek-key-input', '');
-    await page.click('button:has-text("حفظ") >> nth=2'); await page.waitForTimeout(400);
+    await page.click('button:has-text("حفظ") >> nth=1'); await page.waitForTimeout(400);
     const opts2 = await page.evaluate(() => ({ o: [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value), cm: state.chatModel }));
     ok('deepseek: removing the key hides it and falls back to Gemini', !opts2.o.some((v) => v.startsWith('deepseek')) && opts2.cm.provider === 'gemini', JSON.stringify(opts2.cm));
     await page.evaluate(() => setChatModel('gemini:gemini-3.6-flash')); await page.reload(); await booted(page);
@@ -1477,7 +1479,7 @@ const SCAN_COLORS = () => {
     await page.check('#backup-include-keys');
     [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=تصدير كل البيانات')]);
     const f2 = path.join(os.tmpdir(), 'su3rah-v8-export-2.json'); await dl.saveAs(f2); const j2 = JSON.parse(fs.readFileSync(f2, 'utf8'));
-    ok('export: keys included only when ticked', j2.keys && j2.keys.gemini === 'AIzaTEST-old-key' && j2.keys.usda === 'USDA-OK' && j2.keys.deepseek === 'sk-abc');
+    ok('export: keys included only when ticked (Gemini, DeepSeek — no USDA key exists in the browser any more)', j2.keys && j2.keys.gemini === 'AIzaTEST-old-key' && !('usda' in j2.keys) && !/USDA-OK/.test(JSON.stringify(j2)) && j2.keys.deepseek === 'sk-abc');
     await ctx.close();
 
     const ctx2 = await newContext(browser); mockAll(ctx2); const p2 = await ctx2.newPage(); watch(p2, 'import');
