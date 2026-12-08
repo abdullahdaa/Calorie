@@ -39,6 +39,57 @@
   const cache = { meals: new Map(), chats: new Map(), products: new Map(), recipes: new Map() };
   const S = { lastReport: null, status: '', lastRestore: null, photoLog: [], lastPhotos: null, lastSecrets: null };
 
+  // ---------- automatic sync: every 30 s while signed in, online and the app is visible ----------
+  // It only calls the existing syncNow() (push changed records, pull the others, newest wins, the replaced version is kept
+  // in su3rah_cloud_replaced_v1). Hidden tab / offline / signed out → stopped. Failures back off: 30 s → 60 → 120 → 240 → 300 s.
+  // One new setting key: su3rah_autosync_v1 ('1' on, default · '0' off). Nothing else is stored.
+  const AUTO_KEY = 'su3rah_autosync_v1', AUTO_MS = 30000, AUTO_MAX_MS = 300000;
+  const AUTO = { timer: null, fails: 0, n: 0, lastRun: 0, paint: null };
+  const autoOn = () => { try { return localStorage.getItem(AUTO_KEY) !== '0'; } catch (_) { return true; } };
+  const autoDelay = () => Math.min(AUTO_MAX_MS, AUTO_MS * Math.pow(2, AUTO.fails));
+  function autoStop() { clearTimeout(AUTO.timer); AUTO.timer = null; }
+  function autoStart(soon) {
+    autoStop();
+    if (!user || !autoOn() || document.hidden || navigator.onLine === false) return;
+    const stale = Date.now() - AUTO.lastRun > AUTO_MS;
+    AUTO.timer = setTimeout(autoTick, soon && stale && !AUTO.fails ? 1500 : autoDelay());
+  }
+  // do not disturb: an open sheet / editor, a reply being written, a live call
+  const autoBusy = () => document.body.classList.contains('modal-open') || (typeof state !== 'undefined' && (state.isChatThinking || (window.GeminiLive && window.GeminiLive.on)));
+  async function autoTick() {
+    AUTO.timer = null;
+    if (!user || !autoOn() || document.hidden || navigator.onLine === false) return;
+    if (running || restoring || autoBusy() || !all || !(meta().first && meta().first.done)) { autoStart(); return; }
+    AUTO.n++; AUTO.lastRun = Date.now();
+    let r = null;
+    try { r = await syncNow({ quiet: true, light: AUTO.n % 20 !== 0 }); } catch (_) { r = { error: 'exception' }; }
+    if (r && r.error) AUTO.fails = Math.min(AUTO.fails + 1, 4); else if (r && !r.skipped) AUTO.fails = 0;
+    paintAuto(); autoStart();
+  }
+  function lastSyncAt() { try { return all && user ? (meta().lastAt || 0) : 0; } catch (_) { return 0; } }
+  function ago(t) {
+    if (!t) return 'لم تتم بعد';
+    const d = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (d < 10) return 'الآن'; if (d < 60) return 'قبل ' + d + ' ثانية';
+    if (d < 3600) return 'قبل ' + Math.round(d / 60) + ' دقيقة';
+    return new Date(t).toLocaleString('ar', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' });
+  }
+  function paintAuto() {
+    const card = $('autosync-card'); if (card) card.classList.toggle('hidden', !user);
+    const tg = $('autosync-toggle'); if (tg) tg.checked = autoOn();
+    const l = $('autosync-last'); if (l) l.textContent = ago(lastSyncAt());
+    const st = $('autosync-state'); if (st) st.textContent = !autoOn() ? 'متوقف' : AUTO.fails ? 'سيعيد المحاولة تلقائياً' : 'كل 30 ثانية أثناء فتح التطبيق';
+  }
+  function setAuto(on) {
+    try { localStorage.setItem(AUTO_KEY, on ? '1' : '0'); } catch (_) {}
+    AUTO.fails = 0; if (on) autoStart(true); else autoStop();
+    paintAuto();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoStop(); else { paintAuto(); autoStart(true); } });
+  window.addEventListener('offline', autoStop);
+  window.addEventListener('online', () => { AUTO.fails = 0; autoStart(true); });
+  setInterval(() => { if (!document.hidden) paintAuto(); }, 10000);
+
   // ---------- status ----------
   function setStatus(text, kind) {
     S.status = text || ''; S.kind = kind || '';
@@ -476,7 +527,7 @@
         const locals = localRecords(m);
         const changed = locals.filter((r) => { const x = m.rec[key(r.type, r.id)]; return !x || x.p !== r.updated_at; });
         const pr = await pushAll(changed, m);
-        const since = opts.full || pr.skipped > 0 ? 0 : Math.max(0, (m.since || 0) - OVERLAP_MS);
+        const since = opts.full || pr.skipped > 0 ? 0 : Math.max(0, (m.since || 0) - (opts.light ? 10 * 60e3 : OVERLAP_MS));   // light = automatic tick: re-read only the last 10 min
         const remote = await pullAll(since);
         const res = await mergeAndApply(localRecords(m), remote, m);
         const photos = await pushPhotos(m);
@@ -701,20 +752,21 @@
       } finally {
         restoring = null;
         if (user) schedule(400, { quiet: true });                  // then the normal sync (first upload asks once, as before)
+        autoStart(); paintAuto();
       }
     })();
     return restoring;
   }
 
   // ---------- auth wiring ----------
-  function paintBox() { const b = $('sync-box'); if (b) b.classList.toggle('hidden', !user); }
+  function paintBox() { const b = $('sync-box'); if (b) b.classList.toggle('hidden', !user); paintAuto(); }
   function onAuth(e) {
     const d = (e && e.detail) || {};
     const u = d.user;
     const prev = user && user.sub;
     user = u && u.sub ? { sub: String(u.sub) } : null;
     paintBox();
-    if (!user) { clearTimeout(timer); clearTimeout(secretTimer); setStatus(''); return; }
+    if (!user) { clearTimeout(timer); clearTimeout(secretTimer); autoStop(); setStatus(''); return; }
     if (prev !== user.sub) {                                     // sign-in or app open
       all = null;
       if (d.fresh) { autoRestore(); return; }                    // a new sign-in: restore starts now (the sign-in panel waits on it)
@@ -725,6 +777,7 @@
         const m = meta();
         if (!m.restoredAt) autoRestore();                          // signed in before this version: never restored on this device
         else { setStatus('بانتظار المزامنة…'); schedule(300); syncSecrets().catch(() => {}); }
+        autoStart(); paintAuto();
       })();
     }
   }
@@ -734,5 +787,5 @@
   window.addEventListener('online', () => schedule(1000));
   const boot = setInterval(() => { if (typeof state !== 'undefined' && state.booted) { clearInterval(boot); refreshCache(); } }, 300);
 
-  window.Su3rahSync = { syncNow, restoreFromCloud, autoRestore, whenRestored: () => restoring, syncSecrets, pushPhotos: () => (all && user ? pushPhotos(meta()) : null), exportBackup: () => exportBackup(''), _state: S, _meta: () => all && user ? meta() : null };
+  window.Su3rahSync = { setAuto, autoOn, lastSyncAt, _auto: AUTO, syncNow, restoreFromCloud, autoRestore, whenRestored: () => restoring, syncSecrets, pushPhotos: () => (all && user ? pushPhotos(meta()) : null), exportBackup: () => exportBackup(''), _state: S, _meta: () => all && user ? meta() : null };
 })();
