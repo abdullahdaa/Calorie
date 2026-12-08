@@ -36,7 +36,7 @@
       var pref = 'auto';
       try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
-      var mode = pref === 'auto' ? (light ? 'beige' : 'black') : pref;
+      var mode = pref === 'beige' ? 'beige' : 'black';
       var d = document.documentElement;
       d.setAttribute('data-theme', mode); d.setAttribute('data-appearance', pref);
       try { if (localStorage.getItem('su3rah_motion_bg_v9') === '0') d.classList.add('bg-off'); } catch (_) {}
@@ -56,12 +56,12 @@
     }
   </script>
 
-  <!-- Fonts: El Messiri (headings) + Tajawal (body) -->
+  <!-- Fonts: El Messiri (the word «سُعرة») + Readex Pro (interface) + Tajawal (kept for the story-card canvas) -->
   <link rel="preconnect" href="https://accounts.google.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" /></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" /></noscript>
 
   <!-- Tailwind CDN — every colour is a theme variable, so switching a theme recolours everything -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -80,7 +80,7 @@
             },
             // One consistent radius family (14–16 px) for cards, sheets and controls
             borderRadius: { xl: '12px', '2xl': '14px', '3xl': '16px' },
-            fontFamily: { sans: ['Tajawal', 'system-ui', 'sans-serif'], brand: ['El Messiri', 'Tajawal', 'serif'] }
+            fontFamily: { sans: ['Readex Pro', 'system-ui', 'sans-serif'], brand: ['El Messiri', 'Readex Pro', 'serif'] }
           }
         }
       };
@@ -541,6 +541,89 @@
       .skeleton::after, .typing i, #splash .logo, .scan-laser { animation: none !important; }
     }
   </style>
+  <!-- ================= UI v2 (redesign): appearance only. Overrides the layers above; no logic, no data. ================= -->
+  <style id="ui-v2">
+    /* ---------- Tokens: dark (true black) ---------- */
+    html[data-theme="black"], html[data-theme="brown"] {
+      --bg-rgb: 0 0 0; --surface-1-rgb: 22 22 24; --surface-2-rgb: 30 30 33; --surface-3-rgb: 42 42 46;
+      --text-rgb: 244 237 228; --text-muted-rgb: 168 161 153; --text-faint-rgb: 128 122 115;
+      --primary-rgb: 232 201 160; --primary-hover-rgb: 216 184 142; --primary-ink-rgb: 232 201 160; --on-primary-rgb: 23 18 12;
+      --protein-rgb: 124 196 255; --carbs-rgb: 255 211 107; --fats-rgb: 201 162 255; --success-rgb: 93 211 158; --danger-rgb: 255 125 125; --warn-rgb: 255 211 107;
+      --hairline-rgb: 255 255 255; --tint-rgb: 255 255 255; --line-a: .09; --line-strong-a: .16;
+      --ring-a: #E8C9A0; --ring-b: #E8C9A0; --ring-c: #E8C9A0; --ring-glow: transparent;
+      --shadow-rgb: 0 0 0; --card-hi: rgba(255, 255, 255, .03);
+      --track: rgb(255 255 255 / .08); --glow: rgba(232, 201, 160, .28); --nav-rgb: 10 10 11;
+    }
+    /* ---------- Tokens: beige (values from Ring.dc.html — accent is near-black ink, never brown) ---------- */
+    html[data-theme="beige"] {
+      --bg-rgb: 241 228 207; --surface-1-rgb: 255 250 241; --surface-2-rgb: 251 244 232; --surface-3-rgb: 236 223 200;
+      --text-rgb: 31 24 16; --text-muted-rgb: 102 90 72; --text-faint-rgb: 122 109 90;
+      --primary-rgb: 31 24 16; --primary-hover-rgb: 52 42 30; --primary-ink-rgb: 31 24 16; --on-primary-rgb: 246 235 216;
+      --protein-rgb: 20 92 153; --carbs-rgb: 133 90 0; --fats-rgb: 99 55 174; --success-rgb: 18 103 63; --danger-rgb: 178 34 34; --warn-rgb: 133 90 0;
+      --hairline-rgb: 31 24 16; --tint-rgb: 31 24 16; --line-a: .11; --line-strong-a: .2;
+      --ring-a: #1F1810; --ring-b: #1F1810; --ring-c: #1F1810; --ring-glow: transparent;
+      --shadow-rgb: 92 70 40; --card-hi: rgba(255, 255, 255, .55);
+      --track: #E0CDAC; --glow: rgba(255, 255, 255, .85); --nav-rgb: 251 244 232;
+    }
+
+    /* ---------- Type: Readex Pro everywhere, El Messiri only for «سُعرة» ---------- */
+    body, h1, h2, h3, h4, h5, .font-sans { font-family: 'Readex Pro', system-ui, sans-serif; }
+    .font-brand, .brand-name, .ui-brand, .call-name, #splash .word { font-family: 'El Messiri', 'Readex Pro', serif !important; font-weight: 700; }
+    body { font-variant-numeric: tabular-nums; }
+    .font-black { font-weight: 700; } .font-extrabold { font-weight: 600; }
+
+    /* ---------- Animated background: two soft beige glows (transform + opacity only) ---------- */
+    .ambient .ui-glow { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
+    .ambient .ui-glow-a { top: 30px; left: -40px; width: 370px; height: 370px; background: radial-gradient(circle, var(--glow), transparent 68%); animation: uiDriftA 7s ease-in-out infinite; }
+    .ambient .ui-glow-b { bottom: 40px; right: -90px; width: 320px; height: 320px; background: radial-gradient(circle, var(--glow), transparent 68%); animation: uiDriftB 9s ease-in-out infinite; }
+    @keyframes uiDriftA { 0%, 100% { transform: translate(0, 0); opacity: .6; } 50% { transform: translate(80px, 70px) scale(1.2); opacity: 1; } }
+    @keyframes uiDriftB { 0%, 100% { transform: translate(0, 0); opacity: .75; } 50% { transform: translate(-100px, -90px) scale(1.25); opacity: 1; } }
+    html.bg-off .ambient .ui-glow { animation: none; }
+    html.bg-paused .ambient .ui-glow { animation-play-state: paused; }
+    .ui-reduced-note { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .ambient .ui-glow { animation: none !important; }
+      .ui-reduced-note { display: block; }
+    }
+
+    /* ---------- Surfaces: flat, slightly see-through so the glow shows behind ---------- */
+    .lux-card { background: rgb(var(--surface-1-rgb) / .88); border: 1px solid var(--border); box-shadow: none; border-radius: 18px; }
+    .lux-card:hover { border-color: var(--border); }
+    .tile { background: rgb(var(--surface-2-rgb) / .9); border: 1px solid var(--border); box-shadow: none; }
+    .glass-modal { background: rgb(var(--surface-1-rgb)); border: 1px solid var(--border-strong); }
+    .app-header { background: rgb(var(--bg-rgb) / .86); border-bottom-color: transparent; }
+    .eyebrow { color: var(--text-muted); font-weight: 500; }
+    .section-title::after { display: none; }
+
+    /* ---------- Controls: one flat accent, 44 px touch targets ---------- */
+    .btn-gold, .btn-primary { background: var(--primary); color: var(--on-primary); border: 1px solid transparent; box-shadow: none; font-weight: 600; }
+    .btn-gold:hover, .btn-primary:hover { background: rgb(var(--primary-hover-rgb)); }
+    .btn-ghost { background: rgb(var(--surface-2-rgb)); border-color: var(--border-strong); font-weight: 500; }
+    .btn-ghost:hover { border-color: rgb(var(--primary-rgb) / .5); }
+    .btn-gold, .btn-ghost, .btn-danger, .chip, .icon-btn, .composer-btn, .seg > button, .theme-swatch { min-height: 44px; }
+    .icon-btn { min-width: 44px; border-radius: 14px; }
+    .chip { font-weight: 500; padding: .55rem 1rem; }
+    .chip.is-on, .chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+    .seg > button { font-weight: 500; }
+    .seg > button.is-active { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+    .switch { width: 48px; height: 28px; }
+    .switch input:checked + span { background: var(--primary); border-color: transparent; }
+    .switch input:checked + span::after { background: var(--on-primary); transform: translateX(-20px); }
+    .field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .16); }
+    .bar-track { background: var(--track); }
+    .ring-glow { filter: none; }
+    .ui-art { width: 34px; height: 22px; flex-shrink: 0; fill: none; stroke: var(--primary); stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- Appearance picker: two choices only (داكن / بيج), mini home drawing as the preview ---------- */
+    #theme-picker { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    #theme-picker [data-theme-pick="auto"], #theme-picker [data-theme-pick="brown"] { display: none !important; }
+    .theme-swatch { padding: 10px; background: rgb(var(--surface-1-rgb) / .88); border-radius: 18px; }
+    .theme-swatch.is-on, html[data-appearance="auto"] .theme-swatch[data-theme-pick="black"], html[data-appearance="brown"] .theme-swatch[data-theme-pick="black"] { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .18); }
+    .theme-swatch .prev { height: 84px; background-repeat: no-repeat; background-position: center; background-size: 64px 64px; }
+    .theme-swatch .prev > * { display: none !important; }
+    .theme-swatch[data-theme-pick="black"] .prev { background-color: #000; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cg transform='rotate(-90 32 32)'%3E%3Ccircle cx='32' cy='32' r='28' stroke='%23E8C9A0' stroke-dasharray='110 176'/%3E%3Ccircle cx='32' cy='32' r='21' stroke='%237CC4FF' stroke-dasharray='80 132'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23FFD36B' stroke-dasharray='30 88'/%3E%3Ccircle cx='32' cy='32' r='7' stroke='%23C9A2FF' stroke-dasharray='30 44'/%3E%3C/g%3E%3C/svg%3E"); }
+    .theme-swatch[data-theme-pick="beige"] .prev { background-color: #F1E4CF; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cg transform='rotate(-90 32 32)'%3E%3Ccircle cx='32' cy='32' r='28' stroke='%231F1810' stroke-dasharray='110 176'/%3E%3Ccircle cx='32' cy='32' r='21' stroke='%23145C99' stroke-dasharray='80 132'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23855A00' stroke-dasharray='30 88'/%3E%3Ccircle cx='32' cy='32' r='7' stroke='%236337AE' stroke-dasharray='30 44'/%3E%3C/g%3E%3C/svg%3E"); }
+  </style>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
    The old fetch wrapper that rewrote Gemini model names (and its cooldown table) is gone. Its two cache keys could keep
@@ -558,7 +641,7 @@
 </head>
 
 <body>
-  <div class="ambient" id="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient" id="ambient-bg" aria-hidden="true"><i class="ui-glow ui-glow-a"></i><i class="ui-glow ui-glow-b"></i></div>
   <script>
     /* Keeps the html.bg-paused flag in step with the tab (the glow orbs were removed; the flag and the su3rah_motion_bg_v9 key stay for compatibility) */
     (function () {
@@ -1032,9 +1115,19 @@
           <div>
             <p class="eyebrow" dir="ltr">Appearance</p>
             <h2 id="h-theme" class="section-title text-2xl font-bold text-ink mt-1">المظهر</h2>
-            <p class="text-xs text-muted mt-1">«تلقائي» يتبع إعداد جوالك (داكن ← أسود، فاتح ← بيج هادئ). البني والبيج الهادئ والأسود اختياريان من هنا.</p>
+            <p class="text-xs text-muted mt-1">اختر الداكن أو البيج، وشغّل الخلفية المتحركة أو أوقفها.</p>
           </div>
           <div id="theme-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="المظهر"></div>
+          <div class="lux-card rounded-3xl p-4" id="motion-bg-card">
+            <label class="flex items-center justify-between gap-3 cursor-pointer min-h-[44px]">
+              <span class="flex items-center gap-3 min-w-0">
+                <svg class="ui-art" viewBox="0 0 34 22" aria-hidden="true"><path stroke-width="1.2" d="M2 14c4-8 8 4 12-3s8 5 12-2 4 3 6 2"/><path stroke-width=".7" d="M2 19c4-6 8 3 12-2s8 4 12-1 4 2 6 1"/></svg>
+                <span class="min-w-0"><span class="text-sm font-bold text-ink block">الخلفية المتحركة</span><span class="text-[12px] text-muted block">توهّج بيج ناعم يتحرك ببطء خلف المحتوى</span></span>
+              </span>
+              <span class="switch"><input type="checkbox" id="motion-bg-toggle" checked onchange="setMotionBg(this.checked)" aria-label="الخلفية المتحركة" aria-describedby="motion-reduced-note" /><span></span></span>
+            </label>
+            <p id="motion-reduced-note" class="ui-reduced-note text-[12px] text-muted mt-2">الحركة متوقفة لأن «تقليل الحركة» مفعّل في إعدادات جهازك. أوقفه من إعدادات الجهاز لتتحرك الخلفية.</p>
+          </div>
         </section>
 
         <!-- ===== سُعرة COACH ===== -->
@@ -1842,7 +1935,7 @@
     const colorSchemeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
     const Appearance = {
       pref() { const v = String(state.appearance || 'auto'); return APPEARANCES.includes(v) ? v : 'auto'; },
-      resolve(pref) { return pref === 'auto' || !MODES[pref] ? (colorSchemeMQ && colorSchemeMQ.matches ? 'beige' : 'black') : pref; },
+      resolve(pref) { return pref === 'beige' ? 'beige' : 'black'; },
       paint() {
         const pref = this.pref(); const mode = this.resolve(pref);
         const root = document.documentElement;
