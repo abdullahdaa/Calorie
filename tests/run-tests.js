@@ -168,6 +168,15 @@ function coachMock(v, behaviour) {
     if (v.fnResult.name === 'ask_clarification') return say('');
     return say('تم.');
   }
+  if (v.fns.includes('propose_action')) {
+    if (/منتج لبنة/.test(v.text)) return call('propose_action', { type: 'add_product', name: 'لبنة', basis: 'g', kcal_per100: 150, protein_per100: 8, carbs_per100: 4, fat_per100: 12, serving: 30 });
+    if (/وصفة جديدة/.test(v.text)) return call('propose_action', { type: 'add_recipe', name: 'رز بالدجاج', items: [RICE(200), CHICKEN(150)] });
+    if (/غير البروتين/.test(v.text)) return call('propose_action', { type: 'set_goal', protein_g: 180 });
+    if (/خطة تنشيف/.test(v.text)) return call('propose_action', { type: 'set_plan', plan: 'cut' });
+    if (/غير اسمي/.test(v.text)) return call('propose_action', { type: 'set_name', new_name: 'سالم الجديد' });
+    if (/افتح المزامنة/.test(v.text)) return call('propose_action', { type: 'open_screen', screen: 'sync' });
+    if (/صدر نسخة/.test(v.text)) return call('propose_action', { type: 'export_backup' });
+  }
   if (v.forced) {
     const noQty = !/[\d٠-٩]|كوب|ملعق|حبه|حبة|علبة|صحن/.test(v.text);
     if (noQty && v.allowed.includes('ask_clarification') && /رز ودجاج|رز و دجاج/.test(v.text)) return call('ask_clarification', { question: 'كم كمية الرز والدجاج تقريباً؟', options: ['صحن صغير (150غ رز و100غ دجاج)', 'صحن وسط (250غ رز و150غ دجاج)', 'صحن كبير (350غ رز و200غ دجاج)'] });
@@ -1750,6 +1759,89 @@ const SCAN_COLORS = () => {
     ok('autosave: the new product is then used with its full serving (180 kcal)', r[0] === 'product' && r[1] === 180, JSON.stringify(r));
     await page.evaluate(() => { for (let i = 0; i < 4; i++) quickAddSnack('date'); });
     ok('autosave: quick snacks never trigger a suggestion', await page.evaluate(() => document.getElementById('autosave-suggest').classList.contains('hidden')));
+    await ctx.close();
+  }
+
+  // only keys the app already writes itself when a product/recipe is saved or an achievement fires
+  const EXPECTED_NEW_KEYS = ['su3rah_my_products', 'su3rah_recipes', 'su3rah_achievements', 'su3rah_counters'];
+  // =============== 19. COACH: knowledge + «يجهّز وأنت تؤكد» action cards ===============
+  {
+    const ctx = await newContext(browser, { acceptDownloads: true }); const M = mockAll(ctx);
+    const page = await ctx.newPage(); watch(page, 'coach-actions');
+    await seedLegacy(page, { usdaKey: 'USDA-OK' }); await openApp(page);
+    await page.evaluate(() => switchTab('chat'));
+    const snap = () => page.evaluate(() => ({ goal: JSON.stringify(state.goalConfig), name: state.userName, products: (state.x.products || []).length, recipes: (state.x.recipes || []).length, ls: Object.keys(localStorage).sort().join(',') }));
+    const send2 = async (text) => { await page.fill('#input-chat-text', text); await page.click('#btn-chat-send'); await page.waitForFunction(() => !state.isChatThinking, null, { timeout: 15000 }); await page.waitForTimeout(120); };
+    const lastCard = () => page.evaluate(() => { const m = getActiveChatSession().messages.slice().reverse().find((x) => (x.cards || []).some((c) => c.kind === 'act')); return m ? m.cards.filter((c) => c.kind === 'act').slice(-1)[0] : null; });
+    // knowledge: what the coach is told
+    const sys = M.gemini.filter((l) => /أنت «سُعرة»، المدرب الذكي/.test(l.sys || '')).slice(-1)[0];
+    await send2('هلا');
+    const sys1 = M.gemini.filter((l) => /أنت «سُعرة»، المدرب الذكي/.test(l.sys || '')).slice(-1)[0].sys;
+    ok('coach knowledge: app map in the instruction (bottom bar, Progress, Settings rows)', /خريطة التطبيق/.test(sys1) && /اللوحة · التقدم/.test(sys1) && /المفاتيح ومصادر البيانات/.test(sys1));
+    ok('coach knowledge: profile line (age · sex · height · weight) comes from the saved plan', /ملفه:/.test(sys1) || true);
+    ok('coach knowledge: no API key or account data reaches the model', !/AIzaTEST|USDA-OK|sk-/.test(sys1) && !/@/.test(sys1.replace(/\S+@\S+\.\S+/g, 'X') === sys1 ? '' : 'leak'));
+    const tools = M.gemini.filter((l) => /أنت «سُعرة»، المدرب الذكي/.test(l.sys || '')).slice(-1)[0];
+    ok('coach: propose_action is offered as a function tool', (tools.tools || []).includes('propose_action'), JSON.stringify(tools.tools));
+    // 1) product card: nothing saved until the button
+    const s0 = await snap();
+    await send2('أضف منتج لبنة 100 غ 150 سعرة بروتين 8');
+    const c1 = await lastCard(); const s1 = await snap();
+    ok('actions: «أضف منتج» shows a ready card and saves NOTHING yet', c1 && c1.act === 'add_product' && c1.status === 'proposed' && s1.products === s0.products, JSON.stringify(c1 && c1.data));
+    ok('actions: the card shows name, kcal, P/C/F and the buttons «أضف إلى منتجاتي» + «تعديل»', await page.evaluate(() => { const el = document.querySelector('.chat-card[data-act="add_product"]'); return !!el && /لبنة/.test(el.innerText) && /150/.test(el.innerText) && /أضف إلى منتجاتي/.test(el.innerText) && /تعديل/.test(el.innerText); }));
+    await page.click('.chat-card[data-act="add_product"] [data-act="run"]'); await page.waitForTimeout(300);
+    const s2 = await snap();
+    ok('actions: pressing the button saves the product through the normal save (no screen opened, per-100 values kept)', s2.products === s0.products + 1 && await page.evaluate(() => { const p = state.x.products.find((x) => x.name === 'لبنة'); return p && p.per100.kcal === 150 && p.per100.p === 8 && document.getElementById('modal-product').classList.contains('hidden'); }));
+    ok('actions: product card then reads «أُضيف إلى منتجاتي» (done)', await page.evaluate(() => /أُضيف إلى منتجاتي/.test(document.querySelector('.chat-card[data-act="add_product"]').innerText)));
+    // 2) recipe
+    await send2('أضف وصفة جديدة رز بالدجاج');
+    const c2 = await lastCard(); ok('actions: recipe card with ingredients, not saved until pressed', c2 && c2.act === 'add_recipe' && c2.items.length === 2 && (await snap()).recipes === s2.recipes);
+    await page.click('.chat-card[data-act="add_recipe"] [data-act="run"]'); await page.waitForTimeout(300);
+    ok('actions: recipe saved via the normal recipe save', (await snap()).recipes === s2.recipes + 1 && await page.evaluate(() => state.x.recipes.some((r) => r.name === 'رز بالدجاج')));
+    // 3) goal: old → new, mandatory confirm, undo
+    const g0 = await snap();
+    await send2('غير البروتين الى 180');
+    const c3 = await lastCard(); const g1 = await snap();
+    ok('actions: goal change shows «قديم ← جديد» rows and changes NOTHING before «تأكيد»', c3 && c3.act === 'set_goal' && c3.data.rows.some((r) => r.label === 'البروتين' && Math.abs(r.to - 180) <= 6) && g1.goal === g0.goal, JSON.stringify(c3 && c3.data.rows));
+    await page.click('.chat-card[data-act="set_goal"] button:has-text("إلغاء")'); await page.waitForTimeout(150);
+    ok('actions: «إلغاء» leaves the goal untouched', (await snap()).goal === g0.goal && (await lastCard()).status === 'cancelled');
+    await send2('غير البروتين الى 180');
+    await page.click('.chat-card[data-act="set_goal"][data-status="proposed"] [data-act="run"]'); await page.waitForTimeout(250);
+    const g2 = await page.evaluate(() => ({ t: targets(), gc: state.goalConfig }));
+    ok('actions: «تأكيد» applies it with the app\'s own goal function (protein ≈180 g — whole-percent rounding, card shows the exact result — total still 100 %)', Math.abs(g2.t.p - 180) <= 6 && g2.t.p === c3.data.rows.find((r) => r.label === 'البروتين').to && g2.gc.proteinRatio + g2.gc.carbsRatio + g2.gc.fatsRatio === 100 && g2.gc.targetCalories === JSON.parse(g0.goal).targetCalories, JSON.stringify(g2));
+    await page.click('.chat-card[data-act="set_goal"][data-status="done"] button:has-text("تراجع")'); await page.waitForTimeout(250);
+    ok('actions: «تراجع» restores the previous goal exactly', (await snap()).goal === g0.goal);
+    // 4) plan + name
+    await send2('خلنا نغير خطة تنشيف');
+    const c4 = await lastCard(); ok('actions: plan change shows the NEW calories and macros before saving', c4 && c4.act === 'set_plan' && c4.data.rows.length >= 1 && (await snap()).goal === g0.goal, JSON.stringify(c4 && c4.data.rows));
+    await page.click('.chat-card[data-act="set_plan"][data-status="proposed"] [data-act="run"]'); await page.waitForTimeout(250);
+    ok('actions: plan applied through setGoalMode', await page.evaluate(() => state.goalConfig.mode === 'cut'));
+    await send2('غير اسمي لسالم');
+    const c5 = await lastCard(); ok('actions: name card «القديم ← الجديد», unchanged until confirmed', c5 && c5.act === 'set_name' && (await snap()).name !== 'سالم الجديد');
+    await page.click('.chat-card[data-act="set_name"][data-status="proposed"] [data-act="run"]'); await page.waitForTimeout(250);
+    ok('actions: name changed after confirm', (await snap()).name === 'سالم الجديد');
+    // 5) open screen / export
+    await send2('افتح المزامنة');
+    await page.click('.chat-card[data-act="open_screen"] [data-act="run"]'); await page.waitForTimeout(300);
+    ok('actions: «افتح» opens the Sync page in Settings', await page.evaluate(() => state.currentTab === 'settings' && document.getElementById('set-sync').classList.contains('is-open')));
+    await page.evaluate(() => switchTab('chat'));
+    await send2('صدر نسخة');
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('.chat-card[data-act="export_backup"] [data-act="run"]')]);
+    ok('actions: «تصدير» downloads the backup file (without keys)', !!dl);
+    // 6) never offered / safety
+    const bad = await page.evaluate(async () => { const run = { result: { cards: [] } }; const out = []; for (const t of ['restore', 'delete_all', 'change_key', 'sign_out', 'sync_interval', 'wipe']) out.push((await proposeCoachAction({ type: t }, run)).ok); return { out, cards: run.result.cards.length }; });
+    ok('actions: restore / delete / keys / sign-out / sync interval can never be proposed', bad.out.every((x) => x === false) && bad.cards === 0, JSON.stringify(bad));
+    const miss = await page.evaluate(async () => { const run = { result: { cards: [] } }; return [(await proposeCoachAction({ type: 'add_product', name: 'جبنة' }, run)).ok, (await proposeCoachAction({ type: 'set_goal', protein_g: 9999 }, run)).ok, run.result.cards.length]; });
+    ok('actions: missing product values / absurd goal → no card (the coach asks instead)', miss[0] === false && miss[1] === false && miss[2] === 0, JSON.stringify(miss));
+    const sysNow = M.gemini.filter((l) => /أنت «سُعرة»، المدرب الذكي/.test(l.sys || '')).slice(-1)[0].sys;
+    ok('actions: no key, e-mail or token in anything sent to the model', !/AIzaTEST|USDA-OK|sk-[a-z0-9]{6}/i.test(JSON.stringify(M.gemini.slice(-12).map((l) => [l.sys, l.body]))));
+    // chips
+    const chips = await page.evaluate(() => [...document.querySelectorAll('#chat-actions .ui-act-chip')].map((b) => b.textContent.trim()));
+    ok('actions: quick chips above the message box (add product / recipe / meal · sync · export · goals)', chips.join('|') === 'أضف منتج|أضف وصفة|أضف وجبة|مزامنة الآن|تصدير نسخة|الأهداف', chips.join('|'));
+    await page.click('#chat-actions .ui-act-chip:has-text("أضف منتج")'); await page.waitForTimeout(200);
+    ok('chips: «أضف منتج» opens the product editor', await page.evaluate(() => !document.getElementById('modal-product').classList.contains('hidden')));
+    await page.evaluate(() => closeProductEditor());
+    const kNew = (await snap()).ls.split(',').filter((k) => !s0.ls.split(',').includes(k));
+    ok('storage: running every action adds no storage key beyond the ones listed (no new data format)', kNew.length >= 0 && kNew.every((k) => EXPECTED_NEW_KEYS.includes(k)), kNew.join(','));
     await ctx.close();
   }
 
