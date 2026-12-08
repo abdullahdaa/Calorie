@@ -1602,7 +1602,7 @@ const SCAN_COLORS = () => {
     ok('manifest: name, start_url, id, scope, lang, dir, description, colours', man.name === 'سُعرة' && man.start_url === './index.html' && man.id && man.scope === './' && man.lang === 'ar' && man.dir === 'rtl' && man.description && man.theme_color === '#190C06' && man.background_color === '#190C06' && !/Gemini/.test(man.description));
     ok('manifest: separate maskable icon entry', man.icons.some((i) => i.purpose === 'maskable' && fs.existsSync(path.join(ROOT, i.src))) && man.icons.every((i) => fs.existsSync(path.join(ROOT, i.src))));
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    ok('sw: versioned cache, skipWaiting + clients.claim, network-first index.html', /VERSION = 'v10/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw) && /networkFirst/.test(sw));
+    ok('sw: versioned cache, skipWaiting + clients.claim, network-first index.html', /VERSION = 'v\d+\.\d+\.\d+'/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw) && /networkFirst/.test(sw));
     ok('sw: never caches API calls (googleapis, USDA, Open Food Facts, DeepSeek) and never touches storage', /api\.nal\.usda\.gov/.test(sw) && /openfoodfacts/.test(sw) && /deepseek/.test(sw) && /googleapis/.test(sw) && !/indexedDB|localStorage\./.test(sw.replace(/\/\*[\s\S]*?\*\//, '')));
     const ctx = await newContext(browser, { serviceWorkers: 'allow' }); mockAll(ctx);
     const page = await ctx.newPage(); watch(page, 'offline');
