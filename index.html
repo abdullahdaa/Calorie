@@ -850,6 +850,83 @@
     #badges-grid > .tile.opacity-60 { opacity: 1; background: rgb(var(--surface-2-rgb)); border-color: transparent; color: var(--text-muted); }
     #badges-grid > .tile .ico-lg { width: 20px; height: 20px; }
     #badges-grid > .tile > span:first-child { width: 32px; height: 32px; background: transparent !important; }
+
+    /* ================= «ماذا أكلت؟» sheet: text + mic first, three cards, small links. Same modes, inputs and handlers ================= */
+    #modal-add-meal .sheet { display: flex; flex-direction: column; gap: 12px; }
+    #modal-add-meal .sheet > *, #form-ai-entry > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+    #modal-add-meal .sheet > .flex:first-of-type { order: 0; min-height: 44px; }
+    #modal-icon-badge, #modal-header-desc { display: none; }
+    #modal-header-title { font-size: 20px; }
+    #modal-add-meal #form-ai-entry:not(.hidden) { display: contents; }
+    #form-ai-entry > div:first-child { order: 1; position: relative; }
+    #modal-add-meal .seg { order: 2; }
+    #images-block { order: 3; }
+    #form-ai-entry > .grid { order: 4; }
+    #meal-ask { order: 5; } #ai-skeleton { order: 6; }
+    #form-ai-entry > div:last-child { order: 7; }
+    #form-manual-entry, #form-barcode-entry, #form-label-entry, #form-recipe-entry { order: 4; }
+    #modal-add-meal .sheet:has(#btn-mode-manual.is-active) #images-block { order: 5; }   /* manual: the fields first, photos after */
+
+    /* text field with the mic inside it on the left (a circle; beige while recording) */
+    #form-ai-entry > div:first-child > .flex:first-child { position: static; margin: 0; }
+    #form-ai-entry > div:first-child label[for="ai-description"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    #ai-description { min-height: 96px; padding-left: 64px; border-radius: 20px; font-size: 15px; }
+    #btn-mic-ai-desc { position: absolute; left: 10px; top: 10px; width: 46px; height: 46px; min-height: 46px; padding: 0 !important; border-radius: 50%; justify-content: center; background: rgb(var(--surface-2-rgb)); border: 1px solid var(--border-strong); color: var(--primary-ink); z-index: 1; }
+    #btn-mic-ai-desc .ico { width: 20px; height: 20px; }
+    #ai-mic-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    #btn-mic-ai-desc.mic-recording-active { background: var(--primary) !important; color: var(--on-primary) !important; border-color: var(--primary) !important; animation: none !important; }
+    #ai-mic-status { display: none !important; }
+    .ui-rec-bar { display: none; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 6px 6px 12px; border-radius: 16px; background: rgb(var(--primary-rgb) / .12); }
+    #form-ai-entry:has(#btn-mic-ai-desc.mic-recording-active) .ui-rec-bar { display: flex; }
+    .ui-rec-waves { display: inline-flex; align-items: center; gap: 3px; height: 22px; flex-shrink: 0; }
+    .ui-rec-waves i { width: 3px; height: 8px; border-radius: 2px; background: var(--primary-ink); animation: uiRecWave 1s ease-in-out infinite; }
+    .ui-rec-waves i:nth-child(2) { animation-delay: .12s; } .ui-rec-waves i:nth-child(3) { animation-delay: .24s; } .ui-rec-waves i:nth-child(4) { animation-delay: .36s; }
+    .ui-rec-waves i:nth-child(5) { animation-delay: .48s; } .ui-rec-waves i:nth-child(6) { animation-delay: .6s; } .ui-rec-waves i:nth-child(7) { animation-delay: .72s; }
+    @keyframes uiRecWave { 0%, 100% { transform: scaleY(.6); } 50% { transform: scaleY(2.4); } }
+    @media (prefers-reduced-motion: reduce) { .ui-rec-waves i { animation: none; } }
+    .ui-rec-text { flex: 1; min-width: 0; font-size: 12px; color: var(--text); }
+    .ui-rec-end { min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--primary); color: var(--on-primary); font-size: 13px; font-weight: 600; flex-shrink: 0; }
+
+    /* the mode buttons become three 76 px cards (صورة · باركود · إدخال يدوي) and two small links (ملصق · وصفاتي) */
+    #modal-add-meal .seg { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0; background: transparent; border: 0; overflow: visible; }
+    #modal-add-meal .seg > button, #modal-add-meal .seg > .ui-photo-card { grid-column: span 2; height: 76px; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; border-radius: 18px; background: rgb(var(--surface-2-rgb) / .9); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: none; }
+    #modal-add-meal .seg > button .ico, #modal-add-meal .seg > .ui-photo-card .ico { width: 24px; height: 24px; stroke-width: 1.2; color: var(--primary-ink); }
+    #modal-add-meal .seg > button.is-active { background: rgb(var(--surface-2-rgb) / .9); color: var(--text); }
+    .ui-photo-card { order: 1; } #btn-mode-barcode { order: 2; } #btn-mode-manual { order: 3; border-color: var(--primary) !important; }
+    .ui-mode-long, .ui-mode-back { display: none; }
+    #btn-mode-manual .ui-mode-name { display: none; } #btn-mode-manual .ui-mode-long { display: inline; }
+    #modal-add-meal .seg > #btn-mode-label, #modal-add-meal .seg > #btn-mode-recipe, #modal-add-meal .seg > .ui-gallery-link { order: 4; grid-column: span 2; height: auto; min-height: 44px; flex-direction: row; gap: 6px; background: transparent; border: 0; border-radius: 12px; color: var(--text-muted); font-size: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    #modal-add-meal .seg > #btn-mode-label .ico, #modal-add-meal .seg > #btn-mode-recipe .ico { width: 16px; height: 16px; stroke-width: 1.4; }
+    #modal-add-meal .seg > #btn-mode-ai { display: none; }
+    /* any other mode: the cards fold away; one small «‹ رجوع» goes back to text + voice */
+    #modal-add-meal .sheet:has(#btn-mode-ai:not(.is-active)) .seg > :not(#btn-mode-ai) { display: none !important; }
+    #modal-add-meal .sheet:has(#btn-mode-ai:not(.is-active)) .seg > #btn-mode-ai { display: flex; grid-column: 1 / -1; height: auto; min-height: 44px; flex-direction: row; justify-content: flex-start; background: transparent; border: 0; color: var(--primary-ink); font-size: 13px; padding: 0 2px; }
+    #modal-add-meal .sheet:has(#btn-mode-ai:not(.is-active)) #btn-mode-ai .ico, #modal-add-meal .sheet:has(#btn-mode-ai:not(.is-active)) #btn-mode-ai .ui-mode-name { display: none; }
+    #modal-add-meal .sheet:has(#btn-mode-ai:not(.is-active)) #btn-mode-ai .ui-mode-back { display: inline; }
+    #modal-add-meal .sheet:has(#btn-mode-ai:not(.is-active)) .seg { order: 0; }
+
+    /* photos: in text mode the camera / gallery tiles are the card and the link above; an attached photo shows as a «صورة مرفقة ×» chip */
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #images-block > div:first-child,
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #images-block > .grid-cols-2 { display: none; }
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #image-thumbs-grid:not(.hidden) { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #image-thumbs-grid > div { display: inline-flex; align-items: center; gap: 8px; height: 40px; width: auto; aspect-ratio: auto; padding: 0 2px 0 6px; border-radius: 20px; background: rgb(var(--primary-rgb) / .12); border: 1px solid rgb(var(--primary-rgb) / .35); overflow: visible; }
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #image-thumbs-grid > div > img { width: 28px; height: 28px; border-radius: 8px; order: 0; }
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #image-thumbs-grid > div > span { display: none; }
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #image-thumbs-grid > div::after { content: 'صورة مرفقة'; order: 1; font-size: 12px; color: var(--text); }
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #image-thumbs-grid > div > button { position: static; order: 2; width: 36px; height: 36px; background: transparent; color: var(--text-muted); }
+    #modal-add-meal .sheet:has(#btn-mode-ai.is-active) #images-block:has(#image-thumbs-grid.hidden) { display: none; }
+    #form-ai-entry > .grid { gap: 8px; }
+    #form-ai-entry > .grid .label { font-size: 11px; }
+    #form-ai-entry > div:last-child { border-top: 0; padding-top: 0; }
+
+    /* manual entry: name, kcal, then P / C / F in their colours, note, one beige save button */
+    #form-manual-entry > .rounded-2xl:first-child { border-color: var(--border); background: transparent; }
+    #form-manual-entry > .grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+    #form-manual-entry > .grid > .tile { background: transparent; border: 0; padding: 0; }
+    #form-manual-entry > .grid > .tile:first-child { grid-column: 1 / -1; }
+    #form-manual-entry .field { min-height: 44px; border-radius: 14px; }
+    #form-manual-entry > div:last-child { border-top: 0; padding-top: 4px; }
+    #btn-save-manual-submit { flex: 1; min-height: 48px; font-size: 14px; border-radius: 16px; }
   </style>
   <script>
     /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
@@ -1833,11 +1910,13 @@
       </div>
 
       <div class="seg mb-4 overflow-x-auto no-scrollbar" role="tablist" aria-label="طريقة الإدخال">
-        <button type="button" id="btn-mode-ai" onclick="setEntryMode('ai')" class="is-active"><svg class="ico"><use href="#i-sparkles"/></svg>ذكي</button>
+        <button type="button" id="btn-mode-ai" onclick="setEntryMode('ai')" class="is-active"><svg class="ico"><use href="#i-sparkles"/></svg><span class="ui-mode-name">ذكي</span><span class="ui-mode-back" aria-hidden="true">‹ رجوع للكتابة والصوت</span></button>
+        <label for="meal-camera-input" class="ui-photo-card press" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><svg class="ico"><use href="#i-camera"/></svg>صورة</label>
         <button type="button" id="btn-mode-barcode" onclick="setEntryMode('barcode')"><svg class="ico"><use href="#i-barcode"/></svg>باركود</button>
         <button type="button" id="btn-mode-label" onclick="setEntryMode('label')"><svg class="ico"><use href="#i-label"/></svg>ملصق</button>
         <button type="button" id="btn-mode-recipe" onclick="setEntryMode('recipe')"><svg class="ico"><use href="#i-chef"/></svg>وصفاتي</button>
-        <button type="button" id="btn-mode-manual" onclick="setEntryMode('manual')"><svg class="ico"><use href="#i-pencil"/></svg>يدوي</button>
+        <button type="button" id="btn-mode-manual" onclick="setEntryMode('manual')"><svg class="ico"><use href="#i-pencil"/></svg><span class="ui-mode-name">يدوي</span><span class="ui-mode-long">إدخال يدوي</span></button>
+        <label for="meal-gallery-input" class="ui-gallery-link" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">من المعرض</label>
       </div>
 
       <!-- Images (AI mode) -->
@@ -1917,6 +1996,7 @@
           </div>
           <textarea id="ai-description" rows="3" placeholder="مثال: 200 جرام رز مطبوخ و150 جرام صدر دجاج مشوي وملعقة زيت زيتون" class="field leading-relaxed"></textarea>
           <p id="ai-mic-status" class="hidden text-[11px] text-danger mt-1 animate-pulse font-bold">يستمع الآن.. اضغط الميكروفون عند الانتهاء.</p>
+          <div class="ui-rec-bar"><span class="ui-rec-waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ui-rec-text">أنا أسمعك... قل مثلاً: «بيضتين وخبز»</span><button type="button" onclick="toggleFieldVoice('ai-desc')" class="ui-rec-end">إنهاء</button></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
