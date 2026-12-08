@@ -705,6 +705,14 @@
     .meal-src { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .pill { font-weight: 600; font-size: 11px; padding: 1px 8px; border-radius: 8px; }
     .src-badge { --pill: var(--success-rgb); color: var(--success); background: transparent; border: 1px solid var(--success); }
+
+    /* ================= Add meal sheet (same five modes) ================= */
+    #modal-add-meal .glass-modal, #modal-confirm .glass-modal, #modal-recipe .glass-modal, #modal-product .glass-modal { border-radius: 24px; }
+    #modal-icon-badge { background: transparent; border-color: var(--border-strong); color: var(--primary-ink); }
+    #modal-header-title { font-weight: 600; }
+    #modal-add-meal .seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+    #modal-add-meal .seg > button { flex-direction: column; gap: 4px; padding: 8px 2px; min-height: 58px; font-size: 12px; }
+    #modal-add-meal .seg > button .ico { width: 20px; height: 20px; stroke-width: 1.4; }
   </style>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
