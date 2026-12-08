@@ -818,7 +818,8 @@
 
     /* ================= Toast: same card / colours / icon / text, now rises from the bottom, just above the bar ================= */
     #toast-notice { top: auto; bottom: calc(100px + var(--safe-b)); transform: translate(-50%, 16px); }   /* clear of the raised «+» */
-    #toast-notice.show { transform: translate(-50%, 0); }
+    #toast-notice.show { transform: translate(-50%, 0); pointer-events: none; }   /* over the meal list now: touches pass through to the cards (swipe) … */
+    #toast-notice.show #toast-action { pointer-events: auto; }                       /* … except the toast's own button («تراجع») */
     body.chat-open #toast-notice { bottom: calc(136px + var(--safe-b)); }   /* above the coach's message box */
     body.modal-open #toast-notice { bottom: calc(96px + var(--safe-b)); }   /* clear of a sheet's bottom buttons */
     @media (min-width: 1024px) { #toast-notice { bottom: calc(20px + var(--safe-b)); } }
