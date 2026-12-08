@@ -3806,7 +3806,7 @@
       myfood: { cls: 'pill-caramel', label: 'أطعمتي', icon: 'star' }, product: { cls: 'pill-caramel', label: 'منتجاتي', icon: 'package' }, table: { cls: 'pill-sky', label: 'جدولي', icon: 'utensils' }, recipe: { cls: 'pill-sky', label: 'وصفة', icon: 'chef' },
       estimate: { cls: 'pill-amber', label: 'تقديري', icon: 'wand' }, manual: { cls: 'pill-neutral', label: 'يدوي', icon: 'pencil' }
     };
-    const pill = (kind, title = '') => { if (kind === 'usda' || kind === 'product') return `<span class="pill pill-green src-badge" data-src="${kind}" title="${escapeHtml(title)}"${kind === 'usda' ? ' dir="ltr"' : ''}>${kind === 'usda' ? '✓ USDA' : 'منتجاتي'}</span>`; const m = SOURCE_META[kind] || { cls: 'pill-neutral', label: kind || 'سُعرة', icon: 'sparkles' }; return `<span class="pill ${m.cls}" data-src="${escapeHtml(kind || '')}" title="${escapeHtml(title)}">${ic(m.icon)}${escapeHtml(m.label)}</span>`; };
+    const pill = (kind, title = '') => { if (kind === 'usda' || kind === 'product') return `<span class="pill pill-green src-badge" data-src="${kind}" title="${escapeHtml(title)}"${kind === 'usda' ? ' dir="ltr"' : ''}>${kind === 'usda' ? `${ic('check')}USDA` : `${ic('check')}منتجاتي`}</span>`; const m = SOURCE_META[kind] || { cls: 'pill-neutral', label: kind || 'سُعرة', icon: 'sparkles' }; return `<span class="pill ${m.cls}" data-src="${escapeHtml(kind || '')}" title="${escapeHtml(title)}">${ic(m.icon)}${escapeHtml(m.label)}</span>`; };
     const CONF_META = { high: { cls: 'pill-green', label: 'دقة عالية', icon: 'shield' }, medium: { cls: 'pill-sky', label: 'دقة جيدة', icon: 'check' }, low: { cls: 'pill-amber', label: 'تقديري', icon: 'wand' } };
     const confPill = (c) => CONF_META[c] ? `<span class="pill ${CONF_META[c].cls}">${ic(CONF_META[c].icon)}${CONF_META[c].label}</span>` : '';
     function legacySourcePill(src) {
@@ -3992,7 +3992,7 @@
           </details>` : '';
         // Source badges (display only): one badge per source found in the meal's ingredients; otherwise the meal's own source.
         const srcKinds = Array.isArray(meal.breakdown) ? [...new Set(meal.breakdown.map((it) => it && it.source).filter(Boolean))] : [];
-        const srcPill = srcKinds.length ? srcKinds.map((k) => pill(k)).join('') : (meal.sourceKind ? pill(meal.sourceKind) : legacySourcePill(meal.source));
+        const srcPill = srcKinds.length ? srcKinds.map((k) => pill(k)).join('') : meal.confidence ? confPill(meal.confidence) : (meal.sourceKind ? pill(meal.sourceKind) : legacySourcePill(meal.source));
         return `
         <div class="swipe-wrap" data-meal-id="${id}">
           <div class="swipe-bg" aria-hidden="true"><span class="del">${ic('trash')}حذف</span><span class="relog">${ic('refresh')}سجّل اليوم</span></div>
