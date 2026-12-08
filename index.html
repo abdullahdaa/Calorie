@@ -8430,6 +8430,33 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     @media (prefers-reduced-motion: reduce) { .onb-glow i, .onb-body { animation: none; } .onb-stroke { animation: none; stroke-dashoffset: 0; fill: var(--primary); stroke-dasharray: none; } }
     .onb-resume { position: fixed; z-index: 54; bottom: calc(1rem + var(--safe-b, 0px)); inset-inline: 1rem; margin: auto; max-width: 320px; min-height: 48px; border-radius: 99px; font-weight: 800; font-size: 14px; box-shadow: 0 10px 30px -10px rgb(var(--shadow-rgb) / .6); }
     .onb-resume[hidden] { display: none; }
+    /* ===== UI v2: welcome look (CSS only; same steps, order and timing) ===== */
+    #onb-card { padding-inline: 1.5rem; }
+    .onb-back { font-size: 14px; font-weight: 500; }
+    .onb-dots i { background: rgb(var(--tint-rgb) / .16); }
+    .onb-h { font-size: 28px; font-weight: 600; line-height: 1.35; }
+    .onb-sub { color: var(--text-muted); }
+    .onb-lbl { font-weight: 500; font-size: 13px; }
+    .onb-in { min-height: 54px; border-radius: 18px; background: rgb(var(--surface-1-rgb) / .9); border: 1px solid rgb(var(--primary-rgb) / .22); }
+    .onb-in:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .16); }
+    .onb-msg { border-radius: 20px; border-color: rgb(var(--primary-rgb) / .2); }
+    .onb-btn { min-height: 58px; border-radius: 20px; font-weight: 600; font-size: 17px; }
+    .onb-opt { min-height: 64px; border-radius: 20px; border: 1px solid rgb(var(--primary-rgb) / .22); background: rgb(var(--surface-1-rgb) / .9); font-weight: 500; }
+    .onb-opt-t { font-size: 18px; font-weight: 500; }
+    .onb-opt.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .onb-opt.on .onb-opt-d, .onb-opt.on .onb-reason { color: var(--on-primary); opacity: .8; }
+    .onb-opt.on .onb-badge { background: var(--on-primary); color: var(--primary); }
+    .onb-badge { font-weight: 600; }
+    .onb-chip { border-radius: 18px; border: 1px solid rgb(var(--primary-rgb) / .22); font-weight: 500; }
+    .onb-chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .onb-kcal b, .onb-macro b { font-weight: 600; }
+    .onb-macro, .onb-train { border-radius: 20px; }
+    .onb-mark { width: min(70vw, 280px); }
+    .onb-greet { font-size: 20px; font-weight: 500; }
+    .onb-hint { font-size: 13px; color: var(--text-muted); }
+    .onb-glow i { background: radial-gradient(circle, var(--glow, rgb(var(--primary-rgb) / .2)), transparent 68%); filter: blur(30px); }
+    .onb-resume { font-weight: 600; }
+    .onb-welcome .onb-btn { min-width: 220px; width: auto; }
   </style>
   <div id="onb" class="hidden" role="dialog" aria-modal="true" aria-label="سُعرة" aria-hidden="true"><div id="onb-card"></div></div>
   <script id="onb-core">
@@ -8594,33 +8621,33 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   C.I18N = {
     ar: {
       skip_hint: 'اضغط للمتابعة', start: 'ابدأ', next: 'متابعة', back: 'رجوع', loading: 'لحظة…',
-      lang_title: 'اختر لغتك', lang_sub: 'تقدر تغيّرها لاحقاً من الإعدادات.',
-      acct_title: 'خلنا نبدأ', acct_sub: 'سجّل بحسابك عشان تنحفظ بياناتك، أو كمّل كضيف.',
-      btn_google: 'تسجيل الدخول بجوجل', btn_guest: 'المتابعة كضيف', signing: 'جاري تسجيل الدخول', retry: 'أعد المحاولة',
+      lang_title: 'اختر لغتك', lang_sub: 'يمكنك تغييرها لاحقاً من الإعدادات.',
+      acct_title: 'لنبدأ', acct_sub: 'سجّل الدخول بحسابك لتُحفظ بياناتك، أو تابع ضيفاً.',
+      btn_google: 'تسجيل الدخول بجوجل', btn_guest: 'المتابعة ضيفاً', signing: 'جاري تسجيل الدخول', retry: 'أعد المحاولة',
       signed_msg: 'أهلاً بك في سُعرة! انت مسجل دخولك بالفعل. تبغى تغيّر الإيميل، ولا تكمل؟', btn_continue: 'أكمل', btn_change_email: 'تغيير الإيميل',
-      consent_title: 'قبل ما نكمل', consent_body: 'وجباتك ومحادثاتك وأوزانك ومنتجاتك ووصفاتك وصورك تُحفظ في السحابة مرتبطة بحسابك. ومفتاح Gemini يُحفظ مشفّراً على الخادم.',
+      consent_title: 'قبل أن نتابع', consent_body: 'وجباتك ومحادثاتك وأوزانك ومنتجاتك ووصفاتك وصورك تُحفظ في السحابة مرتبطة بحسابك. ومفتاح Gemini يُحفظ مشفّراً على الخادم.',
       consent_link: 'اقرأ السياسة كاملة', consent_check: 'فهمت وأوافق',
-      name_title: 'شو نناديك؟', name_ph: 'اسمك', name_saved: 'اسمك {name}، تبغى تغيّره؟', name_keep: 'لا، كمّل', name_change: 'أيوه، غيّره', err_name: 'اكتب اسمك',
-      basics_title: 'عرّفنا عليك', basics_sub: 'نحتاجها لنحسب خطتك بدقة.', age: 'العمر', sex: 'الجنس', male: 'ذكر', female: 'أنثى', height: 'الطول (سم)', weight: 'الوزن (كجم)',
-      err_age: 'العمر لازم يكون بين 13 و100', err_sex: 'اختر الجنس', err_height: 'الطول لازم يكون بين 100 و250 سم', err_weight: 'الوزن لازم يكون بين 30 و300 كجم',
+      name_title: 'بماذا نناديك؟', name_ph: 'اسمك', name_saved: 'اسمك {name}، تبغى تغيّره؟', name_keep: 'لا، تابع', name_change: 'أيوه، غيّره', err_name: 'اكتب اسمك',
+      basics_title: 'عرّفنا بنفسك', basics_sub: 'نحتاج إليها لنحسب خطتك بدقة.', age: 'العمر', sex: 'الجنس', male: 'ذكر', female: 'أنثى', height: 'الطول (سم)', weight: 'الوزن (كجم)',
+      err_age: 'يجب أن يكون العمر بين 13 و100', err_sex: 'اختر الجنس', err_height: 'يجب أن يكون الطول بين 100 و250 سم', err_weight: 'يجب أن يكون الوزن بين 30 و300 كجم',
       key_title: 'مفتاح Gemini (اختياري)', key_sub: 'مجاني من Google AI Studio، ويشغّل المدرب وخطتك.', key_ph: 'الصق المفتاح هنا', key_save: 'حفظ المفتاح', key_skip: 'تخطي', key_err: 'المفتاح غير مكتمل، تأكد من نسخه كاملاً', key_link: 'افتح Google AI Studio',
-      goal_title: 'شو هدفك؟', goal_loading: 'أفكّر بالأنسب لك…', goal_suggest: 'اقتراحي', goal_fail: 'ما قدرت أوصل لجيميني الحين، اختر اللي يناسبك.',
-      cut: 'تنشيف', cut_d: 'نخفّض الدهون ونحافظ على العضل', maintain: 'ثبات', maintain_d: 'نثبّت وزنك ونحسّن لياقتك', bulk: 'تضخيم', bulk_d: 'نبني عضل ونرفع وزنك',
-      train_title: 'عن تمرينك', gym_q: 'تروح الجيم؟', yes: 'أيوه', no: 'لا', days_q: 'كم يوم بالأسبوع؟', time_q: 'وقتك المعتاد؟',
+      goal_title: 'ما هدفك؟', goal_loading: 'أبحث عن الأنسب لك…', goal_suggest: 'اقتراحي', goal_fail: 'تعذّر الوصول إلى Gemini الآن، فاختر ما يناسبك.',
+      cut: 'تنشيف', cut_d: 'نخفض الدهون ونحافظ على العضلات', maintain: 'ثبات', maintain_d: 'نثبّت وزنك ونحسّن لياقتك', bulk: 'تضخيم', bulk_d: 'نبني العضلات ونزيد وزنك',
+      train_title: 'عن تمرينك', gym_q: 'هل تتمرن في نادٍ رياضي؟', yes: 'أيوه', no: 'لا', days_q: 'كم يوماً في الأسبوع؟', time_q: 'ما وقتك المعتاد؟',
       morning: 'صباحاً', afternoon: 'بعد الظهر', evening: 'مساءً', varies: 'يتغيّر', act_q: 'نشاطك اليومي',
-      sedentary: 'خامل (جلوس أغلب اليوم)', light: 'خفيف', moderate: 'متوسط', active: 'عالي', sched_q: 'شو جدولك؟ (اختياري)', sched_ph: 'مثال: دوام من 8 إلى 4',
-      err_gym: 'اختر أيوه أو لا', err_days: 'اختر عدد الأيام من 1 إلى 7', err_time: 'اختر الوقت', err_act: 'اختر نشاطك اليومي',
-      plan_title: 'خطتك', plan_loading: 'أجهّز خطتك…', kcal: 'سعرة يومياً', protein: 'بروتين', carbs: 'كارب', fat: 'دهون', g: 'جم', plan_training: 'توصية التمرين',
+      sedentary: 'خامل (جلوس أغلب اليوم)', light: 'خفيف', moderate: 'متوسط', active: 'عالي', sched_q: 'ما جدولك اليومي؟ (اختياري)', sched_ph: 'مثال: العمل من 8 إلى 4',
+      err_gym: 'اختر نعم أو لا', err_days: 'اختر عدد الأيام من 1 إلى 7', err_time: 'اختر الوقت', err_act: 'اختر نشاطك اليومي',
+      plan_title: 'خطتك', plan_loading: 'أُعِدّ خطتك…', kcal: 'سعرة يومياً', protein: 'بروتين', carbs: 'كارب', fat: 'دهون', g: 'جم', plan_training: 'توصية التمرين',
       approve: 'اعتماد الخطة', manual: 'تعديل يدوي', manual_save: 'حفظ', manual_badge: 'يدوي', err_manual: 'رقم غير صحيح',
-      plan_nokey: 'هذي حسبة تقريبية على جهازك بمعادلة Mifflin–St Jeor، لأنك ما أضفت مفتاح Gemini. أضفه من الإعدادات وتتحسّن الخطة.',
-      plan_fail: 'ما قدرت أوصل لجيميني، فعرضت لك الحسبة المحلية.',
-      inbody_title: 'عندك قياس InBody؟', inbody_sub: 'جهاز تحليل الجسم. لو عندك قياس حديث نحسب لك بدقة أكبر، ولو ما عندك عادي كمّل.', inbody_yes: 'أيوه عندي', inbody_no: 'لا، كمّل', inbody_fat: 'نسبة الدهون (%)', inbody_muscle: 'كتلة العضلات الهيكلية (كجم)', inbody_bmr: 'معدل الحرق BMR (سعرة)',
-      err_inbody: 'اختر أيوه أو لا', err_inbody_one: 'اكتب قيمة وحدة على الأقل', err_inbody_fat: 'النسبة لازم تكون بين 2 و70', err_inbody_muscle: 'الكتلة لازم تكون بين 5 و80 كجم', err_inbody_bmr: 'المعدل لازم يكون بين 800 و4500', plan_nutrition: 'التغذية',
-      dur_cut: 'كم شهر تبغى تنشّف؟', dur_bulk: 'كم شهر تبغى تضخّم؟', dur_sub: 'عشان نحدد السرعة المناسبة لك.', m1: 'شهر', m2: 'شهرين', m3: '3 أشهر', m6: '6 أشهر',
-      plan_edit: 'تقدر تعدّل الخطة أو المدة في أي وقت من الإعدادات ← الأهداف.',
+      plan_nokey: 'هذه حسبة تقريبية على جهازك بمعادلة Mifflin–St Jeor، لأنك لم تُضف مفتاح Gemini. أضفه من الإعدادات لتتحسّن الخطة.',
+      plan_fail: 'تعذّر الوصول إلى Gemini، فعرضتُ لك الحسبة المحلية.',
+      inbody_title: 'هل لديك قياس InBody؟', inbody_sub: 'جهاز لتحليل مكوّنات الجسم. إن كان لديك قياس حديث حسبنا لك بدقة أكبر، وإلا فتابع.', inbody_yes: 'نعم، لديّ', inbody_no: 'لا، تابع', inbody_fat: 'نسبة الدهون (%)', inbody_muscle: 'كتلة العضلات الهيكلية (كجم)', inbody_bmr: 'معدل الحرق BMR (سعرة)',
+      err_inbody: 'اختر نعم أو لا', err_inbody_one: 'اكتب قيمة واحدة على الأقل', err_inbody_fat: 'يجب أن تكون النسبة بين 2 و70', err_inbody_muscle: 'يجب أن تكون الكتلة بين 5 و80 كجم', err_inbody_bmr: 'يجب أن يكون المعدل بين 800 و4500', plan_nutrition: 'التغذية',
+      dur_cut: 'كم شهراً تريد للتنشيف؟', dur_bulk: 'كم شهراً تريد للتضخيم؟', dur_sub: 'لنحدد السرعة المناسبة لك.', m1: 'شهر', m2: 'شهرين', m3: '3 أشهر', m6: '6 أشهر',
+      plan_edit: 'يمكنك تعديل الخطة أو المدة في أي وقت من الإعدادات ← الأهداف.',
       ask_title: 'سؤال سريع', ask_ph: 'جوابك', ask_send: 'إرسال',
-      rec_gym: 'ركّز على تمارين المقاومة {days} أيام بالأسبوع، وخلّ يوم راحة بين الجلسات الثقيلة، وامش يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين بالأسبوع، وزِد تدريجياً.',
-      resume: 'متابعة الإعداد', done_toast: 'جاهز! خطتك محفوظة.', empty_name: 'صديقي'
+      rec_gym: 'ركّز على تمارين المقاومة {days} أيام في الأسبوع، واجعل يوم راحة بين الجلسات الثقيلة، وامشِ يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين في الأسبوع، وزِد تدريجياً.',
+      resume: 'متابعة الإعداد', done_toast: 'تمّ! حُفظت خطتك.', empty_name: 'صديقي'
     },
     en: {
       skip_hint: 'Tap to continue', start: 'Start', next: 'Continue', back: 'Back', loading: 'One moment…',
