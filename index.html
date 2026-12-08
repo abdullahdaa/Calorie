@@ -7,7 +7,7 @@
   - Gemini عبر Interactions API (POST /v1beta/interactions) مع محوّل generateContent احتياطي لنفس النموذج،
     والنماذج الحالية فقط (3.8 Flash / 3.6 Flash / 3.5 Flash Lite) مع ListModels لمفتاحك، وخطأ كل نموذج يظهر كما هو،
     ولوحة «تشخيص الاتصال» في الإعدادات.
-  - التصميم: أسود صافٍ #000000 (الافتراضي في الوضع الداكن) / بني (اختياري فقط) / بيج هادئ، لمسة كراميل #D4945F،
+  - التصميم: داكن (أسود صافٍ) / بيج فقط — الثيم البني حُذف، لمسة كراميل #D4945F،
     ألوان الماكروز الأصلية، شارات مصادر ملونة، وخلفية مسطحة بلا توهجات أو تدرجات.
   - «سُعرة» هو المدرب: ردود طويلة مفصلة دائماً، صور وصوت ويوتيوب وروابط، وتسجيل الوجبات من المحادثة بالأرقام من محرك
     التغذية (منتجاتي ← الجدول العربي ← USDA ← تقدير)، ويسأل عند الغموض قبل الحفظ.
@@ -28,11 +28,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="سُعرة" />
 
-  <!-- Appearance before first paint (no flash). V9 keys only: su3rah_appearance_v9 (auto | black | beige | brown), su3rah_motion_bg_v9.
+  <!-- Appearance before first paint (no flash). V9 keys only: su3rah_appearance_v9 (black | beige; old auto / brown open dark), su3rah_motion_bg_v9.
        The old theme keys (su3rah_theme, su3rah_theme_v8) are left untouched. -->
   <script>
     (function () {
-      var BG = { black: '#0E0E0E', beige: '#F5E7D3', brown: '#0A0807' };
+      var BG = { black: '#0E0E0E', beige: '#F5E7D3' };   // a saved 'brown' (theme removed) opens dark; the saved value is not changed
       var pref = 'auto';
       try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
@@ -117,16 +117,6 @@
       --hairline-rgb: 255 255 255; --tint-rgb: 255 255 255; --line-a: .10; --line-strong-a: .18;
       --ring-a: #D4945F; --ring-b: #EDBB8A; --ring-c: #FBE9D3; --ring-glow: rgba(212, 148, 95, .55);
       --shadow-rgb: 0 0 0; --card-hi: rgba(255, 255, 255, .04);
-    }
-    /* brown = «بني», a selectable theme only (never the default, never an accent). Values = the former dark-brown "black" block, unchanged. */
-    [data-theme="brown"] {
-      --bg-rgb: 10 8 7; --surface-1-rgb: 21 17 14; --surface-2-rgb: 30 24 20; --surface-3-rgb: 41 33 27;
-      --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 150 133 116;
-      --primary-rgb: 212 148 95; --primary-hover-rgb: 192 127 74; --primary-ink-rgb: 228 168 112; --on-primary-rgb: 25 12 6;
-      --protein-rgb: 56 189 248; --carbs-rgb: 251 191 36; --fats-rgb: 248 113 113; --success-rgb: 74 222 128; --danger-rgb: 248 113 113; --warn-rgb: 251 191 36;
-      --hairline-rgb: 251 233 211; --tint-rgb: 251 233 211; --line-a: .08; --line-strong-a: .16;
-      --ring-a: #D4945F; --ring-b: #EDBB8A; --ring-c: #FBE9D3; --ring-glow: rgba(212, 148, 95, .55);
-      --shadow-rgb: 0 0 0; --card-hi: rgba(251, 233, 211, .06);
     }
     [data-theme="beige"] {
       --bg-rgb: 245 231 211; --surface-1-rgb: 251 241 228; --surface-2-rgb: 255 247 236; --surface-3-rgb: 238 220 196;
@@ -559,7 +549,7 @@
   <!-- ================= UI v2 (redesign): appearance only. Overrides the layers above; no logic, no data. ================= -->
   <style id="ui-v2">
     /* ---------- Tokens: dark (true black) ---------- */
-    html[data-theme="black"], html[data-theme="brown"] {
+    html[data-theme="black"] {
       --bg-rgb: 0 0 0; --surface-1-rgb: 22 22 24; --surface-2-rgb: 30 30 33; --surface-3-rgb: 42 42 46;
       --text-rgb: 244 237 228; --text-muted-rgb: 168 161 153; --text-faint-rgb: 128 122 115;
       --primary-rgb: 232 201 160; --primary-hover-rgb: 216 184 142; --primary-ink-rgb: 232 201 160; --on-primary-rgb: 23 18 12;
@@ -631,7 +621,7 @@
 
     /* ---------- Appearance picker: two choices only (داكن / بيج), mini home drawing as the preview ---------- */
     #theme-picker { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-    #theme-picker [data-theme-pick="auto"], #theme-picker [data-theme-pick="brown"] { display: none !important; }
+    #theme-picker [data-theme-pick="auto"] { display: none !important; }
     .theme-swatch { padding: 10px; background: rgb(var(--surface-1-rgb) / .88); border-radius: 18px; }
     .theme-swatch.is-on, html[data-appearance="auto"] .theme-swatch[data-theme-pick="black"], html[data-appearance="brown"] .theme-swatch[data-theme-pick="black"] { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .18); }
     .theme-swatch .prev { height: 84px; background-repeat: no-repeat; background-position: center; background-size: 64px 64px; }
@@ -1409,7 +1399,7 @@
         </div>
 
         <div class="ui-group" id="grp-appearance">
-        <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
+        <!-- ===== APPEARANCE (dark / beige only) ===== -->
         <section class="space-y-4" aria-labelledby="h-theme">
           <div>
             <p class="eyebrow" dir="ltr">Appearance</p>
@@ -2255,13 +2245,12 @@
     const USDA_PROXY = '/api/usda/search';   // server-side USDA key (env USDA_API_KEY); the browser never holds one
     const OFF_BASE = 'https://world.openfoodfacts.org/api/v2/product';
 
-    // Appearance modes: «تلقائي» (default, follows the phone) · أسود (true black) · بني (selectable only) · بيج هادئ.
+    // Appearance modes: داكن (black) and بيج only. The brown theme was removed; a saved «brown» or «auto» opens dark.
     const MODES = {
       black: { name: 'أسود', bg: '#0E0E0E', s: '#161616', r: '#1F1F1F', t: '#FBE9D3', a: '#D4945F' },
-      brown: { name: 'بني', bg: '#0A0807', s: '#15110E', r: '#1E1814', t: '#FBE9D3', a: '#D4945F' },
       beige: { name: 'بيج هادئ', bg: '#F5E7D3', s: '#FBF1E4', r: '#FFF7EC', t: '#190C06', a: '#D4945F' }
     };
-    const APPEARANCES = ['auto', 'black', 'brown', 'beige'];
+    const APPEARANCES = ['auto', 'black', 'brown', 'beige'];   // accepted SAVED values; 'auto' and 'brown' (themes removed) both open dark and are never rewritten
     const BRAND = { brown: '#190C06', beige: '#FBE9D3' };
 
     const $id = (id) => document.getElementById(id);
