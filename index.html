@@ -36,12 +36,27 @@
       var pref = 'auto';
       try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
-      var mode = pref === 'auto' ? (light ? 'beige' : 'black') : pref;
+      var mode = pref === 'beige' ? 'beige' : 'black';
       var d = document.documentElement;
       d.setAttribute('data-theme', mode); d.setAttribute('data-appearance', pref);
       try { if (localStorage.getItem('su3rah_motion_bg_v9') === '0') d.classList.add('bg-off'); } catch (_) {}
       var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BG[mode]);
       var c = document.querySelector('meta[name="color-scheme"]'); if (c) c.setAttribute('content', mode === 'beige' ? 'light' : 'dark');
+    })();
+  </script>
+
+  <!-- Home layout (appearance only): NEW key su3rah_home_style_v1 = 'rings' | 'numbers'. Reads/writes nothing else. -->
+  <script>
+    (function () {
+      var KEY = 'su3rah_home_style_v1';
+      var get = function () { try { return localStorage.getItem(KEY) === 'numbers' ? 'numbers' : 'rings'; } catch (_) { return 'rings'; } };
+      var paint = function (v) {
+        var d = document.documentElement; d.classList.toggle('home-numbers', v === 'numbers'); d.classList.toggle('home-rings', v !== 'numbers');
+        var b = document.querySelectorAll('[data-home-style]'); for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-checked', String(b[i].getAttribute('data-home-style') === v));
+      };
+      paint(get());
+      document.addEventListener('DOMContentLoaded', function () { paint(get()); });
+      window.setHomeStyle = function (v) { v = v === 'numbers' ? 'numbers' : 'rings'; try { localStorage.setItem(KEY, v); } catch (_) {} paint(v); };
     })();
   </script>
 
@@ -56,12 +71,12 @@
     }
   </script>
 
-  <!-- Fonts: El Messiri (headings) + Tajawal (body) -->
+  <!-- Fonts: El Messiri (the word «سُعرة») + Readex Pro (interface) + Tajawal (kept for the story-card canvas) -->
   <link rel="preconnect" href="https://accounts.google.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" /></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" /></noscript>
 
   <!-- Tailwind CDN — every colour is a theme variable, so switching a theme recolours everything -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -80,7 +95,7 @@
             },
             // One consistent radius family (14–16 px) for cards, sheets and controls
             borderRadius: { xl: '12px', '2xl': '14px', '3xl': '16px' },
-            fontFamily: { sans: ['Tajawal', 'system-ui', 'sans-serif'], brand: ['El Messiri', 'Tajawal', 'serif'] }
+            fontFamily: { sans: ['Readex Pro', 'system-ui', 'sans-serif'], brand: ['El Messiri', 'Readex Pro', 'serif'] }
           }
         }
       };
@@ -541,6 +556,223 @@
       .skeleton::after, .typing i, #splash .logo, .scan-laser { animation: none !important; }
     }
   </style>
+  <!-- ================= UI v2 (redesign): appearance only. Overrides the layers above; no logic, no data. ================= -->
+  <style id="ui-v2">
+    /* ---------- Tokens: dark (true black) ---------- */
+    html[data-theme="black"], html[data-theme="brown"] {
+      --bg-rgb: 0 0 0; --surface-1-rgb: 22 22 24; --surface-2-rgb: 30 30 33; --surface-3-rgb: 42 42 46;
+      --text-rgb: 244 237 228; --text-muted-rgb: 168 161 153; --text-faint-rgb: 128 122 115;
+      --primary-rgb: 232 201 160; --primary-hover-rgb: 216 184 142; --primary-ink-rgb: 232 201 160; --on-primary-rgb: 23 18 12;
+      --protein-rgb: 124 196 255; --carbs-rgb: 255 211 107; --fats-rgb: 201 162 255; --success-rgb: 93 211 158; --danger-rgb: 255 125 125; --warn-rgb: 255 211 107;
+      --hairline-rgb: 255 255 255; --tint-rgb: 255 255 255; --line-a: .09; --line-strong-a: .16;
+      --ring-a: #E8C9A0; --ring-b: #E8C9A0; --ring-c: #E8C9A0; --ring-glow: transparent;
+      --shadow-rgb: 0 0 0; --card-hi: rgba(255, 255, 255, .03);
+      --track: rgb(255 255 255 / .08); --glow: rgba(232, 201, 160, .28); --nav-rgb: 10 10 11;
+    }
+    /* ---------- Tokens: beige (values from Ring.dc.html — accent is near-black ink, never brown) ---------- */
+    html[data-theme="beige"] {
+      --bg-rgb: 241 228 207; --surface-1-rgb: 255 250 241; --surface-2-rgb: 251 244 232; --surface-3-rgb: 236 223 200;
+      --text-rgb: 31 24 16; --text-muted-rgb: 102 90 72; --text-faint-rgb: 122 109 90;
+      --primary-rgb: 31 24 16; --primary-hover-rgb: 52 42 30; --primary-ink-rgb: 31 24 16; --on-primary-rgb: 246 235 216;
+      --protein-rgb: 20 92 153; --carbs-rgb: 133 90 0; --fats-rgb: 99 55 174; --success-rgb: 18 103 63; --danger-rgb: 178 34 34; --warn-rgb: 133 90 0;
+      --hairline-rgb: 31 24 16; --tint-rgb: 31 24 16; --line-a: .11; --line-strong-a: .2;
+      --ring-a: #1F1810; --ring-b: #1F1810; --ring-c: #1F1810; --ring-glow: transparent;
+      --shadow-rgb: 92 70 40; --card-hi: rgba(255, 255, 255, .55);
+      --track: #E0CDAC; --glow: rgba(255, 255, 255, .85); --nav-rgb: 251 244 232;
+    }
+
+    /* ---------- Type: Readex Pro everywhere, El Messiri only for «سُعرة» ---------- */
+    body, h1, h2, h3, h4, h5, .font-sans { font-family: 'Readex Pro', system-ui, sans-serif; }
+    .font-brand, .brand-name, .ui-brand, .call-name, #splash .word { font-family: 'El Messiri', 'Readex Pro', serif !important; font-weight: 700; }
+    body { font-variant-numeric: tabular-nums; }
+    .font-black { font-weight: 700; } .font-extrabold { font-weight: 600; }
+
+    /* ---------- Animated background: two soft beige glows (transform + opacity only) ---------- */
+    .ambient .ui-glow { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
+    .ambient .ui-glow-a { top: 30px; left: -40px; width: 370px; height: 370px; background: radial-gradient(circle, var(--glow), transparent 68%); animation: uiDriftA 7s ease-in-out infinite; }
+    .ambient .ui-glow-b { bottom: 40px; right: -90px; width: 320px; height: 320px; background: radial-gradient(circle, var(--glow), transparent 68%); animation: uiDriftB 9s ease-in-out infinite; }
+    @keyframes uiDriftA { 0%, 100% { transform: translate(0, 0); opacity: .6; } 50% { transform: translate(80px, 70px) scale(1.2); opacity: 1; } }
+    @keyframes uiDriftB { 0%, 100% { transform: translate(0, 0); opacity: .75; } 50% { transform: translate(-100px, -90px) scale(1.25); opacity: 1; } }
+    html.bg-off .ambient .ui-glow { animation: none; }
+    html.bg-paused .ambient .ui-glow { animation-play-state: paused; }
+    .ui-reduced-note { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .ambient .ui-glow { animation: none !important; }
+      .ui-reduced-note { display: block; }
+    }
+
+    /* ---------- Surfaces: flat, slightly see-through so the glow shows behind ---------- */
+    .lux-card { background: rgb(var(--surface-1-rgb) / .88); border: 1px solid var(--border); box-shadow: none; border-radius: 18px; }
+    .lux-card:hover { border-color: var(--border); }
+    .tile { background: rgb(var(--surface-2-rgb) / .9); border: 1px solid var(--border); box-shadow: none; }
+    .glass-modal { background: rgb(var(--surface-1-rgb)); border: 1px solid var(--border-strong); }
+    .app-header { background: rgb(var(--bg-rgb) / .86); border-bottom-color: transparent; }
+    .eyebrow { color: var(--text-muted); font-weight: 500; }
+    .section-title::after { display: none; }
+
+    /* ---------- Controls: one flat accent, 44 px touch targets ---------- */
+    .btn-gold, .btn-primary { background: var(--primary); color: var(--on-primary); border: 1px solid transparent; box-shadow: none; font-weight: 600; }
+    .btn-gold:hover, .btn-primary:hover { background: rgb(var(--primary-hover-rgb)); }
+    .btn-ghost { background: rgb(var(--surface-2-rgb)); border-color: var(--border-strong); font-weight: 500; }
+    .btn-ghost:hover { border-color: rgb(var(--primary-rgb) / .5); }
+    .btn-gold, .btn-ghost, .btn-danger, .chip, .icon-btn, .composer-btn, .seg > button, .theme-swatch { min-height: 44px; }
+    .icon-btn { min-width: 44px; border-radius: 14px; }
+    .chip { font-weight: 500; padding: .55rem 1rem; }
+    .chip.is-on, .chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+    .seg > button { font-weight: 500; }
+    .seg > button.is-active { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+    .switch { width: 48px; height: 28px; }
+    .switch input:checked + span { background: var(--primary); border-color: transparent; }
+    .switch input:checked + span::after { background: var(--on-primary); transform: translateX(-20px); }
+    .field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .16); }
+    .bar-track { background: var(--track); }
+    .ring-glow { filter: none; }
+    .ui-art { width: 34px; height: 22px; flex-shrink: 0; fill: none; stroke: var(--primary); stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- Appearance picker: two choices only (داكن / بيج), mini home drawing as the preview ---------- */
+    #theme-picker { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    #theme-picker [data-theme-pick="auto"], #theme-picker [data-theme-pick="brown"] { display: none !important; }
+    .theme-swatch { padding: 10px; background: rgb(var(--surface-1-rgb) / .88); border-radius: 18px; }
+    .theme-swatch.is-on, html[data-appearance="auto"] .theme-swatch[data-theme-pick="black"], html[data-appearance="brown"] .theme-swatch[data-theme-pick="black"] { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .18); }
+    .theme-swatch .prev { height: 84px; background-repeat: no-repeat; background-position: center; background-size: 64px 64px; }
+    .theme-swatch .prev > * { display: none !important; }
+    .theme-swatch[data-theme-pick="black"] .prev { background-color: #000; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cg transform='rotate(-90 32 32)'%3E%3Ccircle cx='32' cy='32' r='28' stroke='%23E8C9A0' stroke-dasharray='110 176'/%3E%3Ccircle cx='32' cy='32' r='21' stroke='%237CC4FF' stroke-dasharray='80 132'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23FFD36B' stroke-dasharray='30 88'/%3E%3Ccircle cx='32' cy='32' r='7' stroke='%23C9A2FF' stroke-dasharray='30 44'/%3E%3C/g%3E%3C/svg%3E"); }
+    .theme-swatch[data-theme-pick="beige"] .prev { background-color: #F1E4CF; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cg transform='rotate(-90 32 32)'%3E%3Ccircle cx='32' cy='32' r='28' stroke='%231F1810' stroke-dasharray='110 176'/%3E%3Ccircle cx='32' cy='32' r='21' stroke='%23145C99' stroke-dasharray='80 132'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23855A00' stroke-dasharray='30 88'/%3E%3Ccircle cx='32' cy='32' r='7' stroke='%236337AE' stroke-dasharray='30 44'/%3E%3C/g%3E%3C/svg%3E"); }
+
+    /* ================= Home ================= */
+    .brand-logo { width: 34px; height: 34px; border-radius: 10px; }
+    .brand-name { color: var(--primary-ink); font-size: 1.8rem; line-height: 1.3; }
+    #dashboard-greeting-title { font-size: 1.45rem; font-weight: 600; }
+    #greeting-line { margin-bottom: .25rem; }
+    #streak-badge { background: transparent; font-weight: 500; }
+
+    /* Hero: rings layout (default) */
+    .ui-hero { padding: 16px 18px 18px; }
+    .ui-ring-wrap { margin: 12px 0 6px; }
+    .ui-ring { width: 224px; height: 224px; }
+    .ui-ring-center { inset: 0; justify-content: center; pointer-events: none; }
+    #stat-consumed-calories { font-weight: 600; }
+    html.home-rings .ui-eaten-label, html.home-rings .ui-target { display: none; }
+    html.home-rings #stat-consumed-calories { font-size: 30px; line-height: 1.2; }
+    .ui-pct { font-size: 13px; font-weight: 500; color: var(--primary-ink); margin-top: 2px; }
+    .ui-num-bar { display: none; }
+    .ui-left-line { margin-top: 2px; }
+    .ui-excess:has(.text-muted\/50) { display: none; }
+    #stat-excess-calories-wrap { font-size: inherit !important; font-weight: 700 !important; margin: 0 !important; }
+
+    /* Hero: numbers layout */
+    html.home-numbers .ui-ring { display: none; }
+    html.home-numbers .ui-ring-wrap { padding: 14px 0 2px; }
+    html.home-numbers .ui-ring-center { position: static !important; gap: 4px; }
+    html.home-numbers .ui-eaten-label { font-size: 14px; color: var(--text-muted); }
+    html.home-numbers #stat-consumed-calories { font-size: 84px; line-height: 1.1; }
+    html.home-numbers .ui-num-bar { display: block; height: 10px; margin: 14px 0 8px; }
+
+    /* Macro cards: icon + name, eaten / target, % of target */
+    .ui-macros { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; align-content: start; }
+    .ui-macro { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; border-radius: 18px; }
+    .ui-macro::before { display: none; }
+    .ui-macro-head { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .ui-macro-head .ico { width: 18px; height: 18px; stroke-width: 1.6; }
+    .ui-macro-head h4 { margin: 0; font-size: 12px; font-weight: 500; color: inherit; }
+    .ui-macro-val { font-size: 19px; font-weight: 600; color: var(--text); white-space: nowrap; text-align: right; }
+    .ui-macro-tgt { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+    .ui-macro-pct { font-size: 12px; font-weight: 500; }
+    .ui-macro-bar { height: 4px; margin-top: 4px; }
+    .ui-macro .bar-fill { background: rgb(var(--m-rgb)) !important; box-shadow: none !important; }
+    .ui-macro-sub { margin: 2px 0 0; font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+    .ui-macro-ratio, .ui-macro-mini { display: none; }
+
+    /* Quick snacks: thin line drawings, name under each */
+    #quick-snacks-card h3, #quick-snacks-card h3 + div, #quick-snacks-card h3 + div > * { white-space: nowrap; flex-shrink: 0; }
+    .ui-link-ok { color: var(--success); font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 6px; display: inline-flex; align-items: center; }
+    .ui-link-muted { min-height: 44px; padding: 0 6px; }
+    @media (max-width: 340px) { .ui-link-muted { padding: 0 2px; font-size: 11px !important; } .ui-link-ok { font-size: 12px; } }
+    #quick-snacks > button { border-radius: 22px; padding: 10px 6px; border-color: var(--border); }
+    #quick-snacks > button > span:first-child { width: auto; height: auto; background: transparent !important; border: 0 !important; color: var(--primary-ink); }
+    #quick-snacks > button > span:first-child .ico { width: 34px; height: 34px; }
+    #quick-snacks > button > span:nth-child(2) { font-size: 12px; font-weight: 500; }
+
+    /* Story card button, now under today's meals */
+    .ui-story-row .icon-btn { width: 100%; height: 48px; gap: 8px; border-radius: 16px; font-size: 14px; font-weight: 500; background: rgb(var(--surface-1-rgb) / .88); }
+
+    /* ================= Meal cards + source badges ================= */
+    .meal-card > .p-4 { padding: 14px 16px; gap: 10px; }
+    .meal-card h4 { font-size: 15px; font-weight: 500; }
+    .meal-card .icon-btn { width: 44px !important; height: 44px !important; border-color: transparent; color: var(--text-muted); }
+    .meal-card .icon-btn:hover { color: var(--text); }
+    .meal-card .tile.px-2 { background: transparent; border: 0; padding: 0; font-size: 11px; }
+    .meal-card .gold-text { font-size: 22px; font-weight: 600; }
+    .meal-src { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .pill { font-weight: 600; font-size: 11px; padding: 1px 8px; border-radius: 8px; }
+    .src-badge { --pill: var(--success-rgb); color: var(--success); background: transparent; border: 1px solid var(--success); }
+
+    /* ================= Add meal sheet (same five modes) ================= */
+    #modal-add-meal .glass-modal, #modal-confirm .glass-modal, #modal-recipe .glass-modal, #modal-product .glass-modal { border-radius: 24px; }
+    #modal-icon-badge { background: transparent; border-color: var(--border-strong); color: var(--primary-ink); }
+    #modal-header-title { font-weight: 600; }
+    #modal-add-meal .seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+    #modal-add-meal .seg > button { flex-direction: column; gap: 4px; padding: 8px 2px; min-height: 58px; font-size: 12px; }
+    #modal-add-meal .seg > button .ico { width: 20px; height: 20px; stroke-width: 1.4; }
+
+    /* ================= Progress (real data only; same cards) ================= */
+    .eyebrow[dir="ltr"] { display: none; }
+    #tab-history h2 { font-weight: 600; }
+    #tab-history h3 { font-weight: 600; }
+    #heatmap { min-width: 0 !important; gap: 3px; }
+    #weight-chart path[fill^="url"] { display: none; }
+    #weight-chart path[fill="none"] { stroke-width: 1.8; }
+    #weight-chart circle { r: 2.2px; }
+    #weight-chart text { font-family: 'Readex Pro', sans-serif; }
+
+    /* ================= Coach ================= */
+    .chat-shell { background: transparent; }
+    #tab-chat .app-header { background: rgb(var(--bg-rgb) / .86); }
+    .composer { background: rgb(var(--surface-1-rgb) / .92); border-color: var(--border-strong); border-radius: 24px; box-shadow: none; }
+    .composer-btn { width: 44px; height: 44px; border-radius: 14px; }
+    .ui-call-btn { width: 44px; height: 44px; border: 0; color: var(--text); flex-shrink: 0; }
+    .bubble-user { background: rgb(var(--primary-rgb) / .14); border-color: transparent; }
+    #chat-quick { flex-wrap: wrap; justify-content: center; overflow: visible; }
+    .ui-coach-settings-link { display: block; margin: 4px auto 0; min-height: 44px; padding: 0 14px; font-size: 12px; color: var(--text-muted); }
+    .ui-coach-settings-link:hover { color: var(--text); }
+    /* Start state: shown only while the chat has no message from you (the stored greeting stays in the data, hidden here) */
+    .coach-empty { display: none; }
+    #tab-chat:has(#chat-quick:not(.hidden)) .coach-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; min-height: 100%; padding: 24px 20px; }
+    #tab-chat:has(#chat-quick:not(.hidden)) #chat-messages-container { display: none; }
+    .coach-empty-logo { position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
+    .coach-empty-logo svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: coachBreathe 5s ease-in-out infinite; }
+    .coach-empty-logo img { width: 112px; height: 112px; border-radius: 30px; object-fit: cover; position: relative; }
+    .coach-wave .cw-base { stroke: rgb(var(--primary-rgb) / .25); }
+    .coach-wave .cw-1 { stroke: rgb(var(--primary-rgb) / .9); transform-origin: 100px 100px; animation: coachSpin 18s linear infinite; }
+    .coach-wave .cw-2 { stroke: rgb(var(--primary-rgb) / .45); transform-origin: 100px 100px; animation: coachSpin 26s linear infinite reverse; }
+    @keyframes coachSpin { to { transform: rotate(360deg); } }
+    @keyframes coachBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    .coach-empty-title { font-size: 20px; font-weight: 600; margin: 6px 0 0; }
+    .coach-empty-sub { font-size: 14px; color: var(--text-muted); max-width: 270px; margin: 0; }
+    @media (prefers-reduced-motion: reduce) { .coach-empty-logo svg, .coach-wave .cw-1, .coach-wave .cw-2 { animation: none !important; } }
+
+    /* ================= Call (same canvas waves and logo; colours only) ================= */
+    .call-name { color: var(--primary-ink); font-size: 2rem; }
+    .call-logo { border: 0; border-radius: 30%; }
+    .call-line { font-size: 16px; }
+    .call-end { width: 68px; height: 68px; }
+    /* ================= Settings groups ================= */
+    .dock { grid-template-columns: repeat(5, 1fr) !important; }
+    #tab-settings .ui-group { display: flex; flex-direction: column; gap: 14px; }
+    #tab-settings .ui-group + .ui-group { padding-top: 8px; }
+    .ui-group-title { font-size: 13px; font-weight: 600; color: var(--primary-ink); letter-spacing: 0; margin: 0 4px; }
+    .ui-home-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ui-home-opt { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px 14px; border-radius: 22px; background: rgb(var(--surface-1-rgb) / .88); border: 1.5px solid var(--border); color: var(--text-muted); font-size: 14px; font-weight: 500; min-height: 44px; }
+    .ui-home-opt svg { width: 92px; height: 92px; }
+    .ui-home-opt[aria-checked="true"] { border-color: var(--primary); color: var(--text); }
+    .ui-home-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .ui-row-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 18px; text-align: start; color: var(--text); }
+    .ui-row-btn .ico { width: 22px; height: 22px; color: var(--primary-ink); flex-shrink: 0; }
+    .ui-row-btn .ui-row-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .ui-row-btn .ui-row-txt > span:first-child { font-size: 15px; font-weight: 600; }
+    .ui-row-sub { font-size: 12px; color: var(--text-muted); }
+    .ui-row-chev { color: var(--text-muted); font-size: 20px; }
+  </style>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
    The old fetch wrapper that rewrote Gemini model names (and its cooldown table) is gone. Its two cache keys could keep
@@ -558,7 +790,7 @@
 </head>
 
 <body>
-  <div class="ambient" id="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient" id="ambient-bg" aria-hidden="true"><i class="ui-glow ui-glow-a"></i><i class="ui-glow ui-glow-b"></i></div>
   <script>
     /* Keeps the html.bg-paused flag in step with the tab (the glow orbs were removed; the flag and the su3rah_motion_bg_v9 key stay for compatibility) */
     (function () {
@@ -632,9 +864,10 @@
       <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="M12 7v6M9 10h6"/></symbol>
       <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
       <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12.2A2 2 0 0 1 15.5 22h-7a2 2 0 0 1-2-1.8z"/><path d="M5 8 6 3h12l1 5"/><path d="M6 13h12"/></symbol>
-      <symbol id="i-date" viewBox="0 0 24 24"><path d="M12 7c3 0 5 3.2 5 7.5S15 21 12 21s-5-2.2-5-6.5S9 7 12 7z"/><path d="M12 7c0-2 1-3.5 3-4.5M10 11c-.5 1.5-.5 3.5 0 5"/></symbol>
-      <symbol id="i-banana" viewBox="0 0 24 24"><path d="M4 13c3.5-2 8-2 10 2a5.5 5.5 0 0 1 8 5"/><path d="M5.15 17.89c5.52-1.52 8.65-6.89 7-12C11.55 4 11.5 2 13 2c3.22 0 5 5.5 5 8 0 6.5-4.2 12-10.49 12C5.11 22 2 22 2 20c0-1.5 1.14-1.55 3.15-2.11Z"/></symbol>
-      <symbol id="i-scoop" viewBox="0 0 24 24"><path d="M8 2h8M9 2v2.79a4 4 0 0 1-.67 2.22l-.66.98A4 4 0 0 0 7 10.21V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.79a4 4 0 0 0-.67-2.22l-.66-.98A4 4 0 0 1 15 4.79V2"/><path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/></symbol>
+      <symbol id="i-date" viewBox="0 0 24 24"><path stroke-width="1" d="M12 6.5c3.2 0 5.4 3.4 5.4 7.8S15.3 21.8 12 21.8s-5.4-3.1-5.4-7.5S8.8 6.5 12 6.5z"/><path stroke-width="1" d="M12 6.5c0-2 1-3.5 3-4.5"/><path stroke-width=".8" d="M10 7c.6-.9 3.4-.9 4 0-.7.7-3.3.7-4 0z"/><path stroke-width=".55" d="M9.6 9.3c-1.3 2.4-1.5 6.4-.1 9.6M11.5 9.8c-.7 1.6.5 3-.1 4.8s.4 3.1 0 5M14.3 9.2c1.4 2.5 1.6 6.6.1 9.8M8.2 13c.4.9.3 2 .6 2.9M15.8 12.4c-.3 1-.1 2.1-.4 3.2"/></symbol>
+      <symbol id="i-wheat" viewBox="0 0 24 24"><path d="M12 21V8M12 8c-2-1-2.5-3-1-5 2.5 1 2.5 3.5 1 5zM12 13c-3 .5-5-1-5.5-4 3-.5 5 1 5.5 4zm0 0c3 .5 5-1 5.5-4-3-.5-5 1-5.5 4zm0 5c-3 .5-5-1-5.5-4 3-.5 5 1 5.5 4zm0 0c3 .5 5-1 5.5-4-3-.5-5 1-5.5 4z"/></symbol>
+      <symbol id="i-banana" viewBox="0 0 24 24"><path stroke-width="1" d="M5.15 17.9c5.5-1.5 8.65-6.9 7-12C11.55 4 11.5 2 13 2c3.2 0 5 5.5 5 8 0 6.5-4.2 12-10.5 12C5.1 22 2 22 2 20c0-1.5 1.15-1.55 3.15-2.1Z"/><path stroke-width="1" d="M18.2 11.5c2.5 1.5 3.8 4.5 3.8 8.5-1.5-2.5-3.5-3.5-5.7-2.7"/><path stroke-width=".55" d="M6 19.6c6-.9 10.3-6.3 9.3-12.6-.2-1.4-.9-3-1.8-4.2M7.5 20.9c5.8-.4 10.2-5.4 10.1-11.4M12.6 3.9l1.8-.4M2.3 20.6l1.7-.5"/></symbol>
+      <symbol id="i-scoop" viewBox="0 0 24 24"><path stroke-width="1" d="M8 2h8M9 2v2.8a4 4 0 0 1-.7 2.2l-.6 1A4 4 0 0 0 7 10.2V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.8a4 4 0 0 0-.7-2.2l-.6-1a4 4 0 0 1-.7-2.2V2"/><path stroke-width="1" d="M7 15.5a6.5 6.5 0 0 1 5 0 6.5 6.5 0 0 0 5 0"/><path stroke-width=".55" d="M9 3.6h6M8.2 7.6h7.6M7 10.4h10M7 19.5h10M14.6 12h2.4M15.6 13.2H17M14.6 17.6H17M10 2v1.6M12 2v1.6M14 2v1.6M8.6 11.5v2.6"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
@@ -688,9 +921,6 @@
       <div class="header-actions" id="header-actions">
         <span id="offline-pill" class="hidden items-center gap-1 text-[10px] font-bold text-muted px-2 py-1 rounded-full border border-line/20"><svg class="ico"><use href="#i-wifi-off"/></svg>بدون اتصال</span>
         <button onclick="toggleAudioMute()" id="btn-sound-toggle" class="icon-btn" aria-label="كتم أو تشغيل المؤثرات الصوتية" title="المؤثرات الصوتية"><svg class="ico ico-lg"><use href="#i-volume"/></svg></button>
-        <button onclick="openShareStoryModal()" class="icon-btn xl:!w-auto xl:px-3 gap-1.5 text-xs font-bold whitespace-nowrap" aria-label="بطاقة الستوري" title="بطاقة الستوري">
-          <svg class="ico ico-lg"><use href="#i-share"/></svg><span class="hidden xl:inline">بطاقة الستوري</span>
-        </button>
         <button id="btn-install-pwa" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 btn-gold px-3 py-2 rounded-xl text-xs" aria-label="تثبيت التطبيق">
           <svg class="ico"><use href="#i-install"/></svg><span class="hidden sm:inline">تثبيت</span>
         </button>
@@ -727,13 +957,13 @@
 
       <!-- Hero: Calorie ring + macros -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-5 lux-card cal-hero rounded-3xl p-6 overflow-hidden">
-          <div class="flex justify-between items-start relative">
-            <div><p class="eyebrow">الميزان الطاقي</p><h3 class="text-lg font-bold text-ink mt-1">سعرات اليوم</h3></div>
+        <div class="lg:col-span-5 lux-card cal-hero ui-hero rounded-3xl p-5 overflow-hidden">
+          <div class="flex justify-between items-center gap-2 relative ui-hero-head">
+            <div><p class="eyebrow">الميزان الطاقي</p><h3 class="text-base font-bold text-ink">سعرات اليوم</h3></div>
             <span id="goal-badge-mode" class="text-[11px] px-3 py-1 rounded-full bg-bg/70 border border-primary/30 text-primary font-bold">تنشيف</span>
           </div>
-          <div class="relative flex items-center justify-center my-5">
-            <svg id="calorie-ring-svg" class="w-56 h-56 sm:w-60 sm:h-60 -rotate-90" viewBox="0 0 220 220" role="img" aria-label="نسبة السعرات المستهلكة">
+          <div class="relative flex items-center justify-center ui-ring-wrap">
+            <svg id="calorie-ring-svg" class="ui-ring -rotate-90" viewBox="0 0 236 236" role="img" aria-label="نسبة السعرات المستهلكة، والبروتين والكارب والدهون">
               <defs>
                 <linearGradient id="calorieGradient" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop id="ring-stop-1" offset="0%" style="stop-color:var(--ring-1, var(--ring-a))" />
@@ -741,31 +971,53 @@
                   <stop id="ring-stop-3" offset="100%" style="stop-color:var(--ring-3, var(--ring-c))" />
                 </linearGradient>
               </defs>
-              <circle cx="110" cy="110" r="92" stroke="rgb(var(--line-rgb) / .06)" stroke-width="14" fill="none" />
-              <circle cx="110" cy="110" r="104" stroke="rgb(var(--primary-rgb) / .18)" stroke-width="1" fill="none" stroke-dasharray="1 7" />
-              <circle id="svg-gauge-circle" class="ring-anim ring-glow ring-pulse" cx="110" cy="110" r="92" stroke="url(#calorieGradient)" stroke-width="14"
-                stroke-dasharray="578.05" stroke-dashoffset="578.05" stroke-linecap="round" fill="none" />
+              <circle cx="118" cy="118" r="108" stroke="var(--track)" stroke-width="13" fill="none" />
+              <circle id="svg-gauge-circle" class="ring-anim ring-glow ring-pulse" cx="118" cy="118" r="108" stroke="url(#calorieGradient)" stroke-width="13"
+                stroke-dasharray="678.58" stroke-dashoffset="678.58" stroke-linecap="round" fill="none" />
+                  <circle cx="118" cy="118" r="91" stroke="rgb(var(--protein-rgb) / .16)" stroke-width="13" fill="none" />
+                  <circle id="hero-ring-protein" class="ring-anim" cx="118" cy="118" r="91" stroke="var(--protein)" stroke-width="13" stroke-dasharray="571.77" stroke-dashoffset="571.77" stroke-linecap="round" fill="none" />
+                  <circle cx="118" cy="118" r="74" stroke="rgb(var(--carbs-rgb) / .16)" stroke-width="13" fill="none" />
+                  <circle id="hero-ring-carbs" class="ring-anim" cx="118" cy="118" r="74" stroke="var(--carbs)" stroke-width="13" stroke-dasharray="464.96" stroke-dashoffset="464.96" stroke-linecap="round" fill="none" />
+                  <circle cx="118" cy="118" r="57" stroke="rgb(var(--fats-rgb) / .16)" stroke-width="13" fill="none" />
+                  <circle id="hero-ring-fats" class="ring-anim" cx="118" cy="118" r="57" stroke="var(--fats)" stroke-width="13" stroke-dasharray="358.14" stroke-dashoffset="358.14" stroke-linecap="round" fill="none" />
             </svg>
-            <div class="absolute text-center flex flex-col items-center">
-              <span class="eyebrow mb-1">مستهلك</span>
+            <div class="absolute text-center flex flex-col items-center ui-ring-center">
+              <span class="eyebrow ui-eaten-label">أكلت</span>
               <span id="stat-consumed-calories" class="text-5xl font-black text-ink num leading-none">0</span>
-              <span id="stat-target-calories" class="text-xs text-muted mt-1.5">من 2000 سعرة</span>
-              <span id="stat-calorie-percent" class="mt-2 text-[11px] font-bold text-primary bg-bg/80 px-2.5 py-0.5 rounded-full border border-primary/30 num">0% مستهلك</span>
+              <span id="stat-calorie-percent" class="ui-pct num">0% مستهلك</span>
+              <span id="stat-target-calories" class="ui-target text-xs text-muted">من 2000 سعرة</span>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3 text-center relative">
-            <div class="rounded-2xl p-3 tile">
-              <p class="text-[11px] text-muted">المتبقي</p>
-              <p class="text-xl font-black text-ink num mt-0.5"><span id="stat-remaining-calories">2000</span> <span class="text-[10px] font-normal text-muted">kcal</span></p>
-            </div>
-            <div class="rounded-2xl p-3 tile">
-              <p class="text-[11px] text-muted">تجاوز الهدف</p>
-              <p id="stat-excess-calories-wrap" class="text-xl font-black text-muted/50 num mt-0.5"><span id="stat-excess-calories">0</span> <span class="text-[10px] font-normal text-muted">kcal</span></p>
-            </div>
-          </div>
+          <div class="ui-num-bar bar-track" aria-hidden="true"><div id="hero-bar-fill" class="bar-fill" style="width:0%;background:var(--primary)"></div></div>
+          <p class="ui-left-line text-center text-[13px] text-muted">باقي <span id="stat-remaining-calories" class="num text-ink font-bold">2000</span> سعرة<span class="ui-excess"> · تجاوز الهدف <span id="stat-excess-calories-wrap" class="text-xl font-black text-muted/50 num mt-0.5"><span id="stat-excess-calories">0</span></span> سعرة</span></p>
         </div>
 
-        <div class="lg:col-span-7 grid grid-cols-1 gap-3.5" id="macro-cards"></div>
+        <div class="lg:col-span-7 grid grid-cols-3 gap-2.5 ui-macros" id="macro-cards">
+          <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--protein-rgb)" data-macro="protein">
+            <div class="ui-macro-head text-protein"><svg class="ico" aria-hidden="true"><use href="#i-dumbbell"/></svg><h4>بروتين</h4></div>
+            <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-protein">0</span><span id="macro-target-protein" class="ui-macro-tgt"> / 0g</span></div>
+            <div id="macro-pct-protein" class="ui-macro-pct num text-protein">0%</div>
+            <div class="bar-track ui-macro-bar"><div id="bar-protein" class="bar-fill" style="width:0%;background:var(--protein)"></div></div>
+            <p class="ui-macro-sub"><span id="macro-ratio-protein" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-protein" class="num">0</span>g</span></p>
+            <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-protein" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--protein)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
+          </div>
+          <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--carbs-rgb)" data-macro="carbs">
+            <div class="ui-macro-head text-carbs"><svg class="ico" aria-hidden="true"><use href="#i-wheat"/></svg><h4>كارب</h4></div>
+            <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-carbs">0</span><span id="macro-target-carbs" class="ui-macro-tgt"> / 0g</span></div>
+            <div id="macro-pct-carbs" class="ui-macro-pct num text-carbs">0%</div>
+            <div class="bar-track ui-macro-bar"><div id="bar-carbs" class="bar-fill" style="width:0%;background:var(--carbs)"></div></div>
+            <p class="ui-macro-sub"><span id="macro-ratio-carbs" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-carbs" class="num">0</span>g</span></p>
+            <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-carbs" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--carbs)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
+          </div>
+          <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--fats-rgb)" data-macro="fats">
+            <div class="ui-macro-head text-fats"><svg class="ico" aria-hidden="true"><use href="#i-drop"/></svg><h4>دهون</h4></div>
+            <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-fats">0</span><span id="macro-target-fats" class="ui-macro-tgt"> / 0g</span></div>
+            <div id="macro-pct-fats" class="ui-macro-pct num text-fats">0%</div>
+            <div class="bar-track ui-macro-bar"><div id="bar-fats" class="bar-fill" style="width:0%;background:var(--fats)"></div></div>
+            <p class="ui-macro-sub"><span id="macro-ratio-fats" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-fats" class="num">0</span>g</span></p>
+            <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-fats" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--fats)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
+          </div>
+        </div>
       </section>
 
       <!-- Ramadan split -->
@@ -777,8 +1029,11 @@
       <!-- Quick snacks (exactly three: Sukkari date, protein scoop, banana) -->
       <section class="lux-card rounded-3xl p-4" id="quick-snacks-card">
         <div class="flex items-center justify-between gap-2 mb-3">
-          <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-zap"/></svg>سناك سريع</h3>
-          <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('snack-settings');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" class="text-[10px] text-muted hover:text-primary inline-flex items-center gap-1"><svg class="ico"><use href="#i-sliders"/></svg>تعديل القيم</button>
+          <h3 class="font-bold text-ink flex items-center gap-1.5">سناك سريع</h3>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('grp-foods');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" class="ui-link-ok">منتجاتي ووصفاتي ‹</button>
+            <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('snack-settings');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" class="text-[12px] text-muted hover:text-primary inline-flex items-center gap-1 ui-link-muted"><svg class="ico"><use href="#i-sliders"/></svg>تعديل القيم</button>
+          </div>
         </div>
         <div class="grid grid-cols-3 gap-2" id="quick-snacks"></div>
       </section>
@@ -808,6 +1063,13 @@
           </div>
         </div>
         <div id="meals-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Story card (moved here from the header) -->
+      <section class="ui-story-row">
+        <button onclick="openShareStoryModal()" class="icon-btn xl:!w-auto xl:px-3 gap-1.5 text-xs font-bold whitespace-nowrap" aria-label="بطاقة الستوري" title="بطاقة الستوري">
+          <svg class="ico ico-lg"><use href="#i-share"/></svg><span class="hidden xl:inline">بطاقة الستوري</span><span class="xl:hidden">بطاقة الستوري</span>
+        </button>
       </section>
 
       </div>
@@ -885,12 +1147,20 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 flex-shrink-0">
-              <button onclick="startLiveCall()" class="icon-btn" aria-label="مكالمة صوتية مع سُعرة" title="مكالمة صوتية"><svg class="ico ico-lg"><use href="#i-phone"/></svg></button>
+              <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('h-coach');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" class="icon-btn" aria-label="إعدادات المدرب" title="إعدادات المدرب"><svg class="ico ico-lg"><use href="#i-sliders"/></svg></button>
               <button onclick="openChatHistoryDrawer()" class="icon-btn" aria-label="المحادثات السابقة" title="المحادثات السابقة"><svg class="ico ico-lg"><use href="#i-more"/></svg></button>
             </div>
           </div>
         </div>
         <div id="chat-scroll" class="chat-scroll flex-1 overflow-y-auto">
+          <div id="coach-empty" class="coach-empty">
+            <div class="coach-empty-logo">
+              <svg class="coach-wave" viewBox="0 0 200 200" fill="none" aria-hidden="true"><circle cx="100" cy="100" r="72" stroke-width="1.2" class="cw-base"/><path class="cw-2" stroke-width="1.2" d="M174.9 100.0 L174.9 103.3 L174.0 106.5 L172.5 109.6 L170.7 112.5 L168.7 115.2 L167.1 118.0 L165.8 120.7 L165.1 123.7 L164.8 126.8 L164.8 130.2 L164.6 133.7 L164.2 137.1 L163.1 140.2 L161.4 143.0 L159.0 145.3 L156.1 147.1 L153.0 148.6 L149.9 149.9 L146.9 151.2 L144.4 152.9 L142.1 154.9 L140.2 157.4 L138.3 160.2 L136.4 163.0 L134.2 165.6 L131.6 167.8 L128.7 169.3 L125.5 170.0 L122.1 170.0 L118.6 169.6 L115.3 169.0 L112.1 168.5 L109.0 168.4 L106.0 168.9 L103.1 169.9 L100.0 171.2 L96.8 172.6 L93.6 173.6 L90.2 174.1 L87.0 173.9 L83.9 172.8 L81.0 171.0 L78.3 168.8 L75.8 166.5 L73.4 164.3 L70.8 162.6 L68.1 161.3 L65.1 160.5 L61.8 159.9 L58.4 159.4 L55.1 158.6 L52.0 157.2 L49.3 155.3 L47.2 152.8 L45.7 149.7 L44.6 146.5 L43.8 143.1 L42.9 140.0 L41.7 137.1 L40.2 134.5 L38.1 132.2 L35.7 130.0 L33.1 127.7 L30.7 125.2 L28.8 122.4 L27.6 119.4 L27.1 116.2 L27.4 112.8 L28.2 109.5 L29.3 106.2 L30.3 103.0 L30.9 100.0 L31.0 97.0 L30.6 93.9 L29.8 90.8 L28.9 87.5 L28.2 84.1 L28.0 80.7 L28.5 77.4 L29.8 74.4 L31.8 71.7 L34.2 69.3 L36.9 67.2 L39.5 65.1 L41.7 62.8 L43.4 60.4 L44.8 57.6 L45.8 54.5 L46.8 51.3 L48.0 48.0 L49.7 45.1 L51.8 42.6 L54.5 40.7 L57.6 39.4 L61.0 38.7 L64.4 38.3 L67.7 37.9 L70.8 37.3 L73.6 36.2 L76.2 34.7 L78.8 32.7 L81.4 30.5 L84.1 28.4 L87.1 26.7 L90.2 25.7 L93.5 25.5 L96.8 26.0 L100.0 27.2 L103.1 28.7 L106.1 30.2 L109.0 31.4 L112.0 32.0 L115.0 32.2 L118.2 31.9 L121.6 31.5 L125.1 31.2 L128.5 31.3 L131.7 32.1 L134.6 33.6 L137.1 35.8 L139.2 38.5 L141.0 41.4 L142.7 44.3 L144.5 46.9 L146.6 49.1 L149.1 50.9 L151.9 52.5 L154.9 53.9 L158.0 55.5 L160.8 57.4 L163.2 59.7 L164.9 62.5 L165.8 65.7 L166.2 69.1 L166.2 72.6 L166.1 76.0 L166.1 79.1 L166.6 82.1 L167.7 85.0 L169.2 87.8 L171.0 90.7 L172.7 93.6 L174.1 96.8Z"/><path class="cw-1" stroke-width="2" d="M172.0 100.0 L173.3 103.2 L174.3 106.5 L174.9 109.9 L175.1 113.2 L174.7 116.6 L173.7 119.8 L172.3 122.8 L170.4 125.6 L168.1 128.2 L165.6 130.6 L163.0 132.8 L160.4 134.9 L157.9 136.9 L155.6 139.0 L153.6 141.1 L151.8 143.4 L150.1 145.9 L148.7 148.7 L147.2 151.6 L145.8 154.6 L144.2 157.6 L142.4 160.5 L140.3 163.3 L137.9 165.7 L135.3 167.8 L132.3 169.3 L129.1 170.4 L125.8 170.9 L122.4 171.0 L118.9 170.7 L115.5 170.1 L112.2 169.4 L109.0 168.7 L106.0 168.1 L103.0 167.6 L100.0 167.5 L97.0 167.6 L94.0 168.1 L91.0 168.7 L87.8 169.4 L84.5 170.1 L81.1 170.7 L77.6 171.0 L74.2 170.9 L70.9 170.4 L67.7 169.3 L64.7 167.8 L62.1 165.7 L59.7 163.3 L57.6 160.5 L55.8 157.6 L54.2 154.6 L52.8 151.6 L51.3 148.7 L49.9 145.9 L48.2 143.4 L46.4 141.1 L44.4 139.0 L42.1 136.9 L39.6 134.9 L37.0 132.8 L34.4 130.6 L31.9 128.2 L29.6 125.6 L27.7 122.8 L26.3 119.8 L25.3 116.6 L24.9 113.2 L25.1 109.9 L25.7 106.5 L26.7 103.2 L28.0 100.0 L29.4 96.9 L30.8 93.9 L32.2 91.1 L33.3 88.2 L34.1 85.4 L34.7 82.5 L35.0 79.5 L35.1 76.4 L35.1 73.1 L35.1 69.7 L35.3 66.3 L35.7 62.9 L36.5 59.5 L37.7 56.4 L39.3 53.5 L41.4 50.9 L44.0 48.7 L46.8 46.8 L50.0 45.4 L53.2 44.2 L56.5 43.3 L59.8 42.6 L62.9 41.8 L65.9 41.0 L68.8 40.0 L71.5 38.8 L74.0 37.3 L76.6 35.6 L79.1 33.6 L81.7 31.6 L84.4 29.5 L87.2 27.6 L90.2 25.9 L93.4 24.6 L96.7 23.8 L100.0 23.5 L103.3 23.8 L106.6 24.6 L109.8 25.9 L112.8 27.6 L115.6 29.5 L118.3 31.6 L120.9 33.6 L123.4 35.6 L126.0 37.3 L128.5 38.8 L131.2 40.0 L134.1 41.0 L137.1 41.8 L140.2 42.6 L143.5 43.3 L146.8 44.2 L150.0 45.4 L153.2 46.8 L156.0 48.7 L158.6 50.9 L160.7 53.5 L162.3 56.4 L163.5 59.5 L164.3 62.9 L164.7 66.3 L164.9 69.7 L164.9 73.1 L164.9 76.4 L165.0 79.5 L165.3 82.5 L165.9 85.4 L166.7 88.2 L167.8 91.1 L169.2 93.9 L170.6 96.9Z"/></svg>
+              <img src="icon.png" alt="شعار سُعرة" />
+            </div>
+            <h2 class="coach-empty-title">ماذا أكلت اليوم يا <span id="coach-empty-name"></span>؟</h2>
+            <p class="coach-empty-sub">اكتب ما أكلته، أو اختر اقتراحاً بالأسفل.</p>
+          </div>
           <div id="chat-messages-container" class="px-4 py-6 space-y-6 max-w-3xl mx-auto w-full" aria-live="polite"></div>
         </div>
         <div class="max-w-3xl mx-auto w-full px-3 pt-1" style="padding-bottom:calc(.75rem + env(safe-area-inset-bottom))">
@@ -913,6 +1183,7 @@
             <textarea id="input-chat-text" rows="1" aria-label="رسالة لسُعرة" placeholder="اكتب لسُعرة…" oninput="autoGrowComposer(this); paintComposer()" onkeydown="onComposerKey(event)"
               class="flex-1 min-w-0 bg-transparent text-ink placeholder:text-faint px-2 py-2 focus:outline-none"></textarea>
             <button type="button" id="btn-mic-chat" onclick="toggleFieldVoice('chat')" class="composer-btn" aria-label="إملاء صوتي بالعربي" title="إملاء صوتي"><svg class="ico ico-lg"><use href="#i-mic"/></svg></button>
+            <button onclick="startLiveCall()" class="icon-btn ui-call-btn" aria-label="مكالمة صوتية مع سُعرة" title="مكالمة صوتية"><svg class="ico ico-lg"><use href="#i-phone"/></svg></button>
             <button type="button" id="btn-chat-send" onclick="composerPrimary()" class="composer-btn solid" aria-label="إرسال"><svg class="ico ico-lg flip-rtl"><use href="#i-send"/></svg></button>
           </div>
           <div id="voice-note-bar" class="hidden composer mt-2 flex items-center gap-3 px-3 py-2">
@@ -921,6 +1192,7 @@
             <button type="button" onclick="VoiceNote.stop()" class="btn-gold text-xs px-3 py-1.5 rounded-xl">تم</button>
           </div>
           <p id="chat-mic-status" class="hidden text-[12px] text-muted mt-1.5 text-center font-bold">الميكروفون يستمع.. اضغط الميكروفون مجدداً للإيقاف.</p>
+          <button type="button" class="ui-coach-settings-link" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('h-coach');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)">إعدادات المدرب</button>
         </div>
       </div>
     </div>
@@ -983,6 +1255,47 @@
     <div id="tab-settings" class="tab-content">
       <div class="space-y-8">
 
+        <div class="ui-group" id="grp-home">
+          <div class="px-1">
+            <h2 id="h-home-style" class="section-title text-2xl font-bold text-ink mt-1">شكل الرئيسية</h2>
+            <p class="text-xs text-muted mt-1">اختر الحلقات أو الأرقام، ويمكنك تغييره في أي وقت.</p>
+          </div>
+          <div class="ui-home-pick" role="radiogroup" aria-labelledby="h-home-style">
+            <button type="button" role="radio" aria-checked="true" data-home-style="rings" onclick="setHomeStyle('rings')" class="ui-home-opt">
+              <svg viewBox="0 0 150 150" fill="none" stroke-width="10" stroke-linecap="round" aria-hidden="true"><g transform="rotate(-90 75 75)"><circle cx="75" cy="75" r="68" stroke="var(--primary)" stroke-dasharray="250 427"/><circle cx="75" cy="75" r="54" stroke="var(--protein)" stroke-dasharray="210 339"/><circle cx="75" cy="75" r="40" stroke="var(--carbs)" stroke-dasharray="110 251"/><circle cx="75" cy="75" r="26" stroke="var(--fats)" stroke-dasharray="120 163"/></g></svg>
+              <span>حلقات</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-home-style="numbers" onclick="setHomeStyle('numbers')" class="ui-home-opt">
+              <svg viewBox="0 0 150 150" fill="none" aria-hidden="true"><text x="75" y="80" text-anchor="middle" font-size="40" font-weight="600" fill="var(--primary)" style="font-family:inherit">1,240</text><text x="75" y="100" text-anchor="middle" font-size="13" fill="var(--text-muted)" style="font-family:inherit">62%</text><rect x="22" y="114" width="106" height="8" rx="4" fill="var(--track)"/><rect x="62" y="114" width="66" height="8" rx="4" fill="var(--primary)"/></svg>
+              <span>أرقام</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ui-group" id="grp-appearance">
+        <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
+        <section class="space-y-4" aria-labelledby="h-theme">
+          <div>
+            <p class="eyebrow" dir="ltr">Appearance</p>
+            <h2 id="h-theme" class="section-title text-2xl font-bold text-ink mt-1">المظهر والألوان</h2>
+            <p class="text-xs text-muted mt-1">اختر الداكن أو البيج، وشغّل الخلفية المتحركة أو أوقفها.</p>
+          </div>
+          <div id="theme-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="المظهر"></div>
+          <div class="lux-card rounded-3xl p-4" id="motion-bg-card">
+            <label class="flex items-center justify-between gap-3 cursor-pointer min-h-[44px]">
+              <span class="flex items-center gap-3 min-w-0">
+                <svg class="ui-art" viewBox="0 0 34 22" aria-hidden="true"><path stroke-width="1.2" d="M2 14c4-8 8 4 12-3s8 5 12-2 4 3 6 2"/><path stroke-width=".7" d="M2 19c4-6 8 3 12-2s8 4 12-1 4 2 6 1"/></svg>
+                <span class="min-w-0"><span class="text-sm font-bold text-ink block">الخلفية المتحركة</span><span class="text-[12px] text-muted block">توهّج بيج ناعم يتحرك ببطء خلف المحتوى</span></span>
+              </span>
+              <span class="switch"><input type="checkbox" id="motion-bg-toggle" checked onchange="setMotionBg(this.checked)" aria-label="الخلفية المتحركة" aria-describedby="motion-reduced-note" /><span></span></span>
+            </label>
+            <p id="motion-reduced-note" class="ui-reduced-note text-[12px] text-muted mt-2">الحركة متوقفة لأن «تقليل الحركة» مفعّل في إعدادات جهازك. أوقفه من إعدادات الجهاز لتتحرك الخلفية.</p>
+          </div>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-account">
+          <p class="ui-group-title" role="heading" aria-level="2">حسابي</p>
         <!-- ===== ACCOUNT (Google sign-in, Phase 1) ===== -->
         <section class="space-y-3" aria-labelledby="h-account">
           <div>
@@ -1010,6 +1323,56 @@
           </div>
         </section>
 
+        <!-- ===== DATA & BACKUP ===== -->
+        <section class="space-y-4" aria-labelledby="h-data">
+          <div>
+            <p class="eyebrow" dir="ltr">Backup</p>
+            <h2 id="h-data" class="section-title text-2xl font-bold text-ink mt-1">بياناتك والنسخ الاحتياطي</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-download"/></svg>نسخة احتياطية</h3>
+              <p class="text-[11px] text-muted leading-relaxed">ملف JSON يضم الوجبات والمحادثات والأهداف والوزن والمفضلة والوصفات ومنتجاتي والإعدادات. الاستيراد <strong class="text-ink">يدمج</strong> حسب المعرّف ولا يستبدل، مع لقطة تراجع تلقائية قبل الدمج.</p>
+              <label class="flex items-center gap-2 text-xs text-ink cursor-pointer"><input type="checkbox" id="backup-include-keys" class="w-4 h-4" /> تضمين مفاتيح API في الملف (احذر عند مشاركته)</label>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportAllData()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-download"/></svg>تصدير كل البيانات</button>
+                <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-upload"/></svg>استيراد ودمج
+                  <input id="import-file-input" type="file" accept="application/json,.json" class="hidden" onchange="importDataFromFile(this)" />
+                </label>
+              </div>
+            </div>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-undo"/></svg>لقطة التراجع</h3>
+              <p id="snapshot-info" class="text-[11px] text-muted">لا توجد لقطة محفوظة.</p>
+              <button id="btn-undo-snapshot" onclick="undoLastSnapshot()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold" disabled>التراجع عن آخر استيراد/استرجاع</button>
+            </div>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-shield"/></svg>حماية التخزين</h3>
+              <p id="persist-status" class="text-xs text-ink">جاري الفحص...</p>
+              <p id="storage-estimate" class="text-[11px] text-muted num"></p>
+              <p id="data-counts" class="text-[11px] text-muted num"></p>
+              <button onclick="requestPersistence(true)" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">طلب التخزين الدائم</button>
+            </div>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-search"/></svg>استرجاع من النسخ السابقة</h3>
+              <p class="text-[11px] text-muted leading-relaxed">يفحص قواعد البيانات والمفاتيح التي استخدمتها إصدارات سُعرة القديمة ويدمج أي وجبة أو محادثة غير موجودة.</p>
+              <p id="rescue-report" class="text-[11px] text-ink"></p>
+              <button onclick="runRescueManually()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">فحص الآن</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="lux-card no-hair rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-color:rgb(var(--danger-rgb) / .25)">
+          <div>
+            <h4 class="font-bold text-ink text-sm">مسح بيانات سُعرة من هذا الجهاز</h4>
+            <p class="text-xs text-muted mt-0.5">يحذف وجبات ومحادثات وإعدادات سُعرة فقط (لا يلمس بيانات المواقع الأخرى). صدّر نسخة احتياطية أولاً.</p>
+          </div>
+          <button onclick="wipeAllData()" class="btn-danger font-bold text-xs px-4 py-2.5 rounded-xl self-start sm:self-auto inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-trash"/></svg>مسح الكل</button>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-plan">
+          <p class="ui-group-title" role="heading" aria-level="2">خطتي</p>
         <!-- ===== PLAN / EMAIL / LANGUAGE (onboarding entry points) ===== -->
         <section class="space-y-3" aria-labelledby="h-plan">
           <div>
@@ -1027,55 +1390,144 @@
           </div>
         </section>
 
-        <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
-        <section class="space-y-4" aria-labelledby="h-theme">
+        <!-- ===== GOALS ===== -->
+        <section class="space-y-4" aria-labelledby="h-goals">
           <div>
-            <p class="eyebrow" dir="ltr">Appearance</p>
-            <h2 id="h-theme" class="section-title text-2xl font-bold text-ink mt-1">المظهر</h2>
-            <p class="text-xs text-muted mt-1">«تلقائي» يتبع إعداد جوالك (داكن ← أسود، فاتح ← بيج هادئ). البني والبيج الهادئ والأسود اختياريان من هنا.</p>
+            <p class="eyebrow" dir="ltr">Goals</p>
+            <h2 id="h-goals" class="section-title text-2xl font-bold text-ink mt-1">الأهداف والماكروز</h2>
           </div>
-          <div id="theme-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="المظهر"></div>
+          <div class="lux-card rounded-3xl p-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+              <div><label class="label" for="set-name-input">اسمك</label>
+                <div class="flex gap-2"><input id="set-name-input" onchange="updateName()" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="done" class="field font-bold" /><button type="button" onclick="updateName()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
+              <div><label class="label" for="goal-label-input">اسم هدفك (يظهر في الرئيسية)</label>
+                <div class="flex gap-2"><input id="goal-label-input" onchange="updateGoalLabel()" type="text" maxlength="40" enterkeyhint="done" placeholder="مثال: تنشيف، تضخيم، ريجيم رمضان" class="field font-bold" /><button type="button" onclick="updateGoalLabel()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="goal-presets-grid"></div>
+            <div class="hairline my-5"></div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label class="label" for="goal-target-calories">الهدف اليومي (سعرة)</label><input id="goal-target-calories" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold" /></div>
+              <div><label class="label !text-protein" for="goal-protein-ratio">بروتين %</label><input id="goal-protein-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-protein" /></div>
+              <div><label class="label !text-carbs" for="goal-carbs-ratio">كارب %</label><input id="goal-carbs-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-carbs" /></div>
+              <div><label class="label !text-fats" for="goal-fats-ratio">دهون %</label><input id="goal-fats-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-fats" /></div>
+            </div>
+          </div>
         </section>
 
-        <!-- ===== سُعرة COACH ===== -->
-        <section class="space-y-4" aria-labelledby="h-coach">
+        <!-- ===== RAMADAN ===== -->
+        <section class="space-y-4" aria-labelledby="h-ramadan">
           <div>
-            <p class="eyebrow" dir="ltr">Coach</p>
-            <h2 id="h-coach" class="section-title text-2xl font-bold text-ink mt-1">سُعرة — المدرب الذكي</h2>
-            <p class="text-xs text-muted mt-1">طول ردود سُعرة في المحادثة، وصوته في المكالمة.</p>
+            <p class="eyebrow" dir="ltr">Ramadan</p>
+            <h2 id="h-ramadan" class="section-title text-2xl font-bold text-ink mt-1">وضع رمضان</h2>
+          </div>
+          <div class="lux-card rounded-3xl p-5 space-y-4">
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <span><span class="text-sm font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-crescent"/></svg>تفعيل وضع رمضان</span><span class="text-[11px] text-muted">يقسم أهدافك بين الإفطار والسحور مع تذكيرات بأوقاتك.</span></span>
+              <span class="switch"><input type="checkbox" id="ramadan-toggle" onchange="saveRamadan()" /><span></span></span>
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="label" for="ramadan-iftar">وقت الإفطار</label><input id="ramadan-iftar" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
+              <div><label class="label" for="ramadan-suhoor">وقت السحور</label><input id="ramadan-suhoor" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
+              <div class="col-span-2"><label class="label" for="ramadan-split">نسبة الإفطار: <span id="ramadan-split-val" class="num">60</span>%</label><input id="ramadan-split" type="range" min="40" max="80" step="5" class="w-full" oninput="document.getElementById('ramadan-split-val').textContent=this.value" onchange="saveRamadan()" /></div>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-ink"><input type="checkbox" id="ramadan-remind" class="w-4 h-4" onchange="saveRamadan()" /> تذكيرات عند وقت الإفطار وقبل السحور بـ30 دقيقة</label>
+          </div>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-foods">
+          <p class="ui-group-title" role="heading" aria-level="2">أطعمتي</p>
+        <!-- ===== NUTRITION DATA ===== -->
+        <section class="space-y-4" aria-labelledby="h-food">
+          <div>
+            <p class="eyebrow" dir="ltr">Nutrition Data</p>
+            <h2 id="h-food" class="section-title text-2xl font-bold text-ink mt-1">بيانات التغذية</h2>
+            <p class="text-xs text-muted mt-1">ترتيب البحث: منتجاتي ← أطعمتي والمفضلة ← الجدول العربي ← USDA ← الباركود ← تقدير (يُعلَّم بشارة «تقديري» المنقّطة).</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="lux-card rounded-3xl p-4">
-              <p class="label">طول الردود</p>
-              <div class="seg" id="reply-length-seg" role="radiogroup" aria-label="طول الردود">
-                <button type="button" data-len="detailed" onclick="setReplyLength('detailed')">مفصّل</button>
-                <button type="button" data-len="medium" onclick="setReplyLength('medium')">متوسط</button>
-                <button type="button" data-len="short" onclick="setReplyLength('short')">مختصر</button>
+            <div class="lux-card rounded-3xl p-5 space-y-3" id="snack-settings">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-zap"/></svg>السناك السريع</h3>
+              <div class="tile rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-date"/></svg>تمر سكري (حبة واحدة)</p><span id="snack-date-pill"></span></div>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <div><label class="label !text-[10px]" for="snack-date-g">جم/حبة</label><input id="snack-date-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px]" for="date-kcal">سعرة/100</label><input id="date-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-protein" for="date-p">بروتين</label><input id="date-p" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-carbs" for="date-c">كارب</label><input id="date-c" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-fats" for="date-f">دهون</label><input id="date-f" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                </div>
+                <p id="snack-date-src" class="text-[10px] text-muted leading-relaxed"></p>
+                <button type="button" onclick="resetDateSnack()" class="text-[10px] text-muted hover:text-primary">استعادة القيم الافتراضية</button>
               </div>
-              <p id="reply-length-note" class="text-[12px] text-muted mt-2"></p>
+              <div class="tile rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-scoop"/></svg>سكوب بروتين (الواي حقي)</p><span id="snack-scoop-pill"></span></div>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <div><label class="label !text-[10px]" for="scoop-g">جم</label><input id="scoop-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px]" for="scoop-kcal">سعرة</label><input id="scoop-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-protein" for="scoop-p">بروتين</label><input id="scoop-p" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-carbs" for="scoop-c">كارب</label><input id="scoop-c" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-fats" for="scoop-f">دهون</label><input id="scoop-f" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                </div>
+                <p id="snack-scoop-src" class="text-[10px] text-muted leading-relaxed"></p>
+                <label class="btn-ghost text-[11px] px-3 py-2 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-camera"/></svg>صوّر ملصق البروتين لتعبئة القيم
+                  <input id="scoop-label-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="scoopFromLabel(this)" />
+                </label>
+              </div>
+              <div class="tile rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-banana"/></svg>موزة متوسطة</p><span id="snack-banana-pill"></span></div>
+                <div class="grid grid-cols-2 gap-2"><div><label class="label !text-[10px]" for="snack-banana-g">الوزن بدون قشر (جم)</label><input id="snack-banana-g" type="number" step="1" class="field font-mono text-xs" onchange="saveSnackConfig()" /></div></div>
+                <p id="snack-banana-src" class="text-[10px] text-muted leading-relaxed"></p>
+              </div>
             </div>
-            <div class="lux-card rounded-3xl p-4">
-              <label class="label" for="chat-model-select">النموذج الذي يجيب به سُعرة</label>
-              <select id="chat-model-select" onchange="setChatModel(this.value)" class="field text-xs font-mono" dir="ltr"></select>
-              <p class="text-[12px] text-muted mt-2">الافتراضي Gemini 3.8 Flash، وعند تعذّره يُجرَّب 3.6 Flash تلقائياً.</p>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-chef"/></svg>وصفاتي</h3>
+                <button onclick="openRecipeEditor()" class="btn-gold text-[11px] px-3 py-1.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>وصفة جديدة</button>
+              </div>
+              <div id="recipes-list" class="space-y-2"></div>
             </div>
-            <div class="lux-card rounded-3xl p-4" id="web-search-card">
-              <label class="flex items-center justify-between gap-3 cursor-pointer">
-                <span><span class="text-sm font-bold text-ink block">البحث في الإنترنت</span><span class="text-[12px] text-muted">يتطلب مفتاحاً مدفوعاً. اتركه مغلقاً مع المفتاح المجاني.</span></span>
-                <span class="switch"><input type="checkbox" id="web-search-toggle" onchange="setWebSearch(this.checked)" aria-label="البحث في الإنترنت" /><span></span></span>
-              </label>
-              <p id="web-search-note" class="text-[11px] text-warn mt-2" aria-live="polite"></p>
+          </div>
+          <div class="lux-card rounded-3xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-db"/></svg>الجدول العربي (لكل 100 جم)</h3>
+              <button onclick="addArabicFoodRow()" class="btn-ghost text-[11px] px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>إضافة صنف</button>
             </div>
-            <div class="lux-card rounded-3xl p-4">
-              <label class="label" for="settings-voice">صوت سُعرة في المكالمة</label>
-              <select id="settings-voice" onchange="setLiveVoice(this.value)" class="field text-sm">
-                <option value="Puck">Puck</option><option value="Charon">Charon</option><option value="Kore">Kore</option><option value="Fenrir">Fenrir</option><option value="Aoede">Aoede</option><option value="Orus">Orus</option><option value="Zephyr">Zephyr</option>
-              </select>
-              <p class="text-[12px] text-muted mt-2">يُستخدم في المكالمة الصوتية المباشرة.</p>
-            </div>
+            <p class="text-[11px] text-muted mb-3">كل صنف يحمل مصدره. الأصناف المعلَّمة «يحتاج تحقق» قيمها تقريبية — صححها من ملصق منتجك. الأطباق المركبة وصفات من مكونات USDA.</p>
+            <div id="arabic-foods-table" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
           </div>
         </section>
 
+        <!-- ===== MY PRODUCTS ===== -->
+        <section class="space-y-4" aria-labelledby="h-products" id="products-section">
+          <div>
+            <p class="eyebrow" dir="ltr">My Products</p>
+            <h2 id="h-products" class="section-title text-2xl font-bold text-ink mt-1">منتجاتي</h2>
+            <p class="text-xs text-muted mt-1">منتجاتك التي تشتريها دائماً (حليب، لبن، زبادي...). قيمها من ملصقك هي المرجع الأول قبل الجدول العربي و USDA.</p>
+          </div>
+          <div class="lux-card rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openProductEditor()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-plus"/></svg>منتج جديد</button>
+              <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-label"/></svg>من صورة الملصق
+                <input id="product-label-quick" type="file" accept="image/*" capture="environment" class="hidden" onchange="productFromLabelPhoto(this, true)" />
+              </label>
+              <button onclick="scanBarcodeForProduct()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-barcode"/></svg>من الباركود</button>
+            </div>
+            <div class="relative">
+              <input id="products-search" type="search" oninput="renderProductsList()" placeholder="ابحث في منتجاتي..." aria-label="بحث في منتجاتي" class="field !pr-9" />
+              <svg class="ico absolute right-3 top-1/2 -translate-y-1/2 text-muted"><use href="#i-search"/></svg>
+            </div>
+            <div id="products-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+            <div class="hairline"></div>
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-cup"/></svg>حجم «الكوب»</p><p class="text-[10px] text-muted">يُستخدم عند كتابة «كوب حليب». السوائل: 1 مل ≈ 1 جم ما لم يحدد الملصق الكثافة.</p></div>
+              <div class="flex items-center gap-2"><input id="units-cup-ml" type="number" min="50" max="1000" step="10" class="field !w-24 text-center font-mono" onchange="saveUnits()" aria-label="حجم الكوب بالمل" /><span class="text-xs text-muted">مل</span></div>
+            </div>
+          </div>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-advanced">
+          <p class="ui-group-title" role="heading" aria-level="2">متقدم</p>
         <!-- ===== AI ===== -->
         <section class="space-y-4" aria-labelledby="h-ai">
           <div>
@@ -1188,184 +1640,54 @@
           </div>
         </section>
 
-        <!-- ===== GOALS ===== -->
-        <section class="space-y-4" aria-labelledby="h-goals">
-          <div>
-            <p class="eyebrow" dir="ltr">Goals</p>
-            <h2 id="h-goals" class="section-title text-2xl font-bold text-ink mt-1">الأهداف والماكروز</h2>
-          </div>
-          <div class="lux-card rounded-3xl p-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-              <div><label class="label" for="set-name-input">اسمك</label>
-                <div class="flex gap-2"><input id="set-name-input" onchange="updateName()" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="done" class="field font-bold" /><button type="button" onclick="updateName()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
-              <div><label class="label" for="goal-label-input">اسم هدفك (يظهر في الرئيسية)</label>
-                <div class="flex gap-2"><input id="goal-label-input" onchange="updateGoalLabel()" type="text" maxlength="40" enterkeyhint="done" placeholder="مثال: تنشيف، تضخيم، ريجيم رمضان" class="field font-bold" /><button type="button" onclick="updateGoalLabel()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
+          <!-- ===== COMMAND CENTER (moved here from the bottom bar; same button) ===== -->
+          <section class="space-y-3" aria-label="مركز القيادة">
+            <div class="lux-card rounded-3xl p-2">
+              <button onclick="switchTab('command')" data-mobile-tab="command" class="mobile-nav-btn ui-row-btn" aria-label="مركز القيادة"><svg class="ico"><use href="#i-brain"/></svg><span class="ui-row-txt"><span>مركز القيادة</span><span class="ui-row-sub">الذاكرة، الأنماط، ونماذج المكالمة</span></span><span class="ui-row-chev" aria-hidden="true">‹</span></button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="goal-presets-grid"></div>
-            <div class="hairline my-5"></div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div><label class="label" for="goal-target-calories">الهدف اليومي (سعرة)</label><input id="goal-target-calories" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold" /></div>
-              <div><label class="label !text-protein" for="goal-protein-ratio">بروتين %</label><input id="goal-protein-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-protein" /></div>
-              <div><label class="label !text-carbs" for="goal-carbs-ratio">كارب %</label><input id="goal-carbs-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-carbs" /></div>
-              <div><label class="label !text-fats" for="goal-fats-ratio">دهون %</label><input id="goal-fats-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-fats" /></div>
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        <!-- ===== NUTRITION DATA ===== -->
-        <section class="space-y-4" aria-labelledby="h-food">
+        <div class="ui-group" id="grp-coach">
+        <!-- ===== سُعرة COACH ===== -->
+        <section class="space-y-4" aria-labelledby="h-coach">
           <div>
-            <p class="eyebrow" dir="ltr">Nutrition Data</p>
-            <h2 id="h-food" class="section-title text-2xl font-bold text-ink mt-1">بيانات التغذية</h2>
-            <p class="text-xs text-muted mt-1">ترتيب البحث: منتجاتي ← أطعمتي والمفضلة ← الجدول العربي ← USDA ← الباركود ← تقدير (يُعلَّم بشارة «تقديري» المنقّطة).</p>
+            <p class="eyebrow" dir="ltr">Coach</p>
+            <h2 id="h-coach" class="section-title text-2xl font-bold text-ink mt-1">إعدادات المدرب</h2>
+            <p class="text-xs text-muted mt-1">طول ردود <span class="font-brand">سُعرة</span> في المحادثة، والنموذج، وصوته في المكالمة.</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="lux-card rounded-3xl p-5 space-y-3" id="snack-settings">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-zap"/></svg>السناك السريع</h3>
-              <div class="tile rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-date"/></svg>تمر سكري (حبة واحدة)</p><span id="snack-date-pill"></span></div>
-                <div class="grid grid-cols-5 gap-1.5">
-                  <div><label class="label !text-[10px]" for="snack-date-g">جم/حبة</label><input id="snack-date-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px]" for="date-kcal">سعرة/100</label><input id="date-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-protein" for="date-p">بروتين</label><input id="date-p" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-carbs" for="date-c">كارب</label><input id="date-c" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-fats" for="date-f">دهون</label><input id="date-f" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                </div>
-                <p id="snack-date-src" class="text-[10px] text-muted leading-relaxed"></p>
-                <button type="button" onclick="resetDateSnack()" class="text-[10px] text-muted hover:text-primary">استعادة القيم الافتراضية</button>
+            <div class="lux-card rounded-3xl p-4">
+              <p class="label">طول الردود</p>
+              <div class="seg" id="reply-length-seg" role="radiogroup" aria-label="طول الردود">
+                <button type="button" data-len="detailed" onclick="setReplyLength('detailed')">مفصّل</button>
+                <button type="button" data-len="medium" onclick="setReplyLength('medium')">متوسط</button>
+                <button type="button" data-len="short" onclick="setReplyLength('short')">مختصر</button>
               </div>
-              <div class="tile rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-scoop"/></svg>سكوب بروتين (الواي حقي)</p><span id="snack-scoop-pill"></span></div>
-                <div class="grid grid-cols-5 gap-1.5">
-                  <div><label class="label !text-[10px]" for="scoop-g">جم</label><input id="scoop-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px]" for="scoop-kcal">سعرة</label><input id="scoop-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-protein" for="scoop-p">بروتين</label><input id="scoop-p" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-carbs" for="scoop-c">كارب</label><input id="scoop-c" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-fats" for="scoop-f">دهون</label><input id="scoop-f" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                </div>
-                <p id="snack-scoop-src" class="text-[10px] text-muted leading-relaxed"></p>
-                <label class="btn-ghost text-[11px] px-3 py-2 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-camera"/></svg>صوّر ملصق البروتين لتعبئة القيم
-                  <input id="scoop-label-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="scoopFromLabel(this)" />
-                </label>
-              </div>
-              <div class="tile rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-banana"/></svg>موزة متوسطة</p><span id="snack-banana-pill"></span></div>
-                <div class="grid grid-cols-2 gap-2"><div><label class="label !text-[10px]" for="snack-banana-g">الوزن بدون قشر (جم)</label><input id="snack-banana-g" type="number" step="1" class="field font-mono text-xs" onchange="saveSnackConfig()" /></div></div>
-                <p id="snack-banana-src" class="text-[10px] text-muted leading-relaxed"></p>
-              </div>
+              <p id="reply-length-note" class="text-[12px] text-muted mt-2"></p>
             </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-chef"/></svg>وصفاتي</h3>
-                <button onclick="openRecipeEditor()" class="btn-gold text-[11px] px-3 py-1.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>وصفة جديدة</button>
-              </div>
-              <div id="recipes-list" class="space-y-2"></div>
+            <div class="lux-card rounded-3xl p-4">
+              <label class="label" for="chat-model-select">النموذج الذي يجيب به سُعرة</label>
+              <select id="chat-model-select" onchange="setChatModel(this.value)" class="field text-xs font-mono" dir="ltr"></select>
+              <p class="text-[12px] text-muted mt-2">الافتراضي Gemini 3.8 Flash، وعند تعذّره يُجرَّب 3.6 Flash تلقائياً.</p>
             </div>
-          </div>
-          <div class="lux-card rounded-3xl p-5">
-            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-db"/></svg>الجدول العربي (لكل 100 جم)</h3>
-              <button onclick="addArabicFoodRow()" class="btn-ghost text-[11px] px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>إضافة صنف</button>
-            </div>
-            <p class="text-[11px] text-muted mb-3">كل صنف يحمل مصدره. الأصناف المعلَّمة «يحتاج تحقق» قيمها تقريبية — صححها من ملصق منتجك. الأطباق المركبة وصفات من مكونات USDA.</p>
-            <div id="arabic-foods-table" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
-          </div>
-        </section>
-
-        <!-- ===== MY PRODUCTS ===== -->
-        <section class="space-y-4" aria-labelledby="h-products" id="products-section">
-          <div>
-            <p class="eyebrow" dir="ltr">My Products</p>
-            <h2 id="h-products" class="section-title text-2xl font-bold text-ink mt-1">منتجاتي</h2>
-            <p class="text-xs text-muted mt-1">منتجاتك التي تشتريها دائماً (حليب، لبن، زبادي...). قيمها من ملصقك هي المرجع الأول قبل الجدول العربي و USDA.</p>
-          </div>
-          <div class="lux-card rounded-3xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openProductEditor()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-plus"/></svg>منتج جديد</button>
-              <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-label"/></svg>من صورة الملصق
-                <input id="product-label-quick" type="file" accept="image/*" capture="environment" class="hidden" onchange="productFromLabelPhoto(this, true)" />
+            <div class="lux-card rounded-3xl p-4" id="web-search-card">
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span><span class="text-sm font-bold text-ink block">البحث في الإنترنت</span><span class="text-[12px] text-muted">يتطلب مفتاحاً مدفوعاً. اتركه مغلقاً مع المفتاح المجاني.</span></span>
+                <span class="switch"><input type="checkbox" id="web-search-toggle" onchange="setWebSearch(this.checked)" aria-label="البحث في الإنترنت" /><span></span></span>
               </label>
-              <button onclick="scanBarcodeForProduct()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-barcode"/></svg>من الباركود</button>
+              <p id="web-search-note" class="text-[11px] text-warn mt-2" aria-live="polite"></p>
             </div>
-            <div class="relative">
-              <input id="products-search" type="search" oninput="renderProductsList()" placeholder="ابحث في منتجاتي..." aria-label="بحث في منتجاتي" class="field !pr-9" />
-              <svg class="ico absolute right-3 top-1/2 -translate-y-1/2 text-muted"><use href="#i-search"/></svg>
-            </div>
-            <div id="products-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
-            <div class="hairline"></div>
-            <div class="flex items-center justify-between gap-3 flex-wrap">
-              <div><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-cup"/></svg>حجم «الكوب»</p><p class="text-[10px] text-muted">يُستخدم عند كتابة «كوب حليب». السوائل: 1 مل ≈ 1 جم ما لم يحدد الملصق الكثافة.</p></div>
-              <div class="flex items-center gap-2"><input id="units-cup-ml" type="number" min="50" max="1000" step="10" class="field !w-24 text-center font-mono" onchange="saveUnits()" aria-label="حجم الكوب بالمل" /><span class="text-xs text-muted">مل</span></div>
+            <div class="lux-card rounded-3xl p-4">
+              <label class="label" for="settings-voice">صوت سُعرة في المكالمة</label>
+              <select id="settings-voice" onchange="setLiveVoice(this.value)" class="field text-sm">
+                <option value="Puck">Puck</option><option value="Charon">Charon</option><option value="Kore">Kore</option><option value="Fenrir">Fenrir</option><option value="Aoede">Aoede</option><option value="Orus">Orus</option><option value="Zephyr">Zephyr</option>
+              </select>
+              <p class="text-[12px] text-muted mt-2">يُستخدم في المكالمة الصوتية المباشرة.</p>
             </div>
           </div>
         </section>
-
-        <!-- ===== RAMADAN ===== -->
-        <section class="space-y-4" aria-labelledby="h-ramadan">
-          <div>
-            <p class="eyebrow" dir="ltr">Ramadan</p>
-            <h2 id="h-ramadan" class="section-title text-2xl font-bold text-ink mt-1">وضع رمضان</h2>
-          </div>
-          <div class="lux-card rounded-3xl p-5 space-y-4">
-            <label class="flex items-center justify-between gap-3 cursor-pointer">
-              <span><span class="text-sm font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-crescent"/></svg>تفعيل وضع رمضان</span><span class="text-[11px] text-muted">يقسم أهدافك بين الإفطار والسحور مع تذكيرات بأوقاتك.</span></span>
-              <span class="switch"><input type="checkbox" id="ramadan-toggle" onchange="saveRamadan()" /><span></span></span>
-            </label>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div><label class="label" for="ramadan-iftar">وقت الإفطار</label><input id="ramadan-iftar" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
-              <div><label class="label" for="ramadan-suhoor">وقت السحور</label><input id="ramadan-suhoor" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
-              <div class="col-span-2"><label class="label" for="ramadan-split">نسبة الإفطار: <span id="ramadan-split-val" class="num">60</span>%</label><input id="ramadan-split" type="range" min="40" max="80" step="5" class="w-full" oninput="document.getElementById('ramadan-split-val').textContent=this.value" onchange="saveRamadan()" /></div>
-            </div>
-            <label class="flex items-center gap-2 text-xs text-ink"><input type="checkbox" id="ramadan-remind" class="w-4 h-4" onchange="saveRamadan()" /> تذكيرات عند وقت الإفطار وقبل السحور بـ30 دقيقة</label>
-          </div>
-        </section>
-
-        <!-- ===== DATA & BACKUP ===== -->
-        <section class="space-y-4" aria-labelledby="h-data">
-          <div>
-            <p class="eyebrow" dir="ltr">Backup</p>
-            <h2 id="h-data" class="section-title text-2xl font-bold text-ink mt-1">بياناتك والنسخ الاحتياطي</h2>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-download"/></svg>نسخة احتياطية</h3>
-              <p class="text-[11px] text-muted leading-relaxed">ملف JSON يضم الوجبات والمحادثات والأهداف والوزن والمفضلة والوصفات ومنتجاتي والإعدادات. الاستيراد <strong class="text-ink">يدمج</strong> حسب المعرّف ولا يستبدل، مع لقطة تراجع تلقائية قبل الدمج.</p>
-              <label class="flex items-center gap-2 text-xs text-ink cursor-pointer"><input type="checkbox" id="backup-include-keys" class="w-4 h-4" /> تضمين مفاتيح API في الملف (احذر عند مشاركته)</label>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="exportAllData()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-download"/></svg>تصدير كل البيانات</button>
-                <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-upload"/></svg>استيراد ودمج
-                  <input id="import-file-input" type="file" accept="application/json,.json" class="hidden" onchange="importDataFromFile(this)" />
-                </label>
-              </div>
-            </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-undo"/></svg>لقطة التراجع</h3>
-              <p id="snapshot-info" class="text-[11px] text-muted">لا توجد لقطة محفوظة.</p>
-              <button id="btn-undo-snapshot" onclick="undoLastSnapshot()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold" disabled>التراجع عن آخر استيراد/استرجاع</button>
-            </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-shield"/></svg>حماية التخزين</h3>
-              <p id="persist-status" class="text-xs text-ink">جاري الفحص...</p>
-              <p id="storage-estimate" class="text-[11px] text-muted num"></p>
-              <p id="data-counts" class="text-[11px] text-muted num"></p>
-              <button onclick="requestPersistence(true)" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">طلب التخزين الدائم</button>
-            </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-search"/></svg>استرجاع من النسخ السابقة</h3>
-              <p class="text-[11px] text-muted leading-relaxed">يفحص قواعد البيانات والمفاتيح التي استخدمتها إصدارات سُعرة القديمة ويدمج أي وجبة أو محادثة غير موجودة.</p>
-              <p id="rescue-report" class="text-[11px] text-ink"></p>
-              <button onclick="runRescueManually()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">فحص الآن</button>
-            </div>
-          </div>
-        </section>
-
-        <section class="lux-card no-hair rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-color:rgb(var(--danger-rgb) / .25)">
-          <div>
-            <h4 class="font-bold text-ink text-sm">مسح بيانات سُعرة من هذا الجهاز</h4>
-            <p class="text-xs text-muted mt-0.5">يحذف وجبات ومحادثات وإعدادات سُعرة فقط (لا يلمس بيانات المواقع الأخرى). صدّر نسخة احتياطية أولاً.</p>
-          </div>
-          <button onclick="wipeAllData()" class="btn-danger font-bold text-xs px-4 py-2.5 rounded-xl self-start sm:self-auto inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-trash"/></svg>مسح الكل</button>
-        </section>
+        </div>
 
         <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة V10 · بياناتك على جهازك فقط</p>
       </div>
@@ -1713,7 +2035,6 @@
     <button onclick="switchTab('history')" data-mobile-tab="history" class="mobile-nav-btn" aria-label="التقدم"><svg class="ico"><use href="#i-chart"/></svg><span>التقدم</span></button>
     <button onclick="openMealModal()" class="dock-plus" aria-label="إضافة وجبة"><svg class="ico"><use href="#i-plus"/></svg></button>
     <button onclick="switchTab('chat')" data-mobile-tab="chat" class="mobile-nav-btn" aria-label="المدرب"><svg class="ico"><use href="#i-chat"/></svg><span>المدرب</span></button>
-    <button onclick="switchTab('command')" data-mobile-tab="command" class="mobile-nav-btn" aria-label="مركز القيادة"><svg class="ico"><use href="#i-brain"/></svg><span>القيادة</span></button>
     <button onclick="switchTab('settings')" data-mobile-tab="settings" class="mobile-nav-btn" aria-label="الإعدادات"><svg class="ico"><use href="#i-gear"/></svg><span>الإعدادات</span></button>
   </nav>
 
@@ -1842,7 +2163,7 @@
     const colorSchemeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
     const Appearance = {
       pref() { const v = String(state.appearance || 'auto'); return APPEARANCES.includes(v) ? v : 'auto'; },
-      resolve(pref) { return pref === 'auto' || !MODES[pref] ? (colorSchemeMQ && colorSchemeMQ.matches ? 'beige' : 'black') : pref; },
+      resolve(pref) { return pref === 'beige' ? 'beige' : 'black'; },
       paint() {
         const pref = this.pref(); const mode = this.resolve(pref);
         const root = document.documentElement;
@@ -3486,7 +3807,7 @@
       myfood: { cls: 'pill-caramel', label: 'أطعمتي', icon: 'star' }, product: { cls: 'pill-caramel', label: 'منتجاتي', icon: 'package' }, table: { cls: 'pill-sky', label: 'جدولي', icon: 'utensils' }, recipe: { cls: 'pill-sky', label: 'وصفة', icon: 'chef' },
       estimate: { cls: 'pill-amber', label: 'تقديري', icon: 'wand' }, manual: { cls: 'pill-neutral', label: 'يدوي', icon: 'pencil' }
     };
-    const pill = (kind, title = '') => { const m = SOURCE_META[kind] || { cls: 'pill-neutral', label: kind || 'سُعرة', icon: 'sparkles' }; return `<span class="pill ${m.cls}" data-src="${escapeHtml(kind || '')}" title="${escapeHtml(title)}">${ic(m.icon)}${escapeHtml(m.label)}</span>`; };
+    const pill = (kind, title = '') => { if (kind === 'usda' || kind === 'product') return `<span class="pill pill-green src-badge" data-src="${kind}" title="${escapeHtml(title)}"${kind === 'usda' ? ' dir="ltr"' : ''}>${kind === 'usda' ? `${ic('check')}USDA` : `${ic('check')}منتجاتي`}</span>`; const m = SOURCE_META[kind] || { cls: 'pill-neutral', label: kind || 'سُعرة', icon: 'sparkles' }; return `<span class="pill ${m.cls}" data-src="${escapeHtml(kind || '')}" title="${escapeHtml(title)}">${ic(m.icon)}${escapeHtml(m.label)}</span>`; };
     const CONF_META = { high: { cls: 'pill-green', label: 'دقة عالية', icon: 'shield' }, medium: { cls: 'pill-sky', label: 'دقة جيدة', icon: 'check' }, low: { cls: 'pill-amber', label: 'تقديري', icon: 'wand' } };
     const confPill = (c) => CONF_META[c] ? `<span class="pill ${CONF_META[c].cls}">${ic(CONF_META[c].icon)}${CONF_META[c].label}</span>` : '';
     function legacySourcePill(src) {
@@ -3507,7 +3828,7 @@
       { k: 'carbs', ar: 'الكربوهيدرات', sub: 'طاقة التمارين والجليكوجين', l: 'C', ratio: 'carbsRatio', tk: 'c' },
       { k: 'fats', ar: 'الدهون الصحية', sub: 'الهرمونات وامتصاص الفيتامينات', l: 'F', ratio: 'fatsRatio', tk: 'f' }
     ];
-    const MACRO_ICON = { protein: 'dumbbell', carbs: 'zap', fats: 'drop' };
+    const MACRO_ICON = { protein: 'dumbbell', carbs: 'wheat', fats: 'drop' };
     function buildMacroCards() {
       const box = $id('macro-cards'); if (!box || box.childElementCount) return;
       box.innerHTML = MACROS.map((m) => `
@@ -3538,6 +3859,7 @@
       setElText('greeting-text', g.text);
       const gi = $id('greeting-icon'); if (gi && gi._g !== g.icon) { gi.innerHTML = `<use href="#i-${g.icon}"/>`; gi._g = g.icon; }
       setElText('dashboard-greeting-title', `أهلاً ${state.userName}`);
+      setElText('coach-empty-name', state.userName);
       const count = calculateStreak();
       setElText('streak-text', `${count} ${count > 1 ? 'أيام التزام متواصل' : 'يوم التزام'}`);
 
@@ -3569,6 +3891,7 @@
       const excessWrap = $id('stat-excess-calories-wrap');
       if (excessWrap) excessWrap.className = excessCal > 0 ? 'text-xl font-black text-danger num mt-0.5' : 'text-xl font-black text-muted/50 num mt-0.5';
       setRing('svg-gauge-circle', Math.min(100, pctCal));
+      setElWidth('hero-bar-fill', Math.min(100, pctCal) + '%');
       paintCalorieRing(ratio);
 
       MACROS.forEach((m) => {
@@ -3580,6 +3903,7 @@
         setElText(`macro-remaining-${m.k}`, Math.max(0, tgt - Math.round(val)));
         setElWidth(`bar-${m.k}`, pct + '%');
         setRing(`ring-${m.k}`, pct);
+        setRing(`hero-ring-${m.k}`, pct); setElText(`macro-pct-${m.k}`, Math.round(pct) + '%');
       });
 
       setElText('count-meals-today', mealsForDate.length);
@@ -3667,7 +3991,9 @@
                 <span class="flex items-center gap-1.5 flex-shrink-0"><span class="num text-muted" dir="ltr">${Math.round(num(it.kcal))} kcal</span>${pill(it.source, it.sourceName || '')}</span>
               </div>`).join('')}</div>
           </details>` : '';
-        const srcPill = meal.confidence ? confPill(meal.confidence) : (meal.sourceKind ? pill(meal.sourceKind) : legacySourcePill(meal.source));
+        // Source badges (display only): one badge per source found in the meal's ingredients; otherwise the meal's own source.
+        const srcKinds = Array.isArray(meal.breakdown) ? [...new Set(meal.breakdown.map((it) => it && it.source).filter(Boolean))] : [];
+        const srcPill = srcKinds.length ? srcKinds.map((k) => pill(k)).join('') : meal.confidence ? confPill(meal.confidence) : (meal.sourceKind ? pill(meal.sourceKind) : legacySourcePill(meal.source));
         return `
         <div class="swipe-wrap" data-meal-id="${id}">
           <div class="swipe-bg" aria-hidden="true"><span class="del">${ic('trash')}حذف</span><span class="relog">${ic('refresh')}سجّل اليوم</span></div>
@@ -3678,6 +4004,7 @@
                 <div class="min-w-0">
                   <span class="text-[10px] text-muted tile px-2 py-0.5 rounded-md num">${escapeHtml(meal.time || '')}</span>
                   <h4 class="font-bold text-ink text-base mt-1.5 leading-snug">${escapeHtml(meal.title)}</h4>
+                  <div class="meal-src">${srcPill}</div>
                 </div>
                 <div class="flex items-center gap-1 flex-shrink-0">
                   <button onclick="toggleFavorite('${id}')" class="icon-btn !w-8 !h-8 ${fav ? 'fav-on' : ''}" aria-pressed="${fav}" aria-label="${fav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}" title="المفضلة">${ic('star')}</button>
@@ -3694,7 +4021,6 @@
                     <span class="text-protein font-bold">P ${r1(meal.protein)}g</span><span class="text-carbs font-bold">C ${r1(meal.carbs)}g</span><span class="text-fats font-bold">F ${r1(meal.fats)}g</span>
                   </div>
                 </div>
-                ${srcPill}
               </div>
             </div>
           </article>
@@ -8105,6 +8431,33 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     @media (prefers-reduced-motion: reduce) { .onb-glow i, .onb-body { animation: none; } .onb-stroke { animation: none; stroke-dashoffset: 0; fill: var(--primary); stroke-dasharray: none; } }
     .onb-resume { position: fixed; z-index: 54; bottom: calc(1rem + var(--safe-b, 0px)); inset-inline: 1rem; margin: auto; max-width: 320px; min-height: 48px; border-radius: 99px; font-weight: 800; font-size: 14px; box-shadow: 0 10px 30px -10px rgb(var(--shadow-rgb) / .6); }
     .onb-resume[hidden] { display: none; }
+    /* ===== UI v2: welcome look (CSS only; same steps, order and timing) ===== */
+    #onb-card { padding-inline: 1.5rem; }
+    .onb-back { font-size: 14px; font-weight: 500; }
+    .onb-dots i { background: rgb(var(--tint-rgb) / .16); }
+    .onb-h { font-size: 28px; font-weight: 600; line-height: 1.35; }
+    .onb-sub { color: var(--text-muted); }
+    .onb-lbl { font-weight: 500; font-size: 13px; }
+    .onb-in { min-height: 54px; border-radius: 18px; background: rgb(var(--surface-1-rgb) / .9); border: 1px solid rgb(var(--primary-rgb) / .22); }
+    .onb-in:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .16); }
+    .onb-msg { border-radius: 20px; border-color: rgb(var(--primary-rgb) / .2); }
+    .onb-btn { min-height: 58px; border-radius: 20px; font-weight: 600; font-size: 17px; }
+    .onb-opt { min-height: 64px; border-radius: 20px; border: 1px solid rgb(var(--primary-rgb) / .22); background: rgb(var(--surface-1-rgb) / .9); font-weight: 500; }
+    .onb-opt-t { font-size: 18px; font-weight: 500; }
+    .onb-opt.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .onb-opt.on .onb-opt-d, .onb-opt.on .onb-reason { color: var(--on-primary); opacity: .8; }
+    .onb-opt.on .onb-badge { background: var(--on-primary); color: var(--primary); }
+    .onb-badge { font-weight: 600; }
+    .onb-chip { border-radius: 18px; border: 1px solid rgb(var(--primary-rgb) / .22); font-weight: 500; }
+    .onb-chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .onb-kcal b, .onb-macro b { font-weight: 600; }
+    .onb-macro, .onb-train { border-radius: 20px; }
+    .onb-mark { width: min(70vw, 280px); }
+    .onb-greet { font-size: 20px; font-weight: 500; }
+    .onb-hint { font-size: 13px; color: var(--text-muted); }
+    .onb-glow i { background: radial-gradient(circle, var(--glow, rgb(var(--primary-rgb) / .2)), transparent 68%); filter: blur(30px); }
+    .onb-resume { font-weight: 600; }
+    .onb-welcome .onb-btn { min-width: 220px; width: auto; }
   </style>
   <div id="onb" class="hidden" role="dialog" aria-modal="true" aria-label="سُعرة" aria-hidden="true"><div id="onb-card"></div></div>
   <script id="onb-core">
@@ -8269,33 +8622,33 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   C.I18N = {
     ar: {
       skip_hint: 'اضغط للمتابعة', start: 'ابدأ', next: 'متابعة', back: 'رجوع', loading: 'لحظة…',
-      lang_title: 'اختر لغتك', lang_sub: 'تقدر تغيّرها لاحقاً من الإعدادات.',
-      acct_title: 'خلنا نبدأ', acct_sub: 'سجّل بحسابك عشان تنحفظ بياناتك، أو كمّل كضيف.',
-      btn_google: 'تسجيل الدخول بجوجل', btn_guest: 'المتابعة كضيف', signing: 'جاري تسجيل الدخول', retry: 'أعد المحاولة',
+      lang_title: 'اختر لغتك', lang_sub: 'يمكنك تغييرها لاحقاً من الإعدادات.',
+      acct_title: 'لنبدأ', acct_sub: 'سجّل الدخول بحسابك لتُحفظ بياناتك، أو تابع ضيفاً.',
+      btn_google: 'تسجيل الدخول بجوجل', btn_guest: 'المتابعة ضيفاً', signing: 'جاري تسجيل الدخول', retry: 'أعد المحاولة',
       signed_msg: 'أهلاً بك في سُعرة! انت مسجل دخولك بالفعل. تبغى تغيّر الإيميل، ولا تكمل؟', btn_continue: 'أكمل', btn_change_email: 'تغيير الإيميل',
-      consent_title: 'قبل ما نكمل', consent_body: 'وجباتك ومحادثاتك وأوزانك ومنتجاتك ووصفاتك وصورك تُحفظ في السحابة مرتبطة بحسابك. ومفتاح Gemini يُحفظ مشفّراً على الخادم.',
+      consent_title: 'قبل أن نتابع', consent_body: 'وجباتك ومحادثاتك وأوزانك ومنتجاتك ووصفاتك وصورك تُحفظ في السحابة مرتبطة بحسابك. ومفتاح Gemini يُحفظ مشفّراً على الخادم.',
       consent_link: 'اقرأ السياسة كاملة', consent_check: 'فهمت وأوافق',
-      name_title: 'شو نناديك؟', name_ph: 'اسمك', name_saved: 'اسمك {name}، تبغى تغيّره؟', name_keep: 'لا، كمّل', name_change: 'أيوه، غيّره', err_name: 'اكتب اسمك',
-      basics_title: 'عرّفنا عليك', basics_sub: 'نحتاجها لنحسب خطتك بدقة.', age: 'العمر', sex: 'الجنس', male: 'ذكر', female: 'أنثى', height: 'الطول (سم)', weight: 'الوزن (كجم)',
-      err_age: 'العمر لازم يكون بين 13 و100', err_sex: 'اختر الجنس', err_height: 'الطول لازم يكون بين 100 و250 سم', err_weight: 'الوزن لازم يكون بين 30 و300 كجم',
+      name_title: 'بماذا نناديك؟', name_ph: 'اسمك', name_saved: 'اسمك {name}، تبغى تغيّره؟', name_keep: 'لا، تابع', name_change: 'أيوه، غيّره', err_name: 'اكتب اسمك',
+      basics_title: 'عرّفنا بنفسك', basics_sub: 'نحتاج إليها لنحسب خطتك بدقة.', age: 'العمر', sex: 'الجنس', male: 'ذكر', female: 'أنثى', height: 'الطول (سم)', weight: 'الوزن (كجم)',
+      err_age: 'يجب أن يكون العمر بين 13 و100', err_sex: 'اختر الجنس', err_height: 'يجب أن يكون الطول بين 100 و250 سم', err_weight: 'يجب أن يكون الوزن بين 30 و300 كجم',
       key_title: 'مفتاح Gemini (اختياري)', key_sub: 'مجاني من Google AI Studio، ويشغّل المدرب وخطتك.', key_ph: 'الصق المفتاح هنا', key_save: 'حفظ المفتاح', key_skip: 'تخطي', key_err: 'المفتاح غير مكتمل، تأكد من نسخه كاملاً', key_link: 'افتح Google AI Studio',
-      goal_title: 'شو هدفك؟', goal_loading: 'أفكّر بالأنسب لك…', goal_suggest: 'اقتراحي', goal_fail: 'ما قدرت أوصل لجيميني الحين، اختر اللي يناسبك.',
-      cut: 'تنشيف', cut_d: 'نخفّض الدهون ونحافظ على العضل', maintain: 'ثبات', maintain_d: 'نثبّت وزنك ونحسّن لياقتك', bulk: 'تضخيم', bulk_d: 'نبني عضل ونرفع وزنك',
-      train_title: 'عن تمرينك', gym_q: 'تروح الجيم؟', yes: 'أيوه', no: 'لا', days_q: 'كم يوم بالأسبوع؟', time_q: 'وقتك المعتاد؟',
+      goal_title: 'ما هدفك؟', goal_loading: 'أبحث عن الأنسب لك…', goal_suggest: 'اقتراحي', goal_fail: 'تعذّر الوصول إلى Gemini الآن، فاختر ما يناسبك.',
+      cut: 'تنشيف', cut_d: 'نخفض الدهون ونحافظ على العضلات', maintain: 'ثبات', maintain_d: 'نثبّت وزنك ونحسّن لياقتك', bulk: 'تضخيم', bulk_d: 'نبني العضلات ونزيد وزنك',
+      train_title: 'عن تمرينك', gym_q: 'هل تتمرن في نادٍ رياضي؟', yes: 'أيوه', no: 'لا', days_q: 'كم يوماً في الأسبوع؟', time_q: 'ما وقتك المعتاد؟',
       morning: 'صباحاً', afternoon: 'بعد الظهر', evening: 'مساءً', varies: 'يتغيّر', act_q: 'نشاطك اليومي',
-      sedentary: 'خامل (جلوس أغلب اليوم)', light: 'خفيف', moderate: 'متوسط', active: 'عالي', sched_q: 'شو جدولك؟ (اختياري)', sched_ph: 'مثال: دوام من 8 إلى 4',
-      err_gym: 'اختر أيوه أو لا', err_days: 'اختر عدد الأيام من 1 إلى 7', err_time: 'اختر الوقت', err_act: 'اختر نشاطك اليومي',
-      plan_title: 'خطتك', plan_loading: 'أجهّز خطتك…', kcal: 'سعرة يومياً', protein: 'بروتين', carbs: 'كارب', fat: 'دهون', g: 'جم', plan_training: 'توصية التمرين',
+      sedentary: 'خامل (جلوس أغلب اليوم)', light: 'خفيف', moderate: 'متوسط', active: 'عالي', sched_q: 'ما جدولك اليومي؟ (اختياري)', sched_ph: 'مثال: العمل من 8 إلى 4',
+      err_gym: 'اختر نعم أو لا', err_days: 'اختر عدد الأيام من 1 إلى 7', err_time: 'اختر الوقت', err_act: 'اختر نشاطك اليومي',
+      plan_title: 'خطتك', plan_loading: 'أُعِدّ خطتك…', kcal: 'سعرة يومياً', protein: 'بروتين', carbs: 'كارب', fat: 'دهون', g: 'جم', plan_training: 'توصية التمرين',
       approve: 'اعتماد الخطة', manual: 'تعديل يدوي', manual_save: 'حفظ', manual_badge: 'يدوي', err_manual: 'رقم غير صحيح',
-      plan_nokey: 'هذي حسبة تقريبية على جهازك بمعادلة Mifflin–St Jeor، لأنك ما أضفت مفتاح Gemini. أضفه من الإعدادات وتتحسّن الخطة.',
-      plan_fail: 'ما قدرت أوصل لجيميني، فعرضت لك الحسبة المحلية.',
-      inbody_title: 'عندك قياس InBody؟', inbody_sub: 'جهاز تحليل الجسم. لو عندك قياس حديث نحسب لك بدقة أكبر، ولو ما عندك عادي كمّل.', inbody_yes: 'أيوه عندي', inbody_no: 'لا، كمّل', inbody_fat: 'نسبة الدهون (%)', inbody_muscle: 'كتلة العضلات الهيكلية (كجم)', inbody_bmr: 'معدل الحرق BMR (سعرة)',
-      err_inbody: 'اختر أيوه أو لا', err_inbody_one: 'اكتب قيمة وحدة على الأقل', err_inbody_fat: 'النسبة لازم تكون بين 2 و70', err_inbody_muscle: 'الكتلة لازم تكون بين 5 و80 كجم', err_inbody_bmr: 'المعدل لازم يكون بين 800 و4500', plan_nutrition: 'التغذية',
-      dur_cut: 'كم شهر تبغى تنشّف؟', dur_bulk: 'كم شهر تبغى تضخّم؟', dur_sub: 'عشان نحدد السرعة المناسبة لك.', m1: 'شهر', m2: 'شهرين', m3: '3 أشهر', m6: '6 أشهر',
-      plan_edit: 'تقدر تعدّل الخطة أو المدة في أي وقت من الإعدادات ← الأهداف.',
+      plan_nokey: 'هذه حسبة تقريبية على جهازك بمعادلة Mifflin–St Jeor، لأنك لم تُضف مفتاح Gemini. أضفه من الإعدادات لتتحسّن الخطة.',
+      plan_fail: 'تعذّر الوصول إلى Gemini، فعرضتُ لك الحسبة المحلية.',
+      inbody_title: 'هل لديك قياس InBody؟', inbody_sub: 'جهاز لتحليل مكوّنات الجسم. إن كان لديك قياس حديث حسبنا لك بدقة أكبر، وإلا فتابع.', inbody_yes: 'نعم، لديّ', inbody_no: 'لا، تابع', inbody_fat: 'نسبة الدهون (%)', inbody_muscle: 'كتلة العضلات الهيكلية (كجم)', inbody_bmr: 'معدل الحرق BMR (سعرة)',
+      err_inbody: 'اختر نعم أو لا', err_inbody_one: 'اكتب قيمة واحدة على الأقل', err_inbody_fat: 'يجب أن تكون النسبة بين 2 و70', err_inbody_muscle: 'يجب أن تكون الكتلة بين 5 و80 كجم', err_inbody_bmr: 'يجب أن يكون المعدل بين 800 و4500', plan_nutrition: 'التغذية',
+      dur_cut: 'كم شهراً تريد للتنشيف؟', dur_bulk: 'كم شهراً تريد للتضخيم؟', dur_sub: 'لنحدد السرعة المناسبة لك.', m1: 'شهر', m2: 'شهرين', m3: '3 أشهر', m6: '6 أشهر',
+      plan_edit: 'يمكنك تعديل الخطة أو المدة في أي وقت من الإعدادات ← الأهداف.',
       ask_title: 'سؤال سريع', ask_ph: 'جوابك', ask_send: 'إرسال',
-      rec_gym: 'ركّز على تمارين المقاومة {days} أيام بالأسبوع، وخلّ يوم راحة بين الجلسات الثقيلة، وامش يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين بالأسبوع، وزِد تدريجياً.',
-      resume: 'متابعة الإعداد', done_toast: 'جاهز! خطتك محفوظة.', empty_name: 'صديقي'
+      rec_gym: 'ركّز على تمارين المقاومة {days} أيام في الأسبوع، واجعل يوم راحة بين الجلسات الثقيلة، وامشِ يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين في الأسبوع، وزِد تدريجياً.',
+      resume: 'متابعة الإعداد', done_toast: 'تمّ! حُفظت خطتك.', empty_name: 'صديقي'
     },
     en: {
       skip_hint: 'Tap to continue', start: 'Start', next: 'Continue', back: 'Back', loading: 'One moment…',
