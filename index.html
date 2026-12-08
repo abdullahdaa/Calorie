@@ -755,6 +755,22 @@
     .call-logo { border: 0; border-radius: 30%; }
     .call-line { font-size: 16px; }
     .call-end { width: 68px; height: 68px; }
+    /* ================= Settings groups ================= */
+    .dock { grid-template-columns: repeat(5, 1fr) !important; }
+    #tab-settings .ui-group { display: flex; flex-direction: column; gap: 14px; }
+    #tab-settings .ui-group + .ui-group { padding-top: 8px; }
+    .ui-group-title { font-size: 13px; font-weight: 600; color: var(--primary-ink); letter-spacing: 0; margin: 0 4px; }
+    .ui-home-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ui-home-opt { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px 14px; border-radius: 22px; background: rgb(var(--surface-1-rgb) / .88); border: 1.5px solid var(--border); color: var(--text-muted); font-size: 14px; font-weight: 500; min-height: 44px; }
+    .ui-home-opt svg { width: 92px; height: 92px; }
+    .ui-home-opt[aria-checked="true"] { border-color: var(--primary); color: var(--text); }
+    .ui-home-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .ui-row-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 18px; text-align: start; color: var(--text); }
+    .ui-row-btn .ico { width: 22px; height: 22px; color: var(--primary-ink); flex-shrink: 0; }
+    .ui-row-btn .ui-row-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .ui-row-btn .ui-row-txt > span:first-child { font-size: 15px; font-weight: 600; }
+    .ui-row-sub { font-size: 12px; color: var(--text-muted); }
+    .ui-row-chev { color: var(--text-muted); font-size: 20px; }
   </style>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
@@ -1238,6 +1254,47 @@
     <div id="tab-settings" class="tab-content">
       <div class="space-y-8">
 
+        <div class="ui-group" id="grp-home">
+          <div class="px-1">
+            <h2 id="h-home-style" class="section-title text-2xl font-bold text-ink mt-1">شكل الرئيسية</h2>
+            <p class="text-xs text-muted mt-1">اختر الحلقات أو الأرقام، ويمكنك تغييره في أي وقت.</p>
+          </div>
+          <div class="ui-home-pick" role="radiogroup" aria-labelledby="h-home-style">
+            <button type="button" role="radio" aria-checked="true" data-home-style="rings" onclick="setHomeStyle('rings')" class="ui-home-opt">
+              <svg viewBox="0 0 150 150" fill="none" stroke-width="10" stroke-linecap="round" aria-hidden="true"><g transform="rotate(-90 75 75)"><circle cx="75" cy="75" r="68" stroke="var(--primary)" stroke-dasharray="250 427"/><circle cx="75" cy="75" r="54" stroke="var(--protein)" stroke-dasharray="210 339"/><circle cx="75" cy="75" r="40" stroke="var(--carbs)" stroke-dasharray="110 251"/><circle cx="75" cy="75" r="26" stroke="var(--fats)" stroke-dasharray="120 163"/></g></svg>
+              <span>حلقات</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-home-style="numbers" onclick="setHomeStyle('numbers')" class="ui-home-opt">
+              <svg viewBox="0 0 150 150" fill="none" aria-hidden="true"><text x="75" y="80" text-anchor="middle" font-size="40" font-weight="600" fill="var(--primary)" style="font-family:inherit">1,240</text><text x="75" y="100" text-anchor="middle" font-size="13" fill="var(--text-muted)" style="font-family:inherit">62%</text><rect x="22" y="114" width="106" height="8" rx="4" fill="var(--track)"/><rect x="62" y="114" width="66" height="8" rx="4" fill="var(--primary)"/></svg>
+              <span>أرقام</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ui-group" id="grp-appearance">
+        <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
+        <section class="space-y-4" aria-labelledby="h-theme">
+          <div>
+            <p class="eyebrow" dir="ltr">Appearance</p>
+            <h2 id="h-theme" class="section-title text-2xl font-bold text-ink mt-1">المظهر والألوان</h2>
+            <p class="text-xs text-muted mt-1">اختر الداكن أو البيج، وشغّل الخلفية المتحركة أو أوقفها.</p>
+          </div>
+          <div id="theme-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="المظهر"></div>
+          <div class="lux-card rounded-3xl p-4" id="motion-bg-card">
+            <label class="flex items-center justify-between gap-3 cursor-pointer min-h-[44px]">
+              <span class="flex items-center gap-3 min-w-0">
+                <svg class="ui-art" viewBox="0 0 34 22" aria-hidden="true"><path stroke-width="1.2" d="M2 14c4-8 8 4 12-3s8 5 12-2 4 3 6 2"/><path stroke-width=".7" d="M2 19c4-6 8 3 12-2s8 4 12-1 4 2 6 1"/></svg>
+                <span class="min-w-0"><span class="text-sm font-bold text-ink block">الخلفية المتحركة</span><span class="text-[12px] text-muted block">توهّج بيج ناعم يتحرك ببطء خلف المحتوى</span></span>
+              </span>
+              <span class="switch"><input type="checkbox" id="motion-bg-toggle" checked onchange="setMotionBg(this.checked)" aria-label="الخلفية المتحركة" aria-describedby="motion-reduced-note" /><span></span></span>
+            </label>
+            <p id="motion-reduced-note" class="ui-reduced-note text-[12px] text-muted mt-2">الحركة متوقفة لأن «تقليل الحركة» مفعّل في إعدادات جهازك. أوقفه من إعدادات الجهاز لتتحرك الخلفية.</p>
+          </div>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-account">
+          <p class="ui-group-title" role="heading" aria-level="2">حسابي</p>
         <!-- ===== ACCOUNT (Google sign-in, Phase 1) ===== -->
         <section class="space-y-3" aria-labelledby="h-account">
           <div>
@@ -1265,6 +1322,56 @@
           </div>
         </section>
 
+        <!-- ===== DATA & BACKUP ===== -->
+        <section class="space-y-4" aria-labelledby="h-data">
+          <div>
+            <p class="eyebrow" dir="ltr">Backup</p>
+            <h2 id="h-data" class="section-title text-2xl font-bold text-ink mt-1">بياناتك والنسخ الاحتياطي</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-download"/></svg>نسخة احتياطية</h3>
+              <p class="text-[11px] text-muted leading-relaxed">ملف JSON يضم الوجبات والمحادثات والأهداف والوزن والمفضلة والوصفات ومنتجاتي والإعدادات. الاستيراد <strong class="text-ink">يدمج</strong> حسب المعرّف ولا يستبدل، مع لقطة تراجع تلقائية قبل الدمج.</p>
+              <label class="flex items-center gap-2 text-xs text-ink cursor-pointer"><input type="checkbox" id="backup-include-keys" class="w-4 h-4" /> تضمين مفاتيح API في الملف (احذر عند مشاركته)</label>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportAllData()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-download"/></svg>تصدير كل البيانات</button>
+                <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-upload"/></svg>استيراد ودمج
+                  <input id="import-file-input" type="file" accept="application/json,.json" class="hidden" onchange="importDataFromFile(this)" />
+                </label>
+              </div>
+            </div>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-undo"/></svg>لقطة التراجع</h3>
+              <p id="snapshot-info" class="text-[11px] text-muted">لا توجد لقطة محفوظة.</p>
+              <button id="btn-undo-snapshot" onclick="undoLastSnapshot()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold" disabled>التراجع عن آخر استيراد/استرجاع</button>
+            </div>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-shield"/></svg>حماية التخزين</h3>
+              <p id="persist-status" class="text-xs text-ink">جاري الفحص...</p>
+              <p id="storage-estimate" class="text-[11px] text-muted num"></p>
+              <p id="data-counts" class="text-[11px] text-muted num"></p>
+              <button onclick="requestPersistence(true)" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">طلب التخزين الدائم</button>
+            </div>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-search"/></svg>استرجاع من النسخ السابقة</h3>
+              <p class="text-[11px] text-muted leading-relaxed">يفحص قواعد البيانات والمفاتيح التي استخدمتها إصدارات سُعرة القديمة ويدمج أي وجبة أو محادثة غير موجودة.</p>
+              <p id="rescue-report" class="text-[11px] text-ink"></p>
+              <button onclick="runRescueManually()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">فحص الآن</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="lux-card no-hair rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-color:rgb(var(--danger-rgb) / .25)">
+          <div>
+            <h4 class="font-bold text-ink text-sm">مسح بيانات سُعرة من هذا الجهاز</h4>
+            <p class="text-xs text-muted mt-0.5">يحذف وجبات ومحادثات وإعدادات سُعرة فقط (لا يلمس بيانات المواقع الأخرى). صدّر نسخة احتياطية أولاً.</p>
+          </div>
+          <button onclick="wipeAllData()" class="btn-danger font-bold text-xs px-4 py-2.5 rounded-xl self-start sm:self-auto inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-trash"/></svg>مسح الكل</button>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-plan">
+          <p class="ui-group-title" role="heading" aria-level="2">خطتي</p>
         <!-- ===== PLAN / EMAIL / LANGUAGE (onboarding entry points) ===== -->
         <section class="space-y-3" aria-labelledby="h-plan">
           <div>
@@ -1282,65 +1389,144 @@
           </div>
         </section>
 
-        <!-- ===== APPEARANCE (from the icon: black / beige / brown, or automatic) ===== -->
-        <section class="space-y-4" aria-labelledby="h-theme">
+        <!-- ===== GOALS ===== -->
+        <section class="space-y-4" aria-labelledby="h-goals">
           <div>
-            <p class="eyebrow" dir="ltr">Appearance</p>
-            <h2 id="h-theme" class="section-title text-2xl font-bold text-ink mt-1">المظهر</h2>
-            <p class="text-xs text-muted mt-1">اختر الداكن أو البيج، وشغّل الخلفية المتحركة أو أوقفها.</p>
+            <p class="eyebrow" dir="ltr">Goals</p>
+            <h2 id="h-goals" class="section-title text-2xl font-bold text-ink mt-1">الأهداف والماكروز</h2>
           </div>
-          <div id="theme-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="المظهر"></div>
-          <div class="lux-card rounded-3xl p-4" id="motion-bg-card">
-            <label class="flex items-center justify-between gap-3 cursor-pointer min-h-[44px]">
-              <span class="flex items-center gap-3 min-w-0">
-                <svg class="ui-art" viewBox="0 0 34 22" aria-hidden="true"><path stroke-width="1.2" d="M2 14c4-8 8 4 12-3s8 5 12-2 4 3 6 2"/><path stroke-width=".7" d="M2 19c4-6 8 3 12-2s8 4 12-1 4 2 6 1"/></svg>
-                <span class="min-w-0"><span class="text-sm font-bold text-ink block">الخلفية المتحركة</span><span class="text-[12px] text-muted block">توهّج بيج ناعم يتحرك ببطء خلف المحتوى</span></span>
-              </span>
-              <span class="switch"><input type="checkbox" id="motion-bg-toggle" checked onchange="setMotionBg(this.checked)" aria-label="الخلفية المتحركة" aria-describedby="motion-reduced-note" /><span></span></span>
-            </label>
-            <p id="motion-reduced-note" class="ui-reduced-note text-[12px] text-muted mt-2">الحركة متوقفة لأن «تقليل الحركة» مفعّل في إعدادات جهازك. أوقفه من إعدادات الجهاز لتتحرك الخلفية.</p>
+          <div class="lux-card rounded-3xl p-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+              <div><label class="label" for="set-name-input">اسمك</label>
+                <div class="flex gap-2"><input id="set-name-input" onchange="updateName()" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="done" class="field font-bold" /><button type="button" onclick="updateName()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
+              <div><label class="label" for="goal-label-input">اسم هدفك (يظهر في الرئيسية)</label>
+                <div class="flex gap-2"><input id="goal-label-input" onchange="updateGoalLabel()" type="text" maxlength="40" enterkeyhint="done" placeholder="مثال: تنشيف، تضخيم، ريجيم رمضان" class="field font-bold" /><button type="button" onclick="updateGoalLabel()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="goal-presets-grid"></div>
+            <div class="hairline my-5"></div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label class="label" for="goal-target-calories">الهدف اليومي (سعرة)</label><input id="goal-target-calories" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold" /></div>
+              <div><label class="label !text-protein" for="goal-protein-ratio">بروتين %</label><input id="goal-protein-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-protein" /></div>
+              <div><label class="label !text-carbs" for="goal-carbs-ratio">كارب %</label><input id="goal-carbs-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-carbs" /></div>
+              <div><label class="label !text-fats" for="goal-fats-ratio">دهون %</label><input id="goal-fats-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-fats" /></div>
+            </div>
           </div>
         </section>
 
-        <!-- ===== سُعرة COACH ===== -->
-        <section class="space-y-4" aria-labelledby="h-coach">
+        <!-- ===== RAMADAN ===== -->
+        <section class="space-y-4" aria-labelledby="h-ramadan">
           <div>
-            <p class="eyebrow" dir="ltr">Coach</p>
-            <h2 id="h-coach" class="section-title text-2xl font-bold text-ink mt-1">سُعرة — المدرب الذكي</h2>
-            <p class="text-xs text-muted mt-1">طول ردود سُعرة في المحادثة، وصوته في المكالمة.</p>
+            <p class="eyebrow" dir="ltr">Ramadan</p>
+            <h2 id="h-ramadan" class="section-title text-2xl font-bold text-ink mt-1">وضع رمضان</h2>
+          </div>
+          <div class="lux-card rounded-3xl p-5 space-y-4">
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <span><span class="text-sm font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-crescent"/></svg>تفعيل وضع رمضان</span><span class="text-[11px] text-muted">يقسم أهدافك بين الإفطار والسحور مع تذكيرات بأوقاتك.</span></span>
+              <span class="switch"><input type="checkbox" id="ramadan-toggle" onchange="saveRamadan()" /><span></span></span>
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="label" for="ramadan-iftar">وقت الإفطار</label><input id="ramadan-iftar" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
+              <div><label class="label" for="ramadan-suhoor">وقت السحور</label><input id="ramadan-suhoor" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
+              <div class="col-span-2"><label class="label" for="ramadan-split">نسبة الإفطار: <span id="ramadan-split-val" class="num">60</span>%</label><input id="ramadan-split" type="range" min="40" max="80" step="5" class="w-full" oninput="document.getElementById('ramadan-split-val').textContent=this.value" onchange="saveRamadan()" /></div>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-ink"><input type="checkbox" id="ramadan-remind" class="w-4 h-4" onchange="saveRamadan()" /> تذكيرات عند وقت الإفطار وقبل السحور بـ30 دقيقة</label>
+          </div>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-foods">
+          <p class="ui-group-title" role="heading" aria-level="2">أطعمتي</p>
+        <!-- ===== NUTRITION DATA ===== -->
+        <section class="space-y-4" aria-labelledby="h-food">
+          <div>
+            <p class="eyebrow" dir="ltr">Nutrition Data</p>
+            <h2 id="h-food" class="section-title text-2xl font-bold text-ink mt-1">بيانات التغذية</h2>
+            <p class="text-xs text-muted mt-1">ترتيب البحث: منتجاتي ← أطعمتي والمفضلة ← الجدول العربي ← USDA ← الباركود ← تقدير (يُعلَّم بشارة «تقديري» المنقّطة).</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="lux-card rounded-3xl p-4">
-              <p class="label">طول الردود</p>
-              <div class="seg" id="reply-length-seg" role="radiogroup" aria-label="طول الردود">
-                <button type="button" data-len="detailed" onclick="setReplyLength('detailed')">مفصّل</button>
-                <button type="button" data-len="medium" onclick="setReplyLength('medium')">متوسط</button>
-                <button type="button" data-len="short" onclick="setReplyLength('short')">مختصر</button>
+            <div class="lux-card rounded-3xl p-5 space-y-3" id="snack-settings">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-zap"/></svg>السناك السريع</h3>
+              <div class="tile rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-date"/></svg>تمر سكري (حبة واحدة)</p><span id="snack-date-pill"></span></div>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <div><label class="label !text-[10px]" for="snack-date-g">جم/حبة</label><input id="snack-date-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px]" for="date-kcal">سعرة/100</label><input id="date-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-protein" for="date-p">بروتين</label><input id="date-p" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-carbs" for="date-c">كارب</label><input id="date-c" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-fats" for="date-f">دهون</label><input id="date-f" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                </div>
+                <p id="snack-date-src" class="text-[10px] text-muted leading-relaxed"></p>
+                <button type="button" onclick="resetDateSnack()" class="text-[10px] text-muted hover:text-primary">استعادة القيم الافتراضية</button>
               </div>
-              <p id="reply-length-note" class="text-[12px] text-muted mt-2"></p>
+              <div class="tile rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-scoop"/></svg>سكوب بروتين (الواي حقي)</p><span id="snack-scoop-pill"></span></div>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <div><label class="label !text-[10px]" for="scoop-g">جم</label><input id="scoop-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px]" for="scoop-kcal">سعرة</label><input id="scoop-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-protein" for="scoop-p">بروتين</label><input id="scoop-p" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-carbs" for="scoop-c">كارب</label><input id="scoop-c" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                  <div><label class="label !text-[10px] !text-fats" for="scoop-f">دهون</label><input id="scoop-f" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                </div>
+                <p id="snack-scoop-src" class="text-[10px] text-muted leading-relaxed"></p>
+                <label class="btn-ghost text-[11px] px-3 py-2 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-camera"/></svg>صوّر ملصق البروتين لتعبئة القيم
+                  <input id="scoop-label-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="scoopFromLabel(this)" />
+                </label>
+              </div>
+              <div class="tile rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-banana"/></svg>موزة متوسطة</p><span id="snack-banana-pill"></span></div>
+                <div class="grid grid-cols-2 gap-2"><div><label class="label !text-[10px]" for="snack-banana-g">الوزن بدون قشر (جم)</label><input id="snack-banana-g" type="number" step="1" class="field font-mono text-xs" onchange="saveSnackConfig()" /></div></div>
+                <p id="snack-banana-src" class="text-[10px] text-muted leading-relaxed"></p>
+              </div>
             </div>
-            <div class="lux-card rounded-3xl p-4">
-              <label class="label" for="chat-model-select">النموذج الذي يجيب به سُعرة</label>
-              <select id="chat-model-select" onchange="setChatModel(this.value)" class="field text-xs font-mono" dir="ltr"></select>
-              <p class="text-[12px] text-muted mt-2">الافتراضي Gemini 3.8 Flash، وعند تعذّره يُجرَّب 3.6 Flash تلقائياً.</p>
+            <div class="lux-card rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-chef"/></svg>وصفاتي</h3>
+                <button onclick="openRecipeEditor()" class="btn-gold text-[11px] px-3 py-1.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>وصفة جديدة</button>
+              </div>
+              <div id="recipes-list" class="space-y-2"></div>
             </div>
-            <div class="lux-card rounded-3xl p-4" id="web-search-card">
-              <label class="flex items-center justify-between gap-3 cursor-pointer">
-                <span><span class="text-sm font-bold text-ink block">البحث في الإنترنت</span><span class="text-[12px] text-muted">يتطلب مفتاحاً مدفوعاً. اتركه مغلقاً مع المفتاح المجاني.</span></span>
-                <span class="switch"><input type="checkbox" id="web-search-toggle" onchange="setWebSearch(this.checked)" aria-label="البحث في الإنترنت" /><span></span></span>
-              </label>
-              <p id="web-search-note" class="text-[11px] text-warn mt-2" aria-live="polite"></p>
+          </div>
+          <div class="lux-card rounded-3xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-db"/></svg>الجدول العربي (لكل 100 جم)</h3>
+              <button onclick="addArabicFoodRow()" class="btn-ghost text-[11px] px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>إضافة صنف</button>
             </div>
-            <div class="lux-card rounded-3xl p-4">
-              <label class="label" for="settings-voice">صوت سُعرة في المكالمة</label>
-              <select id="settings-voice" onchange="setLiveVoice(this.value)" class="field text-sm">
-                <option value="Puck">Puck</option><option value="Charon">Charon</option><option value="Kore">Kore</option><option value="Fenrir">Fenrir</option><option value="Aoede">Aoede</option><option value="Orus">Orus</option><option value="Zephyr">Zephyr</option>
-              </select>
-              <p class="text-[12px] text-muted mt-2">يُستخدم في المكالمة الصوتية المباشرة.</p>
-            </div>
+            <p class="text-[11px] text-muted mb-3">كل صنف يحمل مصدره. الأصناف المعلَّمة «يحتاج تحقق» قيمها تقريبية — صححها من ملصق منتجك. الأطباق المركبة وصفات من مكونات USDA.</p>
+            <div id="arabic-foods-table" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
           </div>
         </section>
 
+        <!-- ===== MY PRODUCTS ===== -->
+        <section class="space-y-4" aria-labelledby="h-products" id="products-section">
+          <div>
+            <p class="eyebrow" dir="ltr">My Products</p>
+            <h2 id="h-products" class="section-title text-2xl font-bold text-ink mt-1">منتجاتي</h2>
+            <p class="text-xs text-muted mt-1">منتجاتك التي تشتريها دائماً (حليب، لبن، زبادي...). قيمها من ملصقك هي المرجع الأول قبل الجدول العربي و USDA.</p>
+          </div>
+          <div class="lux-card rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openProductEditor()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-plus"/></svg>منتج جديد</button>
+              <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-label"/></svg>من صورة الملصق
+                <input id="product-label-quick" type="file" accept="image/*" capture="environment" class="hidden" onchange="productFromLabelPhoto(this, true)" />
+              </label>
+              <button onclick="scanBarcodeForProduct()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-barcode"/></svg>من الباركود</button>
+            </div>
+            <div class="relative">
+              <input id="products-search" type="search" oninput="renderProductsList()" placeholder="ابحث في منتجاتي..." aria-label="بحث في منتجاتي" class="field !pr-9" />
+              <svg class="ico absolute right-3 top-1/2 -translate-y-1/2 text-muted"><use href="#i-search"/></svg>
+            </div>
+            <div id="products-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+            <div class="hairline"></div>
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-cup"/></svg>حجم «الكوب»</p><p class="text-[10px] text-muted">يُستخدم عند كتابة «كوب حليب». السوائل: 1 مل ≈ 1 جم ما لم يحدد الملصق الكثافة.</p></div>
+              <div class="flex items-center gap-2"><input id="units-cup-ml" type="number" min="50" max="1000" step="10" class="field !w-24 text-center font-mono" onchange="saveUnits()" aria-label="حجم الكوب بالمل" /><span class="text-xs text-muted">مل</span></div>
+            </div>
+          </div>
+        </section>
+        </div>
+
+        <div class="ui-group" id="grp-advanced">
+          <p class="ui-group-title" role="heading" aria-level="2">متقدم</p>
         <!-- ===== AI ===== -->
         <section class="space-y-4" aria-labelledby="h-ai">
           <div>
@@ -1453,184 +1639,54 @@
           </div>
         </section>
 
-        <!-- ===== GOALS ===== -->
-        <section class="space-y-4" aria-labelledby="h-goals">
-          <div>
-            <p class="eyebrow" dir="ltr">Goals</p>
-            <h2 id="h-goals" class="section-title text-2xl font-bold text-ink mt-1">الأهداف والماكروز</h2>
-          </div>
-          <div class="lux-card rounded-3xl p-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-              <div><label class="label" for="set-name-input">اسمك</label>
-                <div class="flex gap-2"><input id="set-name-input" onchange="updateName()" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="done" class="field font-bold" /><button type="button" onclick="updateName()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
-              <div><label class="label" for="goal-label-input">اسم هدفك (يظهر في الرئيسية)</label>
-                <div class="flex gap-2"><input id="goal-label-input" onchange="updateGoalLabel()" type="text" maxlength="40" enterkeyhint="done" placeholder="مثال: تنشيف، تضخيم، ريجيم رمضان" class="field font-bold" /><button type="button" onclick="updateGoalLabel()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
+          <!-- ===== COMMAND CENTER (moved here from the bottom bar; same button) ===== -->
+          <section class="space-y-3" aria-label="مركز القيادة">
+            <div class="lux-card rounded-3xl p-2">
+              <button onclick="switchTab('command')" data-mobile-tab="command" class="mobile-nav-btn ui-row-btn" aria-label="مركز القيادة"><svg class="ico"><use href="#i-brain"/></svg><span class="ui-row-txt"><span>مركز القيادة</span><span class="ui-row-sub">الذاكرة، الأنماط، ونماذج المكالمة</span></span><span class="ui-row-chev" aria-hidden="true">‹</span></button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="goal-presets-grid"></div>
-            <div class="hairline my-5"></div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div><label class="label" for="goal-target-calories">الهدف اليومي (سعرة)</label><input id="goal-target-calories" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold" /></div>
-              <div><label class="label !text-protein" for="goal-protein-ratio">بروتين %</label><input id="goal-protein-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-protein" /></div>
-              <div><label class="label !text-carbs" for="goal-carbs-ratio">كارب %</label><input id="goal-carbs-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-carbs" /></div>
-              <div><label class="label !text-fats" for="goal-fats-ratio">دهون %</label><input id="goal-fats-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-fats" /></div>
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        <!-- ===== NUTRITION DATA ===== -->
-        <section class="space-y-4" aria-labelledby="h-food">
+        <div class="ui-group" id="grp-coach">
+        <!-- ===== سُعرة COACH ===== -->
+        <section class="space-y-4" aria-labelledby="h-coach">
           <div>
-            <p class="eyebrow" dir="ltr">Nutrition Data</p>
-            <h2 id="h-food" class="section-title text-2xl font-bold text-ink mt-1">بيانات التغذية</h2>
-            <p class="text-xs text-muted mt-1">ترتيب البحث: منتجاتي ← أطعمتي والمفضلة ← الجدول العربي ← USDA ← الباركود ← تقدير (يُعلَّم بشارة «تقديري» المنقّطة).</p>
+            <p class="eyebrow" dir="ltr">Coach</p>
+            <h2 id="h-coach" class="section-title text-2xl font-bold text-ink mt-1">إعدادات المدرب</h2>
+            <p class="text-xs text-muted mt-1">طول ردود <span class="font-brand">سُعرة</span> في المحادثة، والنموذج، وصوته في المكالمة.</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="lux-card rounded-3xl p-5 space-y-3" id="snack-settings">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-zap"/></svg>السناك السريع</h3>
-              <div class="tile rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-date"/></svg>تمر سكري (حبة واحدة)</p><span id="snack-date-pill"></span></div>
-                <div class="grid grid-cols-5 gap-1.5">
-                  <div><label class="label !text-[10px]" for="snack-date-g">جم/حبة</label><input id="snack-date-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px]" for="date-kcal">سعرة/100</label><input id="date-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-protein" for="date-p">بروتين</label><input id="date-p" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-carbs" for="date-c">كارب</label><input id="date-c" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-fats" for="date-f">دهون</label><input id="date-f" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                </div>
-                <p id="snack-date-src" class="text-[10px] text-muted leading-relaxed"></p>
-                <button type="button" onclick="resetDateSnack()" class="text-[10px] text-muted hover:text-primary">استعادة القيم الافتراضية</button>
+            <div class="lux-card rounded-3xl p-4">
+              <p class="label">طول الردود</p>
+              <div class="seg" id="reply-length-seg" role="radiogroup" aria-label="طول الردود">
+                <button type="button" data-len="detailed" onclick="setReplyLength('detailed')">مفصّل</button>
+                <button type="button" data-len="medium" onclick="setReplyLength('medium')">متوسط</button>
+                <button type="button" data-len="short" onclick="setReplyLength('short')">مختصر</button>
               </div>
-              <div class="tile rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-scoop"/></svg>سكوب بروتين (الواي حقي)</p><span id="snack-scoop-pill"></span></div>
-                <div class="grid grid-cols-5 gap-1.5">
-                  <div><label class="label !text-[10px]" for="scoop-g">جم</label><input id="scoop-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px]" for="scoop-kcal">سعرة</label><input id="scoop-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-protein" for="scoop-p">بروتين</label><input id="scoop-p" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-carbs" for="scoop-c">كارب</label><input id="scoop-c" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                  <div><label class="label !text-[10px] !text-fats" for="scoop-f">دهون</label><input id="scoop-f" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                </div>
-                <p id="snack-scoop-src" class="text-[10px] text-muted leading-relaxed"></p>
-                <label class="btn-ghost text-[11px] px-3 py-2 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-camera"/></svg>صوّر ملصق البروتين لتعبئة القيم
-                  <input id="scoop-label-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="scoopFromLabel(this)" />
-                </label>
-              </div>
-              <div class="tile rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-banana"/></svg>موزة متوسطة</p><span id="snack-banana-pill"></span></div>
-                <div class="grid grid-cols-2 gap-2"><div><label class="label !text-[10px]" for="snack-banana-g">الوزن بدون قشر (جم)</label><input id="snack-banana-g" type="number" step="1" class="field font-mono text-xs" onchange="saveSnackConfig()" /></div></div>
-                <p id="snack-banana-src" class="text-[10px] text-muted leading-relaxed"></p>
-              </div>
+              <p id="reply-length-note" class="text-[12px] text-muted mt-2"></p>
             </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-chef"/></svg>وصفاتي</h3>
-                <button onclick="openRecipeEditor()" class="btn-gold text-[11px] px-3 py-1.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>وصفة جديدة</button>
-              </div>
-              <div id="recipes-list" class="space-y-2"></div>
+            <div class="lux-card rounded-3xl p-4">
+              <label class="label" for="chat-model-select">النموذج الذي يجيب به سُعرة</label>
+              <select id="chat-model-select" onchange="setChatModel(this.value)" class="field text-xs font-mono" dir="ltr"></select>
+              <p class="text-[12px] text-muted mt-2">الافتراضي Gemini 3.8 Flash، وعند تعذّره يُجرَّب 3.6 Flash تلقائياً.</p>
             </div>
-          </div>
-          <div class="lux-card rounded-3xl p-5">
-            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-db"/></svg>الجدول العربي (لكل 100 جم)</h3>
-              <button onclick="addArabicFoodRow()" class="btn-ghost text-[11px] px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1"><svg class="ico"><use href="#i-plus"/></svg>إضافة صنف</button>
-            </div>
-            <p class="text-[11px] text-muted mb-3">كل صنف يحمل مصدره. الأصناف المعلَّمة «يحتاج تحقق» قيمها تقريبية — صححها من ملصق منتجك. الأطباق المركبة وصفات من مكونات USDA.</p>
-            <div id="arabic-foods-table" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
-          </div>
-        </section>
-
-        <!-- ===== MY PRODUCTS ===== -->
-        <section class="space-y-4" aria-labelledby="h-products" id="products-section">
-          <div>
-            <p class="eyebrow" dir="ltr">My Products</p>
-            <h2 id="h-products" class="section-title text-2xl font-bold text-ink mt-1">منتجاتي</h2>
-            <p class="text-xs text-muted mt-1">منتجاتك التي تشتريها دائماً (حليب، لبن، زبادي...). قيمها من ملصقك هي المرجع الأول قبل الجدول العربي و USDA.</p>
-          </div>
-          <div class="lux-card rounded-3xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openProductEditor()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-plus"/></svg>منتج جديد</button>
-              <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-label"/></svg>من صورة الملصق
-                <input id="product-label-quick" type="file" accept="image/*" capture="environment" class="hidden" onchange="productFromLabelPhoto(this, true)" />
+            <div class="lux-card rounded-3xl p-4" id="web-search-card">
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span><span class="text-sm font-bold text-ink block">البحث في الإنترنت</span><span class="text-[12px] text-muted">يتطلب مفتاحاً مدفوعاً. اتركه مغلقاً مع المفتاح المجاني.</span></span>
+                <span class="switch"><input type="checkbox" id="web-search-toggle" onchange="setWebSearch(this.checked)" aria-label="البحث في الإنترنت" /><span></span></span>
               </label>
-              <button onclick="scanBarcodeForProduct()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-barcode"/></svg>من الباركود</button>
+              <p id="web-search-note" class="text-[11px] text-warn mt-2" aria-live="polite"></p>
             </div>
-            <div class="relative">
-              <input id="products-search" type="search" oninput="renderProductsList()" placeholder="ابحث في منتجاتي..." aria-label="بحث في منتجاتي" class="field !pr-9" />
-              <svg class="ico absolute right-3 top-1/2 -translate-y-1/2 text-muted"><use href="#i-search"/></svg>
-            </div>
-            <div id="products-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
-            <div class="hairline"></div>
-            <div class="flex items-center justify-between gap-3 flex-wrap">
-              <div><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-cup"/></svg>حجم «الكوب»</p><p class="text-[10px] text-muted">يُستخدم عند كتابة «كوب حليب». السوائل: 1 مل ≈ 1 جم ما لم يحدد الملصق الكثافة.</p></div>
-              <div class="flex items-center gap-2"><input id="units-cup-ml" type="number" min="50" max="1000" step="10" class="field !w-24 text-center font-mono" onchange="saveUnits()" aria-label="حجم الكوب بالمل" /><span class="text-xs text-muted">مل</span></div>
+            <div class="lux-card rounded-3xl p-4">
+              <label class="label" for="settings-voice">صوت سُعرة في المكالمة</label>
+              <select id="settings-voice" onchange="setLiveVoice(this.value)" class="field text-sm">
+                <option value="Puck">Puck</option><option value="Charon">Charon</option><option value="Kore">Kore</option><option value="Fenrir">Fenrir</option><option value="Aoede">Aoede</option><option value="Orus">Orus</option><option value="Zephyr">Zephyr</option>
+              </select>
+              <p class="text-[12px] text-muted mt-2">يُستخدم في المكالمة الصوتية المباشرة.</p>
             </div>
           </div>
         </section>
-
-        <!-- ===== RAMADAN ===== -->
-        <section class="space-y-4" aria-labelledby="h-ramadan">
-          <div>
-            <p class="eyebrow" dir="ltr">Ramadan</p>
-            <h2 id="h-ramadan" class="section-title text-2xl font-bold text-ink mt-1">وضع رمضان</h2>
-          </div>
-          <div class="lux-card rounded-3xl p-5 space-y-4">
-            <label class="flex items-center justify-between gap-3 cursor-pointer">
-              <span><span class="text-sm font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-crescent"/></svg>تفعيل وضع رمضان</span><span class="text-[11px] text-muted">يقسم أهدافك بين الإفطار والسحور مع تذكيرات بأوقاتك.</span></span>
-              <span class="switch"><input type="checkbox" id="ramadan-toggle" onchange="saveRamadan()" /><span></span></span>
-            </label>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div><label class="label" for="ramadan-iftar">وقت الإفطار</label><input id="ramadan-iftar" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
-              <div><label class="label" for="ramadan-suhoor">وقت السحور</label><input id="ramadan-suhoor" type="time" class="field font-mono" onchange="saveRamadan()" /></div>
-              <div class="col-span-2"><label class="label" for="ramadan-split">نسبة الإفطار: <span id="ramadan-split-val" class="num">60</span>%</label><input id="ramadan-split" type="range" min="40" max="80" step="5" class="w-full" oninput="document.getElementById('ramadan-split-val').textContent=this.value" onchange="saveRamadan()" /></div>
-            </div>
-            <label class="flex items-center gap-2 text-xs text-ink"><input type="checkbox" id="ramadan-remind" class="w-4 h-4" onchange="saveRamadan()" /> تذكيرات عند وقت الإفطار وقبل السحور بـ30 دقيقة</label>
-          </div>
-        </section>
-
-        <!-- ===== DATA & BACKUP ===== -->
-        <section class="space-y-4" aria-labelledby="h-data">
-          <div>
-            <p class="eyebrow" dir="ltr">Backup</p>
-            <h2 id="h-data" class="section-title text-2xl font-bold text-ink mt-1">بياناتك والنسخ الاحتياطي</h2>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-download"/></svg>نسخة احتياطية</h3>
-              <p class="text-[11px] text-muted leading-relaxed">ملف JSON يضم الوجبات والمحادثات والأهداف والوزن والمفضلة والوصفات ومنتجاتي والإعدادات. الاستيراد <strong class="text-ink">يدمج</strong> حسب المعرّف ولا يستبدل، مع لقطة تراجع تلقائية قبل الدمج.</p>
-              <label class="flex items-center gap-2 text-xs text-ink cursor-pointer"><input type="checkbox" id="backup-include-keys" class="w-4 h-4" /> تضمين مفاتيح API في الملف (احذر عند مشاركته)</label>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="exportAllData()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-download"/></svg>تصدير كل البيانات</button>
-                <label class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-upload"/></svg>استيراد ودمج
-                  <input id="import-file-input" type="file" accept="application/json,.json" class="hidden" onchange="importDataFromFile(this)" />
-                </label>
-              </div>
-            </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-undo"/></svg>لقطة التراجع</h3>
-              <p id="snapshot-info" class="text-[11px] text-muted">لا توجد لقطة محفوظة.</p>
-              <button id="btn-undo-snapshot" onclick="undoLastSnapshot()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold" disabled>التراجع عن آخر استيراد/استرجاع</button>
-            </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-shield"/></svg>حماية التخزين</h3>
-              <p id="persist-status" class="text-xs text-ink">جاري الفحص...</p>
-              <p id="storage-estimate" class="text-[11px] text-muted num"></p>
-              <p id="data-counts" class="text-[11px] text-muted num"></p>
-              <button onclick="requestPersistence(true)" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">طلب التخزين الدائم</button>
-            </div>
-            <div class="lux-card rounded-3xl p-5 space-y-3">
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-search"/></svg>استرجاع من النسخ السابقة</h3>
-              <p class="text-[11px] text-muted leading-relaxed">يفحص قواعد البيانات والمفاتيح التي استخدمتها إصدارات سُعرة القديمة ويدمج أي وجبة أو محادثة غير موجودة.</p>
-              <p id="rescue-report" class="text-[11px] text-ink"></p>
-              <button onclick="runRescueManually()" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">فحص الآن</button>
-            </div>
-          </div>
-        </section>
-
-        <section class="lux-card no-hair rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-color:rgb(var(--danger-rgb) / .25)">
-          <div>
-            <h4 class="font-bold text-ink text-sm">مسح بيانات سُعرة من هذا الجهاز</h4>
-            <p class="text-xs text-muted mt-0.5">يحذف وجبات ومحادثات وإعدادات سُعرة فقط (لا يلمس بيانات المواقع الأخرى). صدّر نسخة احتياطية أولاً.</p>
-          </div>
-          <button onclick="wipeAllData()" class="btn-danger font-bold text-xs px-4 py-2.5 rounded-xl self-start sm:self-auto inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-trash"/></svg>مسح الكل</button>
-        </section>
+        </div>
 
         <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة V10 · بياناتك على جهازك فقط</p>
       </div>
@@ -1978,7 +2034,6 @@
     <button onclick="switchTab('history')" data-mobile-tab="history" class="mobile-nav-btn" aria-label="التقدم"><svg class="ico"><use href="#i-chart"/></svg><span>التقدم</span></button>
     <button onclick="openMealModal()" class="dock-plus" aria-label="إضافة وجبة"><svg class="ico"><use href="#i-plus"/></svg></button>
     <button onclick="switchTab('chat')" data-mobile-tab="chat" class="mobile-nav-btn" aria-label="المدرب"><svg class="ico"><use href="#i-chat"/></svg><span>المدرب</span></button>
-    <button onclick="switchTab('command')" data-mobile-tab="command" class="mobile-nav-btn" aria-label="مركز القيادة"><svg class="ico"><use href="#i-brain"/></svg><span>القيادة</span></button>
     <button onclick="switchTab('settings')" data-mobile-tab="settings" class="mobile-nav-btn" aria-label="الإعدادات"><svg class="ico"><use href="#i-gear"/></svg><span>الإعدادات</span></button>
   </nav>
 
