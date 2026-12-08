@@ -832,6 +832,34 @@
     body.chat-open #toast-notice { bottom: calc(136px + var(--safe-b)); }   /* above the coach's message box */
     body.modal-open #toast-notice { bottom: calc(96px + var(--safe-b)); }   /* clear of a sheet's bottom buttons */
     @media (min-width: 1024px) { #toast-notice { bottom: calc(20px + var(--safe-b)); } }
+
+    /* ================= Progress: fixed summary, then sections that open on tap (one beige accent) ================= */
+    #tab-history > .space-y-5 > * + * { margin-top: 10px; }
+    .ui-prog-summary > div { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
+    .ui-prog-summary .tile { background: rgb(var(--surface-1-rgb) / .88); border: 0; border-radius: 18px; padding: 8px 4px; min-width: 0; }
+    .ui-prog-summary .tile p:first-child { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ui-prog-summary .tile p:last-child { font-size: 16px; font-weight: 600; margin-top: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ui-prog-summary .tile p.text-protein { color: rgb(var(--protein-rgb)); }
+    .ui-prog-summary .tile:nth-child(2) p:first-child { color: rgb(var(--protein-rgb)); }
+    .ui-acc { background: rgb(var(--surface-1-rgb) / .88); border-radius: 18px; }
+    .ui-acc-sum { list-style: none; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .ui-acc-sum::-webkit-details-marker { display: none; }
+    .ui-acc-sum::after { content: '+'; color: var(--primary-ink); font-size: 18px; font-weight: 400; line-height: 1; }
+    .ui-acc[open] > .ui-acc-sum::after { content: '\2212'; }
+    .ui-acc-sum:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 18px; }
+    .ui-acc-body { padding: 0 16px 14px; }
+    .ui-acc-body .lux-card { background: transparent; border: 0; border-radius: 0; padding: 0; }
+    .ui-acc-body h3 { display: none; }
+    .ui-acc-body #weekly-card > div:first-child { justify-content: flex-end; margin-bottom: 8px; }
+    .ui-weekly-bars > div { height: 118px; margin-top: 0; gap: 6px; padding: 0; }
+    .ui-weekly-bars button > span.rounded-t-lg { border-radius: 6px; background: var(--primary) !important; }
+    .ui-weekly-bars button > span.rounded-t-lg[style*="danger"] { background: rgb(var(--danger-rgb)) !important; }
+    .ui-weekly-bars .ui-bar-pct, .ui-weekly-bars button > span:last-child { font-size: 10px; }
+    #badges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    #badges-grid > .tile { background: transparent; border-radius: 14px; padding: 10px; }
+    #badges-grid > .tile.opacity-60 { opacity: 1; background: rgb(var(--surface-2-rgb)); border-color: transparent; color: var(--text-muted); }
+    #badges-grid > .tile .ico-lg { width: 20px; height: 20px; }
+    #badges-grid > .tile > span:first-child { width: 32px; height: 32px; background: transparent !important; }
   </style>
   <script>
     /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
@@ -846,6 +874,10 @@
         if (down && Math.abs(e.clientX - down[0]) + Math.abs(e.clientY - down[1]) > 10) return;   // a swipe, not a tap
         var d = card.querySelector('details.meal-more'); if (d) d.open = !d.open;
       });
+      // Progress sections (<details>): mirror the open state on the summary as aria-expanded.
+      var syncAcc = function (d) { var sm = d.querySelector(':scope > summary'); if (sm) sm.setAttribute('aria-expanded', d.open ? 'true' : 'false'); };
+      document.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('ui-acc')) syncAcc(e.target); }, true);
+      document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('details.ui-acc').forEach(syncAcc); });
     })();
   </script>
 <script>
@@ -1158,53 +1190,82 @@
           <h2 class="text-2xl font-bold text-ink mt-1">التقدم والأرشيف</h2>
         </div>
 
-        <!-- Weight -->
-        <div class="lux-card rounded-3xl p-5" id="weight-card">
-          <div class="flex items-start justify-between gap-3 flex-wrap">
-            <div>
-              <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-scale"/></svg>الوزن</h3>
-              <p class="text-[11px] text-muted mt-0.5">متوسط متحرك 7 أيام · <span id="weight-week-change" class="num font-bold">—</span></p>
+        <!-- UI v3: fixed summary (the same four weekly numbers), then sections that open on tap. Same elements and ids. -->
+        <div id="progress-summary" class="ui-prog-summary"></div>
+        <details class="ui-acc" open id="acc-week-bars">
+          <summary class="ui-acc-sum"><span>السعرات هذا الأسبوع</span></summary>
+          <div class="ui-acc-body">
+            <div id="weekly-bars" class="ui-weekly-bars"></div>
+          </div>
+        </details>
+        <details class="ui-acc">
+          <summary class="ui-acc-sum"><span>الوزن</span></summary>
+          <div class="ui-acc-body">
+            <!-- Weight -->
+            <div class="lux-card rounded-3xl p-5" id="weight-card">
+              <div class="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-scale"/></svg>الوزن</h3>
+                  <p class="text-[11px] text-muted mt-0.5">متوسط متحرك 7 أيام · <span id="weight-week-change" class="num font-bold">—</span></p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="weight-input" type="number" step="0.1" inputmode="decimal" placeholder="كجم" class="field !w-24 text-center font-mono font-bold num" aria-label="وزن اليوم بالكيلو" />
+                  <button onclick="logWeightToday()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-check"/></svg>سجّل اليوم</button>
+                </div>
+              </div>
+              <div id="weight-chart" class="mt-4 min-h-[150px]"></div>
+              <div id="tdee-box" class="mt-3"></div>
             </div>
-            <div class="flex items-center gap-2">
-              <input id="weight-input" type="number" step="0.1" inputmode="decimal" placeholder="كجم" class="field !w-24 text-center font-mono font-bold num" aria-label="وزن اليوم بالكيلو" />
-              <button onclick="logWeightToday()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-check"/></svg>سجّل اليوم</button>
+          </div>
+        </details>
+        <details class="ui-acc">
+          <summary class="ui-acc-sum"><span>خريطة الالتزام (12 أسبوعاً)</span></summary>
+          <div class="ui-acc-body">
+            <!-- Heatmap -->
+            <div class="lux-card rounded-3xl p-5">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-flame"/></svg>خريطة الالتزام (12 أسبوع)</h3>
+                <span class="text-[10px] text-muted">الشدة = القرب من الهدف</span>
+              </div>
+              <div class="overflow-x-auto no-scrollbar"><div id="heatmap" class="heat min-w-[300px]"></div></div>
+              <div class="flex items-center justify-end gap-1.5 mt-2 text-[10px] text-muted">أبعد<span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.15)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.45)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.9)"></span>أقرب</div>
             </div>
           </div>
-          <div id="weight-chart" class="mt-4 min-h-[150px]"></div>
-          <div id="tdee-box" class="mt-3"></div>
-        </div>
-
-        <!-- Heatmap -->
-        <div class="lux-card rounded-3xl p-5">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-flame"/></svg>خريطة الالتزام (12 أسبوع)</h3>
-            <span class="text-[10px] text-muted">الشدة = القرب من الهدف</span>
+        </details>
+        <details class="ui-acc">
+          <summary class="ui-acc-sum"><span>الإنجازات</span></summary>
+          <div class="ui-acc-body">
+            <!-- Achievements -->
+            <div class="lux-card rounded-3xl p-5">
+              <h3 class="section-title font-bold text-ink mb-4"><svg class="ico text-primary"><use href="#i-trophy"/></svg>الإنجازات</h3>
+              <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            </div>
           </div>
-          <div class="overflow-x-auto no-scrollbar"><div id="heatmap" class="heat min-w-[300px]"></div></div>
-          <div class="flex items-center justify-end gap-1.5 mt-2 text-[10px] text-muted">أبعد<span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.15)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.45)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.9)"></span>أقرب</div>
-        </div>
-
-        <!-- Weekly report -->
-        <div class="lux-card rounded-3xl p-5" id="weekly-card"></div>
-
-        <!-- Achievements -->
-        <div class="lux-card rounded-3xl p-5">
-          <h3 class="section-title font-bold text-ink mb-4"><svg class="ico text-primary"><use href="#i-trophy"/></svg>الإنجازات</h3>
-          <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-        </div>
-
-        <!-- Archive -->
-        <div class="lux-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-calendar"/></svg>الأرشيف</h3>
-            <p class="text-xs text-muted mt-1">سجل وجباتك محفوظ محلياً عبر IndexedDB مع مرآة احتياطية.</p>
+        </details>
+        <details class="ui-acc">
+          <summary class="ui-acc-sum"><span>التقرير الأسبوعي</span></summary>
+          <div class="ui-acc-body">
+            <!-- Weekly report -->
+            <div class="lux-card rounded-3xl p-5" id="weekly-card"></div>
           </div>
-          <div class="flex items-center gap-2">
-            <label for="select-history-date" class="text-xs text-muted font-semibold whitespace-nowrap">عرض تاريخ:</label>
-            <select id="select-history-date" onchange="onHistoryDateChange(this.value)" class="field font-mono text-xs !w-auto"></select>
+        </details>
+        <details class="ui-acc">
+          <summary class="ui-acc-sum"><span>الأرشيف</span></summary>
+          <div class="ui-acc-body">
+            <!-- Archive -->
+            <div class="lux-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-calendar"/></svg>الأرشيف</h3>
+                <p class="text-xs text-muted mt-1">سجل وجباتك محفوظ محلياً عبر IndexedDB مع مرآة احتياطية.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="select-history-date" class="text-xs text-muted font-semibold whitespace-nowrap">عرض تاريخ:</label>
+                <select id="select-history-date" onchange="onHistoryDateChange(this.value)" class="field font-mono text-xs !w-auto"></select>
+              </div>
+            </div>
+            <div id="history-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
           </div>
-        </div>
-        <div id="history-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </details>
       </div>
     </div>
 
@@ -7638,20 +7699,27 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${wt ? `- الوزن: آخر ق
       const s = weekStats();
       const max = Math.max(s.T.cal * 1.2, ...s.days.map((x) => x.cal));
       const ins = state.x.weekly && state.x.weekly.key === s.weekKey ? state.x.weekly.text : '';
+      // UI v3 (display only): on the Progress page the four summary tiles and the bars go to their own boxes when they exist.
+      const tilesHtml = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط السعرات</p><p class="text-lg font-black text-ink num">${s.avgCal}</p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط البروتين</p><p class="text-lg font-black text-protein num">${s.avgP}g</p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أفضل يوم</p><p class="text-sm font-black text-primary mt-1">${s.best ? escapeHtml(prettyDate(s.best.d, { weekday: 'long' })) : '—'}</p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أيام مسجلة</p><p class="text-lg font-black text-ink num">${s.logged}/7</p></div>
+        </div>`;
+      const barsHtml = `
+        <div class="flex items-end gap-1.5 h-24 mt-4 px-1" aria-label="سعرات الأسبوع">
+          ${s.days.map((x) => { const h = x.cal ? Math.max(6, x.cal / max * 100) : 3; const over = x.cal > s.T.cal * 1.03; return `<button onclick="viewDateFromHistory('${x.d}')" class="flex-1 flex flex-col items-center gap-1 h-full justify-end" title="${x.d}: ${Math.round(x.cal)}"><span class="ui-bar-pct text-[9px] text-muted num">${x.n ? Math.round(x.cal / s.T.cal * 100) + '%' : ''}</span><span class="w-full rounded-t-lg" style="height:${h}%;background:${over ? 'var(--danger)' : 'var(--ring-gradient)'};opacity:${x.n ? 1 : .25}"></span><span class="text-[9px] text-muted">${escapeHtml(prettyDate(x.d, { weekday: 'narrow' }))}</span></button>`; }).join('')}
+        </div>`;
+      const sumBox = $id('progress-summary'), barsBox = $id('weekly-bars');
+      if (sumBox) sumBox.innerHTML = tilesHtml;
+      if (barsBox) barsBox.innerHTML = barsHtml;
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
           <h3 class="font-bold text-ink flex items-center gap-1.5">${ic('calendar', 'text-primary')}تقرير الأسبوع</h3>
           <div class="flex gap-2"><button onclick="generateWeeklyInsight()" class="btn-ghost text-[11px] px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1">${ic('sparkles')}ملاحظة ذكية</button><button onclick="openWeeklyShare()" class="btn-gold text-[11px] px-3 py-1.5 rounded-xl inline-flex items-center gap-1">${ic('share')}مشاركة</button></div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط السعرات</p><p class="text-lg font-black text-ink num">${s.avgCal}</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط البروتين</p><p class="text-lg font-black text-protein num">${s.avgP}g</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أيام مسجلة</p><p class="text-lg font-black text-ink num">${s.logged}/7</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أفضل يوم</p><p class="text-sm font-black text-primary mt-1">${s.best ? escapeHtml(prettyDate(s.best.d, { weekday: 'long' })) : '—'}</p></div>
-        </div>
-        <div class="flex items-end gap-1.5 h-24 mt-4 px-1" aria-label="سعرات الأسبوع">
-          ${s.days.map((x) => { const h = x.cal ? Math.max(6, x.cal / max * 100) : 3; const over = x.cal > s.T.cal * 1.03; return `<button onclick="viewDateFromHistory('${x.d}')" class="flex-1 flex flex-col items-center gap-1 h-full justify-end" title="${x.d}: ${Math.round(x.cal)}"><span class="w-full rounded-t-lg" style="height:${h}%;background:${over ? 'var(--danger)' : 'var(--ring-gradient)'};opacity:${x.n ? 1 : .25}"></span><span class="text-[9px] text-muted">${escapeHtml(prettyDate(x.d, { weekday: 'narrow' }))}</span></button>`; }).join('')}
-        </div>
+        ${sumBox ? '' : tilesHtml}${barsBox ? '' : barsHtml}
         <p id="weekly-insight" class="text-xs text-ink mt-3 leading-relaxed whitespace-pre-line min-h-[1.5em]">${ins ? escapeHtml(ins) : `<span class="text-muted">حققت هدف البروتين ${s.proteinHit} من ${s.logged || 0} أيام · متوسطك ${s.avgCal} سعرة.</span>`}</p>`;
     }
     async function generateWeeklyInsight() {
