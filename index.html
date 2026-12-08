@@ -773,6 +773,64 @@
     .ui-row-sub { font-size: 12px; color: var(--text-muted); }
     .ui-row-chev { color: var(--text-muted); font-size: 20px; }
   </style>
+  <!-- ================= UI v3 (redesign, round 2): appearance only. Overrides UI v2; no logic, no data. ================= -->
+  <style id="ui-v3">
+    /* ================= Home: sections sit open on the background; the meal card is the only card ================= */
+    .ui-hero.lux-card { background: transparent; border: 0; border-radius: 0; padding: 0; overflow: visible; }
+    .ui-hero-head { display: none; }
+    .ui-macro.lux-card { background: rgb(var(--surface-1-rgb) / .88); border: 0; }
+
+    /* Quick snacks: small title, three 64 px tiles (whole section under 1/6 of the screen) */
+    #quick-snacks-card.lux-card { background: transparent; border: 0; border-radius: 0; padding: 0; }
+    #quick-snacks-card > div:first-child { margin-bottom: 2px; }
+    #quick-snacks-card h3 { font-size: 15px; font-weight: 600; }
+    #quick-snacks { gap: 8px; }
+    #quick-snacks > button { position: relative; height: 64px; min-height: 64px; padding: 0 4px; gap: 1px; justify-content: center; border-radius: 16px; }
+    #quick-snacks > button > span:first-child { line-height: 0; }
+    #quick-snacks > button > span:first-child .ico { width: 24px; height: 24px; }
+    #quick-snacks > button[data-snack="banana"] > span:first-child .ico { width: 22px; height: 22px; }
+    #quick-snacks > button > span:nth-child(2) { font-size: 12px; font-weight: 500; line-height: 1.25; }
+    #quick-snacks > button > span:nth-child(3) { font-size: 11px; line-height: 1.25; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* source badge kept (same element, text still read by screen readers), drawn as a small icon circle in the corner */
+    #quick-snacks > button > .pill { position: absolute; top: 5px; inset-inline-start: 5px; width: 16px; height: 16px; padding: 0; border-radius: 50%; justify-content: center; font-size: 0; gap: 0; }
+    #quick-snacks > button > .pill .ico { width: 10px; height: 10px; margin: 0; }
+
+    /* Meal card (as in Ring): 18/16 padding, radius 20, 10 px gaps; name 16, time + badges 13, kcal 20, P/C/F 12 */
+    #meals-container .swipe-wrap { border-radius: 20px; }
+    .meal-card.lux-card { border-radius: 20px; border-color: transparent; }
+    .meal-card > .meal-body { padding: 18px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; cursor: pointer; }
+    .meal-main { display: flex; flex-direction: column; gap: 10px; }
+    .meal-card .meal-main h4 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; }
+    .meal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .meal-card .meal-meta > .tile.px-2 { font-size: 13px; color: var(--text-muted); }
+    .meal-meta .meal-src { margin: 0; gap: 6px; }
+    .meal-meta .pill { font-size: 13px; line-height: 1.45; padding: 0 6px; border-radius: 6px; font-weight: 600; }
+    .meal-nums { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .meal-card .meal-nums .gold-text { font-size: 20px; line-height: 1; font-weight: 600; color: var(--text); -webkit-text-fill-color: currentColor; background: none; }
+    .meal-card .meal-pcf { font-family: 'Readex Pro', sans-serif; font-size: 12px; gap: 12px; }
+    .meal-card .meal-pcf span { font-weight: 500; }
+    .meal-more { grid-column: 1 / -1; cursor: auto; }
+    .meal-more-sum { list-style: none; display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0 -14px; font-size: 12px; color: var(--primary-ink); cursor: pointer; }
+    .meal-more-sum::-webkit-details-marker { display: none; }
+    .meal-more[open] .meal-more-sum { margin-bottom: 0; }
+    .meal-more-body { display: flex; flex-direction: column; gap: 10px; }
+    .meal-actions { margin-inline-start: -10px; }
+  </style>
+  <script>
+    /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
+       Buttons, the photo gallery and the swipe gesture keep their own handlers; nothing is read or written. */
+    (function () {
+      var down = null;
+      document.addEventListener('pointerdown', function (e) { down = [e.clientX, e.clientY]; }, true);
+      document.addEventListener('click', function (e) {
+        var t = e.target; if (!t || !t.closest) return;
+        var card = t.closest('.meal-card'); if (!card) return;
+        if (t.closest('button, a, input, select, textarea, label, summary, .gallery, .meal-more-body')) return;
+        if (down && Math.abs(e.clientX - down[0]) + Math.abs(e.clientY - down[1]) > 10) return;   // a swipe, not a tap
+        var d = card.querySelector('details.meal-more'); if (d) d.open = !d.open;
+      });
+    })();
+  </script>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
    The old fetch wrapper that rewrote Gemini model names (and its cooldown table) is gone. Its two cache keys could keep
@@ -3983,7 +4041,7 @@
             ${imgs.length > 1 ? `<span data-gcount class="absolute top-3 left-3 z-10 pill pill-neutral num">1 / ${imgs.length}</span>` : ''}
           </div>` : '';
         const breakdown = Array.isArray(meal.breakdown) && meal.breakdown.length ? `
-          <details class="tile rounded-2xl px-3 py-2 text-xs">
+          <details class="tile rounded-2xl px-3 py-2 text-xs" open>
             <summary class="cursor-pointer text-muted font-bold flex items-center justify-between gap-2"><span>المكونات (${meal.breakdown.length})</span>${confPill(meal.confidence)}</summary>
             <div class="mt-2 space-y-1.5">${meal.breakdown.map((it) => `
               <div class="flex items-center justify-between gap-2">
@@ -3999,29 +4057,29 @@
           <div class="swipe-bg" aria-hidden="true"><span class="del">${ic('trash')}حذف</span><span class="relog">${ic('refresh')}سجّل اليوم</span></div>
           <article class="lux-card meal-card rounded-3xl flex flex-col h-full" data-swipe="${id}">
             ${gallery}
-            <div class="p-4 flex-1 flex flex-col gap-3">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="text-[10px] text-muted tile px-2 py-0.5 rounded-md num">${escapeHtml(meal.time || '')}</span>
-                  <h4 class="font-bold text-ink text-base mt-1.5 leading-snug">${escapeHtml(meal.title)}</h4>
-                  <div class="meal-src">${srcPill}</div>
-                </div>
-                <div class="flex items-center gap-1 flex-shrink-0">
-                  <button onclick="toggleFavorite('${id}')" class="icon-btn !w-8 !h-8 ${fav ? 'fav-on' : ''}" aria-pressed="${fav}" aria-label="${fav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}" title="المفضلة">${ic('star')}</button>
-                  <button onclick="openEditMealModal('${id}')" class="icon-btn !w-8 !h-8" aria-label="تعديل الوجبة" title="تعديل">${ic('pencil')}</button>
-                  <button onclick="deleteMeal('${id}')" class="icon-btn !w-8 !h-8 hover:!text-danger" aria-label="حذف الوجبة" title="حذف">${ic('x')}</button>
+            <div class="p-4 flex-1 flex flex-col gap-3 meal-body">
+              <div class="meal-main min-w-0">
+                <h4 class="font-bold text-ink text-base leading-snug">${escapeHtml(meal.title)}</h4>
+                <div class="meal-meta"><span class="text-[10px] text-muted tile px-2 py-0.5 rounded-md num">${escapeHtml(meal.time || '')}</span><div class="meal-src">${srcPill}</div></div>
+              </div>
+              <div class="meal-nums">
+                <div><span class="text-2xl font-black gold-text num">${Math.round(num(meal.calories))}</span><span class="text-[10px] text-muted mr-1">سعرة</span></div>
+                <div class="meal-pcf flex items-center gap-2.5 font-mono text-[11px] num" dir="ltr">
+                  <span class="text-protein font-bold">P ${r1(meal.protein)}g</span><span class="text-carbs font-bold">C ${r1(meal.carbs)}g</span><span class="text-fats font-bold">F ${r1(meal.fats)}g</span>
                 </div>
               </div>
-              ${meal.notes ? `<p class="text-xs text-muted leading-relaxed tile p-3 rounded-2xl">${escapeHtml(stripEmoji(meal.notes))}</p>` : ''}
-              ${breakdown}
-              <div class="mt-auto pt-3 border-t border-line/10 flex items-end justify-between gap-2">
-                <div>
-                  <span class="text-2xl font-black gold-text num">${Math.round(num(meal.calories))}</span><span class="text-[10px] text-muted mr-1">سعرة</span>
-                  <div class="flex items-center gap-2.5 mt-1 font-mono text-[11px] num" dir="ltr">
-                    <span class="text-protein font-bold">P ${r1(meal.protein)}g</span><span class="text-carbs font-bold">C ${r1(meal.carbs)}g</span><span class="text-fats font-bold">F ${r1(meal.fats)}g</span>
+              <details class="meal-more">
+                <summary class="meal-more-sum">عرض المكونات والتفاصيل ‹</summary>
+                <div class="meal-more-body">
+                  <div class="meal-actions flex items-center gap-1">
+                    <button onclick="toggleFavorite('${id}')" class="icon-btn !w-8 !h-8 ${fav ? 'fav-on' : ''}" aria-pressed="${fav}" aria-label="${fav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}" title="المفضلة">${ic('star')}</button>
+                    <button onclick="openEditMealModal('${id}')" class="icon-btn !w-8 !h-8" aria-label="تعديل الوجبة" title="تعديل">${ic('pencil')}</button>
+                    <button onclick="deleteMeal('${id}')" class="icon-btn !w-8 !h-8 hover:!text-danger" aria-label="حذف الوجبة" title="حذف">${ic('x')}</button>
                   </div>
+                  ${meal.notes ? `<p class="text-xs text-muted leading-relaxed tile p-3 rounded-2xl">${escapeHtml(stripEmoji(meal.notes))}</p>` : ''}
+                  ${breakdown}
                 </div>
-              </div>
+              </details>
             </div>
           </article>
         </div>`;
