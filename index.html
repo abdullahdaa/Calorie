@@ -694,6 +694,17 @@
 
     /* Story card button, now under today's meals */
     .ui-story-row .icon-btn { width: 100%; height: 48px; gap: 8px; border-radius: 16px; font-size: 14px; font-weight: 500; background: rgb(var(--surface-1-rgb) / .88); }
+
+    /* ================= Meal cards + source badges ================= */
+    .meal-card > .p-4 { padding: 14px 16px; gap: 10px; }
+    .meal-card h4 { font-size: 15px; font-weight: 500; }
+    .meal-card .icon-btn { width: 44px !important; height: 44px !important; border-color: transparent; color: var(--text-muted); }
+    .meal-card .icon-btn:hover { color: var(--text); }
+    .meal-card .tile.px-2 { background: transparent; border: 0; padding: 0; font-size: 11px; }
+    .meal-card .gold-text { font-size: 22px; font-weight: 600; }
+    .meal-src { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .pill { font-weight: 600; font-size: 11px; padding: 1px 8px; border-radius: 8px; }
+    .src-badge { --pill: var(--success-rgb); color: var(--success); background: transparent; border: 1px solid var(--success); }
   </style>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
@@ -3680,7 +3691,7 @@
       myfood: { cls: 'pill-caramel', label: 'أطعمتي', icon: 'star' }, product: { cls: 'pill-caramel', label: 'منتجاتي', icon: 'package' }, table: { cls: 'pill-sky', label: 'جدولي', icon: 'utensils' }, recipe: { cls: 'pill-sky', label: 'وصفة', icon: 'chef' },
       estimate: { cls: 'pill-amber', label: 'تقديري', icon: 'wand' }, manual: { cls: 'pill-neutral', label: 'يدوي', icon: 'pencil' }
     };
-    const pill = (kind, title = '') => { const m = SOURCE_META[kind] || { cls: 'pill-neutral', label: kind || 'سُعرة', icon: 'sparkles' }; return `<span class="pill ${m.cls}" data-src="${escapeHtml(kind || '')}" title="${escapeHtml(title)}">${ic(m.icon)}${escapeHtml(m.label)}</span>`; };
+    const pill = (kind, title = '') => { if (kind === 'usda' || kind === 'product') return `<span class="pill pill-green src-badge" data-src="${kind}" title="${escapeHtml(title)}"${kind === 'usda' ? ' dir="ltr"' : ''}>${kind === 'usda' ? '✓ USDA' : 'منتجاتي'}</span>`; const m = SOURCE_META[kind] || { cls: 'pill-neutral', label: kind || 'سُعرة', icon: 'sparkles' }; return `<span class="pill ${m.cls}" data-src="${escapeHtml(kind || '')}" title="${escapeHtml(title)}">${ic(m.icon)}${escapeHtml(m.label)}</span>`; };
     const CONF_META = { high: { cls: 'pill-green', label: 'دقة عالية', icon: 'shield' }, medium: { cls: 'pill-sky', label: 'دقة جيدة', icon: 'check' }, low: { cls: 'pill-amber', label: 'تقديري', icon: 'wand' } };
     const confPill = (c) => CONF_META[c] ? `<span class="pill ${CONF_META[c].cls}">${ic(CONF_META[c].icon)}${CONF_META[c].label}</span>` : '';
     function legacySourcePill(src) {
@@ -3863,7 +3874,9 @@
                 <span class="flex items-center gap-1.5 flex-shrink-0"><span class="num text-muted" dir="ltr">${Math.round(num(it.kcal))} kcal</span>${pill(it.source, it.sourceName || '')}</span>
               </div>`).join('')}</div>
           </details>` : '';
-        const srcPill = meal.confidence ? confPill(meal.confidence) : (meal.sourceKind ? pill(meal.sourceKind) : legacySourcePill(meal.source));
+        // Source badges (display only): one badge per source found in the meal's ingredients; otherwise the meal's own source.
+        const srcKinds = Array.isArray(meal.breakdown) ? [...new Set(meal.breakdown.map((it) => it && it.source).filter(Boolean))] : [];
+        const srcPill = srcKinds.length ? srcKinds.map((k) => pill(k)).join('') : (meal.sourceKind ? pill(meal.sourceKind) : legacySourcePill(meal.source));
         return `
         <div class="swipe-wrap" data-meal-id="${id}">
           <div class="swipe-bg" aria-hidden="true"><span class="del">${ic('trash')}حذف</span><span class="relog">${ic('refresh')}سجّل اليوم</span></div>
@@ -3874,6 +3887,7 @@
                 <div class="min-w-0">
                   <span class="text-[10px] text-muted tile px-2 py-0.5 rounded-md num">${escapeHtml(meal.time || '')}</span>
                   <h4 class="font-bold text-ink text-base mt-1.5 leading-snug">${escapeHtml(meal.title)}</h4>
+                  <div class="meal-src">${srcPill}</div>
                 </div>
                 <div class="flex items-center gap-1 flex-shrink-0">
                   <button onclick="toggleFavorite('${id}')" class="icon-btn !w-8 !h-8 ${fav ? 'fav-on' : ''}" aria-pressed="${fav}" aria-label="${fav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}" title="المفضلة">${ic('star')}</button>
@@ -3890,7 +3904,6 @@
                     <span class="text-protein font-bold">P ${r1(meal.protein)}g</span><span class="text-carbs font-bold">C ${r1(meal.carbs)}g</span><span class="text-fats font-bold">F ${r1(meal.fats)}g</span>
                   </div>
                 </div>
-                ${srcPill}
               </div>
             </div>
           </article>
