@@ -815,6 +815,23 @@
     .meal-more[open] .meal-more-sum { margin-bottom: 0; }
     .meal-more-body { display: flex; flex-direction: column; gap: 10px; }
     .meal-actions { margin-inline-start: -10px; }
+
+    /* ================= Bottom bar: 60 px, 11 px labels, 46 px «+», same five items and icons ================= */
+    .dock { height: 60px; padding: 4px 6px; align-items: center; }
+    .dock .mobile-nav-btn { font-size: 11px; font-weight: 500; gap: 2px; padding: 4px 0; min-height: 50px; justify-content: center; }
+    .dock .mobile-nav-btn .ico { width: 20px; height: 20px; }
+    .dock-plus { width: 46px; height: 46px; margin-top: -22px; }
+    .dock-plus .ico { width: 22px; height: 22px; }
+
+    /* ================= Command center: its buttons are hidden (the coach covers it); the tab and its code stay ================= */
+    .nav-btn[data-tab="command"], #tab-settings [aria-label="مركز القيادة"] { display: none !important; }
+
+    /* ================= Toast: same card / colours / icon / text, now rises from the bottom, just above the bar ================= */
+    #toast-notice { top: auto; bottom: calc(100px + var(--safe-b)); transform: translate(-50%, 16px); }   /* clear of the raised «+» */
+    #toast-notice.show { transform: translate(-50%, 0); }
+    body.chat-open #toast-notice { bottom: calc(136px + var(--safe-b)); }   /* above the coach's message box */
+    body.modal-open #toast-notice { bottom: calc(96px + var(--safe-b)); }   /* clear of a sheet's bottom buttons */
+    @media (min-width: 1024px) { #toast-notice { bottom: calc(20px + var(--safe-b)); } }
   </style>
   <script>
     /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
