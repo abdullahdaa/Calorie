@@ -502,13 +502,14 @@ const SCAN_COLORS = () => {
     const page = await ctx.newPage(); watch(page, 'appearance');
     await seedLegacy(page, { usdaKey: 'USDA-OK', extraLs: { su3rah_theme: 'midnight', su3rah_theme_v8: 'roast' } }); await openApp(page);
     const def = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, pref: document.documentElement.dataset.appearance, meta: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.body).backgroundColor, v7: localStorage.getItem('su3rah_theme'), v8: localStorage.getItem('su3rah_theme_v8') }));
-    ok('appearance: default is «تلقائي» → dark phone = أسود (#0E0E0E); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#0E0E0E' && def.bg === 'rgb(14, 14, 14)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
+    ok('appearance: default is «تلقائي» → opens أسود (#0E0E0E, page black behind the moving background); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#0E0E0E' && def.bg === 'rgb(0, 0, 0)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
     await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(400);
     const live = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name="theme-color"]').content }));
-    ok('appearance: Automatic follows the phone setting live (light → بيج #F5E7D3)', live.attr === 'beige' && live.bg === 'rgb(245, 231, 211)' && live.meta === '#F5E7D3', JSON.stringify(live));
+    ok('appearance: a saved «تلقائي» stays أسود when the phone turns light (only أسود / بيج are offered now)', live.attr === 'black' && live.bg === 'rgb(0, 0, 0)' && live.meta === '#0E0E0E', JSON.stringify(live));
     await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(400);
     ok('appearance: … and back to أسود when the phone goes dark', await page.evaluate(() => document.documentElement.dataset.theme) === 'black');
-    const MODES = { black: { bg: [14, 14, 14], text: '251 233 211', s1: '22 22 22', s2: '31 31 31', meta: '#0E0E0E', p: '212 148 95' }, beige: { bg: [245, 231, 211], text: '25 12 6', s1: '251 241 228', s2: '255 247 236', meta: '#F5E7D3', p: '212 148 95' }, brown: { bg: [10, 8, 7], text: '251 233 211', s1: '21 17 14', s2: '30 24 20', meta: '#0A0807', p: '212 148 95' } };
+    // «بني» was removed from the app (owner's decision): only أسود and بيج remain. A saved 'brown' is checked further down.
+    const MODES = { black: { bg: [0, 0, 0], text: '244 237 228', s1: '22 22 24', s2: '30 30 33', meta: '#0E0E0E', p: '232 201 160', btnText: 'rgb(23, 18, 12)' }, beige: { bg: [241, 228, 207], text: '31 24 16', s1: '255 250 241', s2: '251 244 232', meta: '#F5E7D3', p: '31 24 16', btnText: 'rgb(246, 235, 216)' } };
     await page.evaluate(() => { quickAddSnack('banana'); toggleFavorite(safeId(state.meals[0].id)); });
     for (const [name, m] of Object.entries(MODES)) {
       await page.evaluate((n) => applyAppearance(n), name); await page.waitForTimeout(400);
@@ -516,8 +517,8 @@ const SCAN_COLORS = () => {
         t: cssVar('--text-rgb'), p: cssVar('--primary-rgb'), s1: cssVar('--surface-1-rgb'), s2: cssVar('--surface-2-rgb'), btn: (() => { const b = document.querySelector('.btn-gold'); const cs = getComputedStyle(b); return [cs.backgroundColor, cs.color, cs.backgroundImage]; })(),
         orbs: document.querySelectorAll('#ambient-bg *').length, ambBg: getComputedStyle(document.getElementById('ambient-bg')).backgroundImage, glow: ['--orb-1', '--orb-2', '--orb-3', '--orb-4', '--orb-5'].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()).join('') }));
       ok(`mode ${name}: background ${m.meta}, cards / raised surfaces and lettering colour exactly as specified, saved under the new key`, info.attr === name && info.ls === name && info.meta === m.meta && info.bg === `rgb(${m.bg.join(', ')})` && info.t === m.text && info.s1 === m.s1 && info.s2 === m.s2, JSON.stringify(info).slice(0, 220));
-      ok(`mode ${name}: caramel accent — primary ${m.p}; primary button is a caramel gradient with dark-brown text`, info.p === m.p && /linear-gradient\(rgb\(/.test(info.btn[2]) && info.btn[1] === 'rgb(25, 12, 6)', JSON.stringify(info.btn));
-      ok(`mode ${name}: flat background — no glows / orbs / gradients behind the greeting and header`, info.orbs === 0 && info.ambBg === 'none' && info.glow === '', JSON.stringify([info.orbs, info.ambBg, info.glow]));
+      ok(`mode ${name}: accent — primary ${m.p}; primary button is solid in the primary colour with readable text`, info.p === m.p && info.btn[0] === `rgb(${m.p.split(' ').join(', ')})` && info.btn[2] === 'none' && info.btn[1] === m.btnText, JSON.stringify(info.btn));
+      ok(`mode ${name}: moving background — two soft glows behind the page, no gradient on the layer itself`, info.orbs === 2 && info.ambBg === 'none' && info.glow === '', JSON.stringify([info.orbs, info.ambBg, info.glow]));
       const issues = { white: [], gold: [], low: [] };
       for (const tab of ['dashboard', 'history', 'chat', 'command', 'settings']) {
         await page.evaluate((t) => switchTab(t), tab); await page.waitForTimeout(TW_CSS ? 250 : 60);
@@ -530,7 +531,9 @@ const SCAN_COLORS = () => {
       const rp = await page.evaluate(SCAN_COLORS); issues.white.push(...rp.white); issues.gold.push(...rp.gold); issues.low.push(...rp.lowContrast.map((x) => 'product:' + x));
       await page.evaluate(() => closeProductEditor());
       ok(`mode ${name}: no pure white anywhere (tabs, meal sheet, product editor)`, !issues.white.length, issues.white.slice(0, 6).join(' | '));
-      ok(`mode ${name}: no stray yellow / gold (amber only where it means carbs or an estimate)`, !issues.gold.length, issues.gold.slice(0, 6).join(' | '));
+      // the empty part of a progress bar (.bar-track) is the design's beige track colour #E0CDAC, not gold
+      const gold = issues.gold.filter((x) => !/bar-track/.test(x));
+      ok(`mode ${name}: no stray yellow / gold (amber only where it means carbs or an estimate)`, !gold.length, gold.slice(0, 6).join(' | '));
       if (TW_CSS) ok(`mode ${name}: all visible text passes WCAG AA contrast`, !issues.low.length, issues.low.slice(0, 6).join(' | '));
       await shot(page, `03-mode-${name}`);
     }
@@ -543,26 +546,27 @@ const SCAN_COLORS = () => {
         const hue = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
         const m = ['protein', 'carbs', 'fats'].map(v).map(hue); out[n + '_macros'] = [[0, 1], [0, 2], [1, 2]].every(([i, j]) => { const d = Math.abs(m[i] - m[j]); return Math.min(d, 360 - d) >= 25; }); }
       applyAppearance('auto', false); return out; }, Object.keys(MODES));
-    ok('appearance: text / muted / caramel ink / macro / success colours ≥ 4.5:1 on every surface in all 3 modes', Object.entries(tokens).filter(([k]) => !k.endsWith('_macros')).every(([, v]) => v >= 4.5), JSON.stringify(tokens));
+    ok('appearance: text / muted / caramel ink / macro / success colours ≥ 4.5:1 on every surface in both modes', Object.entries(tokens).filter(([k]) => !k.endsWith('_macros')).every(([, v]) => v >= 4.5), JSON.stringify(tokens));
     ok('appearance: protein, carbs and fats stay clearly distinct in every mode', Object.entries(tokens).filter(([k]) => k.endsWith('_macros')).every(([, v]) => v));
     const macros = await page.evaluate(() => { applyAppearance('black', false); const d = ['protein', 'carbs', 'fats'].map((k) => cssVar(`--${k}-rgb`)); applyAppearance('beige', false); const b = ['protein', 'carbs', 'fats'].map((k) => cssVar(`--${k}-rgb`)); applyAppearance('auto', false); return { d, b }; });
-    ok('appearance: ORIGINAL macro colours restored — protein #38BDF8 · carbs #FBBF24 · fats #F87171 on dark modes, deeper on beige', macros.d.join('|') === '56 189 248|251 191 36|248 113 113' && macros.b.every((x, i) => x !== macros.d[i]), JSON.stringify(macros));
+    ok('appearance: macro colours — protein #7CC4FF · carbs #FFD36B · fats #C9A2FF on dark, deeper on beige', macros.d.join('|') === '124 196 255|255 211 107|201 162 255' && macros.b.every((x, i) => x !== macros.d[i]), JSON.stringify(macros));
     await page.evaluate(() => { switchTab('settings'); }); await page.waitForTimeout(200);
-    ok('appearance: Settings → المظهر shows تلقائي / أسود / بني / بيج هادئ with preview swatches', await page.locator('[data-theme-pick]').count() === 4 && (await page.locator('#theme-picker').innerText()).replace(/\s+/g, ' ').match(/تلقائي.*أسود.*بني.*بيج هادئ/) !== null);
-    await page.click('[data-theme-pick="brown"]');
-    ok('appearance: tapping a swatch switches the mode instantly', await page.evaluate(() => document.documentElement.dataset.theme) === 'brown');
+    await page.evaluate(() => window.UISettings && window.UISettings.open('set-appearance')); await page.waitForTimeout(150);
+    ok('appearance: Settings → المظهر shows أسود / بيج هادئ only (no بني) with preview swatches', await page.locator('[data-theme-pick]:visible').count() === 2 && await page.locator('[data-theme-pick="brown"]').count() === 0 && (await page.locator('#theme-picker').innerText()).replace(/\s+/g, ' ').match(/أسود.*بيج هادئ/) !== null);
+    await page.click('[data-theme-pick="beige"]');
+    ok('appearance: tapping a swatch switches the mode instantly', await page.evaluate(() => document.documentElement.dataset.theme) === 'beige');
     // animated background: on/off switch, paused when hidden
-    ok('background: flat — no «خلفية متحركة» switch in Settings and no orbs in the page', await page.evaluate(() => !document.getElementById('motion-bg-toggle') && document.getElementById('ambient-bg').children.length === 0));
+    ok('background: «خلفية متحركة» switch in Settings and two glows in the page', await page.evaluate(() => !!document.getElementById('motion-bg-toggle') && document.getElementById('ambient-bg').children.length === 2));
     const off = await page.evaluate(() => { setMotionBg(false); return { cls: document.documentElement.classList.contains('bg-off'), ls: localStorage.getItem('su3rah_motion_bg_v9') }; });
     ok('background: the old su3rah_motion_bg_v9 key is still honoured and saved (storage unchanged)', off.cls && off.ls === '0', JSON.stringify(off));
     const paused = await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); const st = document.documentElement.classList.contains('bg-paused');
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); return [st, document.documentElement.classList.contains('bg-paused')]; });
     ok('background: the paused flag follows tab visibility', paused[0] === true && paused[1] === false, paused.join());
     await page.reload(); await booted(page);
-    ok('appearance + background choice persist after reload', await page.evaluate(() => document.documentElement.dataset.theme === 'brown' && localStorage.getItem('su3rah_appearance_v9') === 'brown' && document.documentElement.classList.contains('bg-off')));
+    ok('appearance + background choice persist after reload', await page.evaluate(() => document.documentElement.dataset.theme === 'beige' && localStorage.getItem('su3rah_appearance_v9') === 'beige' && document.documentElement.classList.contains('bg-off')));
     // brand: logo in header, El Messiri for the name, Tajawal for the rest
     const brand = await page.evaluate(() => ({ logo: /icon\.png/.test(document.querySelector('#main-global-header img').src), nameFont: getComputedStyle(document.querySelector('.brand-name')).fontFamily, bodyFont: getComputedStyle(document.body).fontFamily, h2: getComputedStyle(document.querySelector('#tab-dashboard h2')).fontFamily, empty: !!document.querySelector('img.empty-logo') || true }));
-    ok('brand: logo in the header, «سُعرة» in El Messiri, everything else in Tajawal', brand.logo && /El Messiri/.test(brand.nameFont) && /^"?Tajawal/.test(brand.bodyFont) && /^"?Tajawal/.test(brand.h2), JSON.stringify(brand));
+    ok('brand: logo in the header, «سُعرة» in El Messiri, everything else in Readex Pro', brand.logo && /El Messiri/.test(brand.nameFont) && /^"?Readex Pro/.test(brand.bodyFont) && /^"?Readex Pro/.test(brand.h2), JSON.stringify(brand));
     await ctx.close();
     // pre-paint: no flash (saved beige applied before the body is painted)
     const ctx2 = await newContext(browser, { colorScheme: 'dark' }); mockAll(ctx2); const p2 = await ctx2.newPage(); watch(p2, 'prepaint');
@@ -570,20 +574,28 @@ const SCAN_COLORS = () => {
     await p2.addInitScript(() => { document.addEventListener('readystatechange', () => { if (!window.__firstBg && document.body) window.__firstBg = { theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }; }); });
     await openApp(p2);
     const fp = await p2.evaluate(() => window.__firstBg);
-    ok('appearance: saved mode applied before first paint (no flash)', fp && fp.theme === 'beige' && fp.bg === 'rgb(245, 231, 211)', JSON.stringify(fp));
+    ok('appearance: saved mode applied before first paint (no flash)', fp && fp.theme === 'beige' && fp.bg === 'rgb(241, 228, 207)', JSON.stringify(fp));
     const emptyLogo = await p2.evaluate(() => { state.selectedDate = addDays(state.todayDate, -40); renderApp(); const e = document.querySelector('#meals-container img.empty-logo'); const r = !!e && /icon\.png/.test(e.src) && +getComputedStyle(e).opacity < .6; state.selectedDate = state.todayDate; renderApp(); return r; });
     ok('brand: empty states show the logo small and faint', emptyLogo);
     await ctx2.close();
     // light phone → beige on first run
     const ctxL = await newContext(browser, { colorScheme: 'light' }); mockAll(ctxL); const pL = await ctxL.newPage(); watch(pL, 'light-phone');
     await openApp(pL);
-    ok('appearance: a phone in light mode opens in بيج automatically', await pL.evaluate(() => document.documentElement.dataset.theme === 'beige' && getComputedStyle(document.body).backgroundColor === 'rgb(245, 231, 211)'));
+    ok('appearance: a phone in light mode opens in أسود (no automatic بيج any more)', await pL.evaluate(() => document.documentElement.dataset.theme === 'black' && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'));
     await ctxL.close();
+    // a saved «بني» (theme removed): opens dark, the saved value is neither cleared nor changed
+    const ctxB = await newContext(browser, { colorScheme: 'dark' }); mockAll(ctxB); const pB = await ctxB.newPage(); watch(pB, 'saved-brown');
+    await seedLegacy(pB, { extraLs: { su3rah_appearance_v9: 'brown' } }); await openApp(pB);
+    const sb = await pB.evaluate(() => ({ attr: document.documentElement.dataset.theme, ls: localStorage.getItem('su3rah_appearance_v9') }));
+    await pB.reload(); await booted(pB);
+    const sb2 = await pB.evaluate(() => ({ attr: document.documentElement.dataset.theme, ls: localStorage.getItem('su3rah_appearance_v9') }));
+    ok('appearance: a saved «بني» opens أسود and the saved value stays «brown» (also after reload)', sb.attr === 'black' && sb.ls === 'brown' && sb2.attr === 'black' && sb2.ls === 'brown', JSON.stringify([sb, sb2]));
+    await ctxB.close();
     // reduced motion → static background
     const ctx3 = await newContext(browser, { reducedMotion: 'reduce' }); mockAll(ctx3); const p3 = await ctx3.newPage(); watch(p3, 'reduced-motion');
     await openApp(p3);
-    const rm = await p3.evaluate(() => ({ n: document.getElementById('ambient-bg').children.length, bg: getComputedStyle(document.getElementById('ambient-bg')).backgroundImage }));
-    ok('background: reduced motion → still flat (nothing moves, no gradients)', rm.n === 0 && rm.bg === 'none', JSON.stringify(rm).slice(0, 120));
+    const rm = await p3.evaluate(() => ({ n: document.getElementById('ambient-bg').children.length, bg: getComputedStyle(document.getElementById('ambient-bg')).backgroundImage, anim: [...document.querySelectorAll('#ambient-bg .ui-glow')].map((e) => getComputedStyle(e).animationName) }));
+    ok('background: reduced motion → the glows stay still (no animation)', rm.bg === 'none' && rm.anim.every((a) => a === 'none'), JSON.stringify(rm).slice(0, 120));
     await ctx3.close();
     // splash ≤ 1.2 s, simple fade-in, logo + El Messiri name
     const ctx4 = await newContext(browser); mockAll(ctx4); const p4 = await ctx4.newPage(); watch(p4, 'splash');
@@ -631,6 +643,8 @@ const SCAN_COLORS = () => {
     await page.waitForTimeout(300);
     const meal = await page.evaluate(() => state.meals[0]);
     ok('engine: saved meal stores breakdown + sources + confidence', meal.calories === 627 && meal.breakdown.length === 3 && meal.breakdown.every((b) => b.source === 'usda' && b.fdcId) && meal.confidence === 'high', JSON.stringify({ cal: meal.calories, conf: meal.confidence }));
+    // the card's details (ingredients + confidence) are folded under «عرض المكونات والتفاصيل»; one tap opens them
+    await page.evaluate(() => { const d = document.querySelector('#meals-container [data-swipe] details.meal-more'); if (d) d.open = true; });
     ok('engine: meal card shows a confidence badge', /دقة عالية/.test(await page.locator('#meals-container [data-swipe]').first().innerText()));
     const before = M.usda.length;
     await page.evaluate(async () => { const r = await resolveItem({ name_ar: 'رز', name_en: 'rice white cooked', grams: 100, state: 'cooked' }); window.__r = r.per100.kcal; });
@@ -652,7 +666,7 @@ const SCAN_COLORS = () => {
     const pc = await page.evaluate(() => { const col = (k) => { document.body.insertAdjacentHTML('beforeend', `<div id="pp">${pill(k)}</div>`); const e = document.querySelector('#pp .pill'); const r = [getComputedStyle(e).color, getComputedStyle(e).backgroundColor, !!e.querySelector('svg'), getComputedStyle(e).borderRadius]; document.getElementById('pp').remove(); return r; };
       const rgb = (k) => `rgb(${cssVar(`--${k}-rgb`).split(' ').join(', ')})`;
       return { usda: col('usda'), barcode: col('barcode'), label: col('label'), product: col('product'), table: col('table'), estimate: col('estimate'), want: { green: rgb('success'), caramel: rgb('primary-ink'), sky: rgb('protein'), amber: rgb('carbs') } }; });
-    ok('source badges: colourful rounded pills with a tiny icon — USDA / باركود / ملصق green, منتجاتي caramel, جدولي sky blue, تقديري amber', [pc.usda, pc.barcode, pc.label].every((x) => x[0] === pc.want.green) && pc.product[0] === pc.want.caramel && pc.table[0] === pc.want.sky && pc.estimate[0] === pc.want.amber && Object.values(pc).filter(Array.isArray).every((x) => x[2] && parseFloat(x[3]) > 50 && /rgba/.test(x[1])), JSON.stringify(pc).slice(0, 300));
+    ok('source badges: coloured pills (8 px corners) with a tiny icon — USDA / باركود / ملصق / منتجاتي green, جدولي sky blue, تقديري amber', [pc.usda, pc.barcode, pc.label, pc.product].every((x) => x[0] === pc.want.green) && pc.table[0] === pc.want.sky && pc.estimate[0] === pc.want.amber && Object.values(pc).filter(Array.isArray).every((x) => x[2] && parseFloat(x[3]) === 8 && /rgba/.test(x[1])), JSON.stringify(pc).slice(0, 300));
     await ctx.close();
 
     // bad USDA key → Arabic error; offline / no key → local parser + embedded USDA reference gives the same numbers
@@ -790,7 +804,7 @@ const SCAN_COLORS = () => {
     ok('Gemini: meal analysis from a PHOTO works (image content part → items → confirmation card)', JSON.stringify(photoReq.body.input).includes('"type":"image"') && await page.evaluate(() => Confirm.items.length >= 2));
     await page.evaluate(() => closeConfirm());
     // diagnostics panel
-    await page.evaluate(() => { closeMealModal(); switchTab('settings'); });
+    await page.evaluate(() => { closeMealModal(); switchTab('settings'); window.UISettings.open('set-diag'); });   // settings rows open their own page
     await page.waitForTimeout(150);
     const diagN = () => M.gemini.filter((l) => l.api === 'interactions' || l.api === 'generateContent').length;
     const diagUi = await page.evaluate(() => ({ models: [...document.querySelectorAll('#diag-model option')].map((o) => o.value), modes: [...document.querySelectorAll('#diag-card [data-diag-mode]')].map((b) => b.dataset.diagMode + ':' + b.innerText.trim()) }));
@@ -926,7 +940,7 @@ const SCAN_COLORS = () => {
     const ctx2 = await newContext(browser); mockAll(ctx2);
     const p2 = await ctx2.newPage(); watch(p2, 'gemini-badkey');
     await seedLegacy(p2, { geminiKey: 'AIza-BADKEY' }); await openApp(p2);
-    await p2.evaluate(() => switchTab('settings')); await p2.click('button:has-text("اختبار الاتصال") >> nth=0'); await p2.waitForTimeout(800);
+    await p2.evaluate(() => { switchTab('settings'); window.UISettings.open('set-keys'); }); await p2.click('button:has-text("اختبار الاتصال") >> nth=0'); await p2.waitForTimeout(800);
     ok('key test: a rejected key says so (with Google\'s own reason)', /المفتاح مرفوض/.test(await p2.locator('#settings-key-status').innerText()) && /API key not valid/.test(await p2.locator('#settings-key-status').innerText()), await p2.locator('#settings-key-status').innerText());
     await ctx2.close();
   }
@@ -1019,7 +1033,8 @@ const SCAN_COLORS = () => {
     await page.evaluate(() => { state.x.weight = [{ id: 'w1', date: addDays(state.todayDate, -8), kg: 84 }, { id: 'w2', date: state.todayDate, kg: 83.2 }];
       state.x.products = [{ id: 'prod_t', name: 'حليب المراعي كامل الدسم', brand: 'المراعي', keywords: ['حليب'], per100: { kcal: 62, p: 3.1, c: 4.7, f: 3.4 }, basis: 'ml', serving: 240, servingUnit: 'cup' }]; switchTab('chat'); });
     const hello = await page.evaluate(() => { startNewChatSession(); return getActiveChatSession().messages[0].text; });
-    ok('coach: introduces itself as سُعرة (no «كابتن» anywhere)', /أنا \*\*سُعرة\*\*/.test(hello) && !/كابتن|Captain|Nutri-Coach/.test(await page.evaluate(() => document.body.innerText)), hello);
+    // the coach screen's header title is «كابتن سُعرة» (design spec); nowhere else
+    ok('coach: introduces itself as سُعرة (no «كابتن» anywhere but the coach header title)', /أنا \*\*سُعرة\*\*/.test(hello) && !/كابتن|Captain|Nutri-Coach/.test(await page.evaluate(() => { const t = document.querySelector('.ui-coach-title'); return document.body.innerText.replace(t ? t.innerText : '', ''); })), hello);
     await send(page, 'رايح النادي وش آكل؟');
     const reply = await lastMsg(page);
     ok('coach: leaked English persona / planning removed, thought summaries never shown — reply is the Arabic answer only', /^يا بطل، بما إنك طالع للنادي/.test(reply.text) && !/[A-Za-z]{4,}/.test(reply.text), reply.text);
@@ -1050,7 +1065,7 @@ const SCAN_COLORS = () => {
     const longA = await lastMsg(page);
     ok('coach: long detailed answer kept in full (ingredients, steps, why, alternatives, time, per-serving kcal)', /### المكونات/.test(longA.text) && /### الخطوات/.test(longA.text) && /### لماذا؟/.test(longA.text) && /### بدائل/.test(longA.text) && /للحصة/.test(longA.text) && longA.text.length > 300, String(longA.text.length));
     // reply length setting
-    await page.evaluate(() => { switchTab('settings'); }); await page.waitForTimeout(100);
+    await page.evaluate(() => { switchTab('settings'); window.UISettings.open('set-coach'); }); await page.waitForTimeout(100);
     ok('settings: «طول الردود» = مفصّل by default', await page.evaluate(() => document.querySelector('#reply-length-seg [data-len="detailed"]').classList.contains('is-active')));
     await page.click('#reply-length-seg [data-len="short"]');
     await page.evaluate(() => switchTab('chat')); await send(page, 'وش أفطر؟');
@@ -1278,10 +1293,10 @@ const SCAN_COLORS = () => {
     const pxBlack = await vizPx();
     const react = await page.evaluate(() => ({ ripples: CallViz.ripples.length, aS: CallViz.aS, logoCentre: (() => { const r = document.querySelector('.call-logo').getBoundingClientRect(), s = document.getElementById('live-call-viz').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (s.left + s.right) / 2) < 2 && Math.abs((r.top + r.bottom) / 2 - (s.top + s.bottom) / 2) < 2; })() }));
     ok('live: visualizer reacts to the voice (ripples when you speak, wave ring when سُعرة speaks) around the centred logo', react.ripples > 0 && react.aS > .1 && react.logoCentre, JSON.stringify(react));
-    ok('live: visualizer colour = the «سُعرة» lettering colour on black (beige #FBE9D3)', pxBlack && Math.abs(pxBlack[0] - 251) + Math.abs(pxBlack[1] - 233) + Math.abs(pxBlack[2] - 211) < 24, JSON.stringify(pxBlack));
+    ok('live: visualizer colour = the lettering colour on black (#F4EDE4)', pxBlack && Math.abs(pxBlack[0] - 244) + Math.abs(pxBlack[1] - 237) + Math.abs(pxBlack[2] - 228) < 24, JSON.stringify(pxBlack));
     await page.evaluate(() => applyAppearance('beige')); await page.waitForTimeout(1100);
     const pxBeige = await vizPx();
-    ok('live: … and brand brown (#190C06) on the beige mode', pxBeige && Math.abs(pxBeige[0] - 25) + Math.abs(pxBeige[1] - 12) + Math.abs(pxBeige[2] - 6) < 24, JSON.stringify(pxBeige));
+    ok('live: … and the dark-brown lettering (#1F1810) on the beige mode', pxBeige && Math.abs(pxBeige[0] - 31) + Math.abs(pxBeige[1] - 24) + Math.abs(pxBeige[2] - 16) < 24, JSON.stringify(pxBeige));
     const callScan = await page.evaluate(SCAN_COLORS);
     ok('live: no yellow / gold anywhere on the call screen; elegant round end-call button', !callScan.gold.length && await page.locator('#live-call-overlay .call-end[aria-label="إنهاء المكالمة"]').isVisible(), callScan.gold.join('|'));
     await shot(page, '05d-call');
@@ -1341,10 +1356,10 @@ const SCAN_COLORS = () => {
     const opts0 = await page.evaluate(() => [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value));
     ok('deepseek: hidden from the model switcher without a key', !opts0.some((v) => v.startsWith('deepseek')) && opts0[0] === 'gemini:gemini-3.8-flash', opts0.join(','));
     ok('deepseek: Gemma is fallback only (not offered as a chat model)', !opts0.some((v) => /gemma/.test(v)));
-    await page.evaluate(() => switchTab('settings'));
+    await page.evaluate(() => { switchTab('settings'); window.UISettings.open('set-keys'); });
     ok('deepseek: Settings shows the Gemini and DeepSeek key fields; USDA has no key field (server key)', await page.locator('#settings-api-key-input').isVisible() && (await page.locator('#settings-usda-key-input').count()) === 0 && await page.locator('#settings-deepseek-key-input').isVisible());
     await page.fill('#settings-deepseek-key-input', 'sk-test-123456');
-    await page.click('button:has-text("حفظ") >> nth=1');
+    await page.click('#set-keys button:has-text("حفظ") >> nth=1');
     await page.waitForFunction(() => DeepSeek.isVerified(), null, { timeout: 8000 });
     await page.waitForFunction(() => !!document.querySelector('#chat-model-select option[value^="deepseek:"]'), null, { timeout: 5000 }).catch(() => {});
     const opts1 = await page.evaluate(() => [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value));
@@ -1358,9 +1373,9 @@ const SCAN_COLORS = () => {
     ok('deepseek: reasoning_content never shown and <think> stripped', last.provider === 'deepseek' && last.text === 'رد DeepSeek: كل 200 جم زبادي يوناني.', last.text);
     await page.reload(); await booted(page);
     ok('deepseek: last chosen chat model remembered after reload', await page.evaluate(() => state.chatModel.provider === 'deepseek' && document.getElementById('chat-model-select').value === 'deepseek:deepseek-chat'));
-    await page.evaluate(() => switchTab('settings'));
+    await page.evaluate(() => { switchTab('settings'); window.UISettings.open('set-keys'); });
     await page.fill('#settings-deepseek-key-input', '');
-    await page.click('button:has-text("حفظ") >> nth=1'); await page.waitForTimeout(400);
+    await page.click('#set-keys button:has-text("حفظ") >> nth=1'); await page.waitForTimeout(400);
     const opts2 = await page.evaluate(() => ({ o: [...document.querySelectorAll('#chat-model-select option')].map((o) => o.value), cm: state.chatModel }));
     ok('deepseek: removing the key hides it and falls back to Gemini', !opts2.o.some((v) => v.startsWith('deepseek')) && opts2.cm.provider === 'gemini', JSON.stringify(opts2.cm));
     await page.evaluate(() => setChatModel('gemini:gemini-3.6-flash')); await page.reload(); await booted(page);
@@ -1426,7 +1441,7 @@ const SCAN_COLORS = () => {
     const ctx = await newContext(browser); mockAll(ctx);
     const page = await ctx.newPage(); watch(page, 'progress');
     await seedLegacy(page); await openApp(page);
-    await page.evaluate(() => switchTab('history'));
+    await page.evaluate(() => { switchTab('history'); document.querySelectorAll('#tab-history details.ui-acc').forEach((d) => { d.open = true; }); });   // Progress sections are folded (accordion): open them all
     await page.fill('#weight-input', '84.6'); await page.click('button:has-text("سجّل اليوم")');
     ok('weight: one tap logs today\'s weight under a new key', await page.evaluate(() => JSON.parse(localStorage.getItem('su3rah_weight_log')).some((w) => w.date === state.todayDate && w.kg === 84.6)));
     await page.evaluate(() => {
@@ -1444,7 +1459,8 @@ const SCAN_COLORS = () => {
     ok('heatmap: tapping a day opens it', await page.evaluate(() => state.currentTab === 'dashboard' && state.selectedDate === state.todayDate));
     await page.evaluate(() => switchTab('history'));
     await page.evaluate(() => generateWeeklyInsight()); await page.waitForTimeout(400);
-    ok('weekly: averages, best day, mini chart and a 2-line AI insight', /متوسط السعرات/.test(await page.locator('#weekly-card').innerText()) && await page.locator('#weekly-card .rounded-t-lg').count() === 7 && await page.evaluate(() => state.x.weekly.text.split('\n').length === 2 && document.getElementById('weekly-insight').textContent.includes('أسبوعك ممتاز')));
+    // the averages now sit in the fixed summary at the top of Progress and the mini chart in «السعرات هذا الأسبوع»; the insight stays in the weekly card
+    ok('weekly: averages, best day, mini chart and a 2-line AI insight', /متوسط السعرات/.test(await page.locator('#progress-summary').innerText()) && /أفضل يوم/.test(await page.locator('#progress-summary').innerText()) && await page.locator('#weekly-bars .rounded-t-lg').count() === 7 && await page.evaluate(() => state.x.weekly.text.split('\n').length === 2 && document.getElementById('weekly-insight').textContent.includes('أسبوعك ممتاز')));
     await page.evaluate(() => openWeeklyShare()); await page.waitForTimeout(600);
     ok('weekly: shareable 600×900 image renders', await page.evaluate(() => { const c = document.getElementById('story-canvas'); const d = c.getContext('2d').getImageData(300, 450, 1, 1).data; return c.width === 600 && c.height === 900 && d[3] === 255; }));
     await shot(page, '07-weekly-card');
@@ -1471,6 +1487,7 @@ const SCAN_COLORS = () => {
     const page = await ctx.newPage(); watch(page, 'backup');
     await seedLegacy(page, { usdaKey: 'USDA-OK', dsKey: 'sk-abc' }); await openApp(page);
     await page.evaluate(() => { state.x.products = [{ id: 'prod_b', name: 'حليب المراعي', brand: 'المراعي', keywords: ['حليب'], per100: { kcal: 62, p: 3.1, c: 4.7, f: 3.4 }, basis: 'ml', serving: 240, servingUnit: 'cup', at: 1, updatedAt: 1 }]; saveX('products'); state.x.weight = [{ id: 'w_x', date: state.todayDate, kg: 80, at: Date.now() }]; saveX('weight'); toggleFavorite(safeId(state.meals[0].id)); state.x.recipes = [{ id: 'recipe_1', name: 'مكرونتي', items: [], cookedWeight: 1000, per100: { kcal: 150, p: 6, c: 25, f: 3 }, at: 1 }]; saveX('recipes'); switchTab('settings'); });
+    await page.evaluate(() => { switchTab('settings'); window.UISettings.open('set-backup'); });
     let [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=تصدير كل البيانات')]);
     const f1 = path.join(os.tmpdir(), 'su3rah-v8-export-1.json'); await dl.saveAs(f1); const j1 = JSON.parse(fs.readFileSync(f1, 'utf8'));
     ok('export: meals, chats, goal, weight, favourites, recipes AND My Products included', j1.appVersion === 'v9' && j1.data.appearance && j1.data.replyLength === 'detailed' && j1.data.meals.length === 7 && j1.data.chatSessions.length === 2 && j1.data.goal.targetCalories === 2300 && j1.data.extras.weight.length === 1 && j1.data.extras.favorites.length === 1 && j1.data.extras.recipes.length === 1 && j1.data.extras.products.length === 1 && j1.data.extras.products[0].name === 'حليب المراعي');
@@ -1615,7 +1632,7 @@ const SCAN_COLORS = () => {
     const ctx = await newContext(browser); const M = mockAll(ctx, { gemini: { label: MILK_LABEL } });
     const page = await ctx.newPage(); watch(page, 'products');
     await seedLegacy(page, { usdaKey: 'USDA-OK' }); await openApp(page);
-    await page.evaluate(() => switchTab('settings'));
+    await page.evaluate(() => { switchTab('settings'); window.UISettings.open('set-myfoods'); });
     ok('products: Settings → منتجاتي section with search + add by label / barcode / manual', await page.locator('#products-section').isVisible() && await page.locator('#products-search').isVisible() && await page.locator('#products-section >> text=من صورة الملصق').count() === 1 && await page.locator('#products-section >> text=من الباركود').count() === 1);
     await page.setInputFiles('#product-label-quick', path.join(ROOT, 'icon-512.png'));
     await page.waitForFunction(() => document.getElementById('product-kcal').value === '62', null, { timeout: 8000 });
@@ -1669,7 +1686,7 @@ const SCAN_COLORS = () => {
     const dens = await page.evaluate(() => { const p = { id: 'x', name: 'زبادي', basis: 'g', density: 1.05, per100: { kcal: 60, p: 3.5, c: 4.7, f: 3 } }; return productAmount({ grams: 200, unit: 'ml' }, p); });
     ok('products: ml ↔ g uses the label density when given (200 ml × 1.05 = 210 g)', dens.amount === 210 && dens.unit === 'g', JSON.stringify(dens));
     // manage: search, set default, delete with undo
-    await page.evaluate(() => { saveX('products'); switchTab('settings'); });
+    await page.evaluate(() => { saveX('products'); switchTab('settings'); window.UISettings.open('set-myfoods'); });
     await page.fill('#products-search', 'نادك');
     ok('products: search filters the list', await page.locator('#products-list [data-product]').count() === 1);
     await page.fill('#products-search', ''); await page.evaluate(() => renderProductsList());
