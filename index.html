@@ -713,6 +713,16 @@
     #modal-add-meal .seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
     #modal-add-meal .seg > button { flex-direction: column; gap: 4px; padding: 8px 2px; min-height: 58px; font-size: 12px; }
     #modal-add-meal .seg > button .ico { width: 20px; height: 20px; stroke-width: 1.4; }
+
+    /* ================= Progress (real data only; same cards) ================= */
+    .eyebrow[dir="ltr"] { display: none; }
+    #tab-history h2 { font-weight: 600; }
+    #tab-history h3 { font-weight: 600; }
+    #heatmap { min-width: 0 !important; gap: 3px; }
+    #weight-chart path[fill^="url"] { display: none; }
+    #weight-chart path[fill="none"] { stroke-width: 1.8; }
+    #weight-chart circle { r: 2.2px; }
+    #weight-chart text { font-family: 'Readex Pro', sans-serif; }
   </style>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
