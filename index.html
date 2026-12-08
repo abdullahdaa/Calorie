@@ -45,6 +45,21 @@
     })();
   </script>
 
+  <!-- Home layout (appearance only): NEW key su3rah_home_style_v1 = 'rings' | 'numbers'. Reads/writes nothing else. -->
+  <script>
+    (function () {
+      var KEY = 'su3rah_home_style_v1';
+      var get = function () { try { return localStorage.getItem(KEY) === 'numbers' ? 'numbers' : 'rings'; } catch (_) { return 'rings'; } };
+      var paint = function (v) {
+        var d = document.documentElement; d.classList.toggle('home-numbers', v === 'numbers'); d.classList.toggle('home-rings', v !== 'numbers');
+        var b = document.querySelectorAll('[data-home-style]'); for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-checked', String(b[i].getAttribute('data-home-style') === v));
+      };
+      paint(get());
+      document.addEventListener('DOMContentLoaded', function () { paint(get()); });
+      window.setHomeStyle = function (v) { v = v === 'numbers' ? 'numbers' : 'rings'; try { localStorage.setItem(KEY, v); } catch (_) {} paint(v); };
+    })();
+  </script>
+
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
   <link rel="manifest" href="manifest.json" />
@@ -623,6 +638,62 @@
     .theme-swatch .prev > * { display: none !important; }
     .theme-swatch[data-theme-pick="black"] .prev { background-color: #000; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cg transform='rotate(-90 32 32)'%3E%3Ccircle cx='32' cy='32' r='28' stroke='%23E8C9A0' stroke-dasharray='110 176'/%3E%3Ccircle cx='32' cy='32' r='21' stroke='%237CC4FF' stroke-dasharray='80 132'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23FFD36B' stroke-dasharray='30 88'/%3E%3Ccircle cx='32' cy='32' r='7' stroke='%23C9A2FF' stroke-dasharray='30 44'/%3E%3C/g%3E%3C/svg%3E"); }
     .theme-swatch[data-theme-pick="beige"] .prev { background-color: #F1E4CF; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cg transform='rotate(-90 32 32)'%3E%3Ccircle cx='32' cy='32' r='28' stroke='%231F1810' stroke-dasharray='110 176'/%3E%3Ccircle cx='32' cy='32' r='21' stroke='%23145C99' stroke-dasharray='80 132'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23855A00' stroke-dasharray='30 88'/%3E%3Ccircle cx='32' cy='32' r='7' stroke='%236337AE' stroke-dasharray='30 44'/%3E%3C/g%3E%3C/svg%3E"); }
+
+    /* ================= Home ================= */
+    .brand-logo { width: 34px; height: 34px; border-radius: 10px; }
+    .brand-name { color: var(--primary-ink); font-size: 1.8rem; line-height: 1.3; }
+    #dashboard-greeting-title { font-size: 1.45rem; font-weight: 600; }
+    #greeting-line { margin-bottom: .25rem; }
+    #streak-badge { background: transparent; font-weight: 500; }
+
+    /* Hero: rings layout (default) */
+    .ui-hero { padding: 16px 18px 18px; }
+    .ui-ring-wrap { margin: 12px 0 6px; }
+    .ui-ring { width: 224px; height: 224px; }
+    .ui-ring-center { inset: 0; justify-content: center; pointer-events: none; }
+    #stat-consumed-calories { font-weight: 600; }
+    html.home-rings .ui-eaten-label, html.home-rings .ui-target { display: none; }
+    html.home-rings #stat-consumed-calories { font-size: 30px; line-height: 1.2; }
+    .ui-pct { font-size: 13px; font-weight: 500; color: var(--primary-ink); margin-top: 2px; }
+    .ui-num-bar { display: none; }
+    .ui-left-line { margin-top: 2px; }
+    .ui-excess:has(.text-muted\/50) { display: none; }
+    #stat-excess-calories-wrap { font-size: inherit !important; font-weight: 700 !important; margin: 0 !important; }
+
+    /* Hero: numbers layout */
+    html.home-numbers .ui-ring { display: none; }
+    html.home-numbers .ui-ring-wrap { padding: 14px 0 2px; }
+    html.home-numbers .ui-ring-center { position: static !important; gap: 4px; }
+    html.home-numbers .ui-eaten-label { font-size: 14px; color: var(--text-muted); }
+    html.home-numbers #stat-consumed-calories { font-size: 84px; line-height: 1.1; }
+    html.home-numbers .ui-num-bar { display: block; height: 10px; margin: 14px 0 8px; }
+
+    /* Macro cards: icon + name, eaten / target, % of target */
+    .ui-macros { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; align-content: start; }
+    .ui-macro { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; border-radius: 18px; }
+    .ui-macro::before { display: none; }
+    .ui-macro-head { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .ui-macro-head .ico { width: 18px; height: 18px; stroke-width: 1.6; }
+    .ui-macro-head h4 { margin: 0; font-size: 12px; font-weight: 500; color: inherit; }
+    .ui-macro-val { font-size: 19px; font-weight: 600; color: var(--text); white-space: nowrap; text-align: right; }
+    .ui-macro-tgt { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+    .ui-macro-pct { font-size: 12px; font-weight: 500; }
+    .ui-macro-bar { height: 4px; margin-top: 4px; }
+    .ui-macro .bar-fill { background: rgb(var(--m-rgb)) !important; box-shadow: none !important; }
+    .ui-macro-sub { margin: 2px 0 0; font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+    .ui-macro-ratio, .ui-macro-mini { display: none; }
+
+    /* Quick snacks: thin line drawings, name under each */
+    #quick-snacks-card h3, #quick-snacks-card h3 + div, #quick-snacks-card h3 + div > * { white-space: nowrap; flex-shrink: 0; }
+    .ui-link-ok { color: var(--success); font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 6px; display: inline-flex; align-items: center; }
+    .ui-link-muted { min-height: 44px; padding: 0 6px; }
+    #quick-snacks > button { border-radius: 22px; padding: 10px 6px; border-color: var(--border); }
+    #quick-snacks > button > span:first-child { width: auto; height: auto; background: transparent !important; border: 0 !important; color: var(--primary-ink); }
+    #quick-snacks > button > span:first-child .ico { width: 34px; height: 34px; }
+    #quick-snacks > button > span:nth-child(2) { font-size: 12px; font-weight: 500; }
+
+    /* Story card button, now under today's meals */
+    .ui-story-row .icon-btn { width: 100%; height: 48px; gap: 8px; border-radius: 16px; font-size: 14px; font-weight: 500; background: rgb(var(--surface-1-rgb) / .88); }
   </style>
 <script>
 /* سُعرة V10 — one-time cleanup on upgrade.
@@ -715,9 +786,10 @@
       <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/><path d="M12 7v6M9 10h6"/></symbol>
       <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
       <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12.2A2 2 0 0 1 15.5 22h-7a2 2 0 0 1-2-1.8z"/><path d="M5 8 6 3h12l1 5"/><path d="M6 13h12"/></symbol>
-      <symbol id="i-date" viewBox="0 0 24 24"><path d="M12 7c3 0 5 3.2 5 7.5S15 21 12 21s-5-2.2-5-6.5S9 7 12 7z"/><path d="M12 7c0-2 1-3.5 3-4.5M10 11c-.5 1.5-.5 3.5 0 5"/></symbol>
-      <symbol id="i-banana" viewBox="0 0 24 24"><path d="M4 13c3.5-2 8-2 10 2a5.5 5.5 0 0 1 8 5"/><path d="M5.15 17.89c5.52-1.52 8.65-6.89 7-12C11.55 4 11.5 2 13 2c3.22 0 5 5.5 5 8 0 6.5-4.2 12-10.49 12C5.11 22 2 22 2 20c0-1.5 1.14-1.55 3.15-2.11Z"/></symbol>
-      <symbol id="i-scoop" viewBox="0 0 24 24"><path d="M8 2h8M9 2v2.79a4 4 0 0 1-.67 2.22l-.66.98A4 4 0 0 0 7 10.21V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.79a4 4 0 0 0-.67-2.22l-.66-.98A4 4 0 0 1 15 4.79V2"/><path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/></symbol>
+      <symbol id="i-date" viewBox="0 0 24 24"><path stroke-width="1" d="M12 6.5c3.2 0 5.4 3.4 5.4 7.8S15.3 21.8 12 21.8s-5.4-3.1-5.4-7.5S8.8 6.5 12 6.5z"/><path stroke-width="1" d="M12 6.5c0-2 1-3.5 3-4.5"/><path stroke-width=".8" d="M10 7c.6-.9 3.4-.9 4 0-.7.7-3.3.7-4 0z"/><path stroke-width=".55" d="M9.6 9.3c-1.3 2.4-1.5 6.4-.1 9.6M11.5 9.8c-.7 1.6.5 3-.1 4.8s.4 3.1 0 5M14.3 9.2c1.4 2.5 1.6 6.6.1 9.8M8.2 13c.4.9.3 2 .6 2.9M15.8 12.4c-.3 1-.1 2.1-.4 3.2"/></symbol>
+      <symbol id="i-wheat" viewBox="0 0 24 24"><path d="M12 21V8M12 8c-2-1-2.5-3-1-5 2.5 1 2.5 3.5 1 5zM12 13c-3 .5-5-1-5.5-4 3-.5 5 1 5.5 4zm0 0c3 .5 5-1 5.5-4-3-.5-5 1-5.5 4zm0 5c-3 .5-5-1-5.5-4 3-.5 5 1 5.5 4zm0 0c3 .5 5-1 5.5-4-3-.5-5 1-5.5 4z"/></symbol>
+      <symbol id="i-banana" viewBox="0 0 24 24"><path stroke-width="1" d="M5.15 17.9c5.5-1.5 8.65-6.9 7-12C11.55 4 11.5 2 13 2c3.2 0 5 5.5 5 8 0 6.5-4.2 12-10.5 12C5.1 22 2 22 2 20c0-1.5 1.15-1.55 3.15-2.1Z"/><path stroke-width="1" d="M18.2 11.5c2.5 1.5 3.8 4.5 3.8 8.5-1.5-2.5-3.5-3.5-5.7-2.7"/><path stroke-width=".55" d="M6 19.6c6-.9 10.3-6.3 9.3-12.6-.2-1.4-.9-3-1.8-4.2M7.5 20.9c5.8-.4 10.2-5.4 10.1-11.4M12.6 3.9l1.8-.4M2.3 20.6l1.7-.5"/></symbol>
+      <symbol id="i-scoop" viewBox="0 0 24 24"><path stroke-width="1" d="M8 2h8M9 2v2.8a4 4 0 0 1-.7 2.2l-.6 1A4 4 0 0 0 7 10.2V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.8a4 4 0 0 0-.7-2.2l-.6-1a4 4 0 0 1-.7-2.2V2"/><path stroke-width="1" d="M7 15.5a6.5 6.5 0 0 1 5 0 6.5 6.5 0 0 0 5 0"/><path stroke-width=".55" d="M9 3.6h6M8.2 7.6h7.6M7 10.4h10M7 19.5h10M14.6 12h2.4M15.6 13.2H17M14.6 17.6H17M10 2v1.6M12 2v1.6M14 2v1.6M8.6 11.5v2.6"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
@@ -771,9 +843,6 @@
       <div class="header-actions" id="header-actions">
         <span id="offline-pill" class="hidden items-center gap-1 text-[10px] font-bold text-muted px-2 py-1 rounded-full border border-line/20"><svg class="ico"><use href="#i-wifi-off"/></svg>بدون اتصال</span>
         <button onclick="toggleAudioMute()" id="btn-sound-toggle" class="icon-btn" aria-label="كتم أو تشغيل المؤثرات الصوتية" title="المؤثرات الصوتية"><svg class="ico ico-lg"><use href="#i-volume"/></svg></button>
-        <button onclick="openShareStoryModal()" class="icon-btn xl:!w-auto xl:px-3 gap-1.5 text-xs font-bold whitespace-nowrap" aria-label="بطاقة الستوري" title="بطاقة الستوري">
-          <svg class="ico ico-lg"><use href="#i-share"/></svg><span class="hidden xl:inline">بطاقة الستوري</span>
-        </button>
         <button id="btn-install-pwa" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 btn-gold px-3 py-2 rounded-xl text-xs" aria-label="تثبيت التطبيق">
           <svg class="ico"><use href="#i-install"/></svg><span class="hidden sm:inline">تثبيت</span>
         </button>
@@ -810,13 +879,13 @@
 
       <!-- Hero: Calorie ring + macros -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-5 lux-card cal-hero rounded-3xl p-6 overflow-hidden">
-          <div class="flex justify-between items-start relative">
-            <div><p class="eyebrow">الميزان الطاقي</p><h3 class="text-lg font-bold text-ink mt-1">سعرات اليوم</h3></div>
+        <div class="lg:col-span-5 lux-card cal-hero ui-hero rounded-3xl p-5 overflow-hidden">
+          <div class="flex justify-between items-center gap-2 relative ui-hero-head">
+            <div><p class="eyebrow">الميزان الطاقي</p><h3 class="text-base font-bold text-ink">سعرات اليوم</h3></div>
             <span id="goal-badge-mode" class="text-[11px] px-3 py-1 rounded-full bg-bg/70 border border-primary/30 text-primary font-bold">تنشيف</span>
           </div>
-          <div class="relative flex items-center justify-center my-5">
-            <svg id="calorie-ring-svg" class="w-56 h-56 sm:w-60 sm:h-60 -rotate-90" viewBox="0 0 220 220" role="img" aria-label="نسبة السعرات المستهلكة">
+          <div class="relative flex items-center justify-center ui-ring-wrap">
+            <svg id="calorie-ring-svg" class="ui-ring -rotate-90" viewBox="0 0 236 236" role="img" aria-label="نسبة السعرات المستهلكة، والبروتين والكارب والدهون">
               <defs>
                 <linearGradient id="calorieGradient" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop id="ring-stop-1" offset="0%" style="stop-color:var(--ring-1, var(--ring-a))" />
@@ -824,31 +893,53 @@
                   <stop id="ring-stop-3" offset="100%" style="stop-color:var(--ring-3, var(--ring-c))" />
                 </linearGradient>
               </defs>
-              <circle cx="110" cy="110" r="92" stroke="rgb(var(--line-rgb) / .06)" stroke-width="14" fill="none" />
-              <circle cx="110" cy="110" r="104" stroke="rgb(var(--primary-rgb) / .18)" stroke-width="1" fill="none" stroke-dasharray="1 7" />
-              <circle id="svg-gauge-circle" class="ring-anim ring-glow ring-pulse" cx="110" cy="110" r="92" stroke="url(#calorieGradient)" stroke-width="14"
-                stroke-dasharray="578.05" stroke-dashoffset="578.05" stroke-linecap="round" fill="none" />
+              <circle cx="118" cy="118" r="108" stroke="var(--track)" stroke-width="13" fill="none" />
+              <circle id="svg-gauge-circle" class="ring-anim ring-glow ring-pulse" cx="118" cy="118" r="108" stroke="url(#calorieGradient)" stroke-width="13"
+                stroke-dasharray="678.58" stroke-dashoffset="678.58" stroke-linecap="round" fill="none" />
+                  <circle cx="118" cy="118" r="91" stroke="rgb(var(--protein-rgb) / .16)" stroke-width="13" fill="none" />
+                  <circle id="hero-ring-protein" class="ring-anim" cx="118" cy="118" r="91" stroke="var(--protein)" stroke-width="13" stroke-dasharray="571.77" stroke-dashoffset="571.77" stroke-linecap="round" fill="none" />
+                  <circle cx="118" cy="118" r="74" stroke="rgb(var(--carbs-rgb) / .16)" stroke-width="13" fill="none" />
+                  <circle id="hero-ring-carbs" class="ring-anim" cx="118" cy="118" r="74" stroke="var(--carbs)" stroke-width="13" stroke-dasharray="464.96" stroke-dashoffset="464.96" stroke-linecap="round" fill="none" />
+                  <circle cx="118" cy="118" r="57" stroke="rgb(var(--fats-rgb) / .16)" stroke-width="13" fill="none" />
+                  <circle id="hero-ring-fats" class="ring-anim" cx="118" cy="118" r="57" stroke="var(--fats)" stroke-width="13" stroke-dasharray="358.14" stroke-dashoffset="358.14" stroke-linecap="round" fill="none" />
             </svg>
-            <div class="absolute text-center flex flex-col items-center">
-              <span class="eyebrow mb-1">مستهلك</span>
+            <div class="absolute text-center flex flex-col items-center ui-ring-center">
+              <span class="eyebrow ui-eaten-label">أكلت</span>
               <span id="stat-consumed-calories" class="text-5xl font-black text-ink num leading-none">0</span>
-              <span id="stat-target-calories" class="text-xs text-muted mt-1.5">من 2000 سعرة</span>
-              <span id="stat-calorie-percent" class="mt-2 text-[11px] font-bold text-primary bg-bg/80 px-2.5 py-0.5 rounded-full border border-primary/30 num">0% مستهلك</span>
+              <span id="stat-calorie-percent" class="ui-pct num">0% مستهلك</span>
+              <span id="stat-target-calories" class="ui-target text-xs text-muted">من 2000 سعرة</span>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3 text-center relative">
-            <div class="rounded-2xl p-3 tile">
-              <p class="text-[11px] text-muted">المتبقي</p>
-              <p class="text-xl font-black text-ink num mt-0.5"><span id="stat-remaining-calories">2000</span> <span class="text-[10px] font-normal text-muted">kcal</span></p>
-            </div>
-            <div class="rounded-2xl p-3 tile">
-              <p class="text-[11px] text-muted">تجاوز الهدف</p>
-              <p id="stat-excess-calories-wrap" class="text-xl font-black text-muted/50 num mt-0.5"><span id="stat-excess-calories">0</span> <span class="text-[10px] font-normal text-muted">kcal</span></p>
-            </div>
-          </div>
+          <div class="ui-num-bar bar-track" aria-hidden="true"><div id="hero-bar-fill" class="bar-fill" style="width:0%;background:var(--primary)"></div></div>
+          <p class="ui-left-line text-center text-[13px] text-muted">باقي <span id="stat-remaining-calories" class="num text-ink font-bold">2000</span> سعرة<span class="ui-excess"> · تجاوز الهدف <span id="stat-excess-calories-wrap" class="text-xl font-black text-muted/50 num mt-0.5"><span id="stat-excess-calories">0</span></span> سعرة</span></p>
         </div>
 
-        <div class="lg:col-span-7 grid grid-cols-1 gap-3.5" id="macro-cards"></div>
+        <div class="lg:col-span-7 grid grid-cols-3 gap-2.5 ui-macros" id="macro-cards">
+          <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--protein-rgb)" data-macro="protein">
+            <div class="ui-macro-head text-protein"><svg class="ico" aria-hidden="true"><use href="#i-dumbbell"/></svg><h4>بروتين</h4></div>
+            <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-protein">0</span><span id="macro-target-protein" class="ui-macro-tgt"> / 0g</span></div>
+            <div id="macro-pct-protein" class="ui-macro-pct num text-protein">0%</div>
+            <div class="bar-track ui-macro-bar"><div id="bar-protein" class="bar-fill" style="width:0%;background:var(--protein)"></div></div>
+            <p class="ui-macro-sub"><span id="macro-ratio-protein" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-protein" class="num">0</span>g</span></p>
+            <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-protein" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--protein)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
+          </div>
+          <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--carbs-rgb)" data-macro="carbs">
+            <div class="ui-macro-head text-carbs"><svg class="ico" aria-hidden="true"><use href="#i-wheat"/></svg><h4>كارب</h4></div>
+            <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-carbs">0</span><span id="macro-target-carbs" class="ui-macro-tgt"> / 0g</span></div>
+            <div id="macro-pct-carbs" class="ui-macro-pct num text-carbs">0%</div>
+            <div class="bar-track ui-macro-bar"><div id="bar-carbs" class="bar-fill" style="width:0%;background:var(--carbs)"></div></div>
+            <p class="ui-macro-sub"><span id="macro-ratio-carbs" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-carbs" class="num">0</span>g</span></p>
+            <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-carbs" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--carbs)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
+          </div>
+          <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--fats-rgb)" data-macro="fats">
+            <div class="ui-macro-head text-fats"><svg class="ico" aria-hidden="true"><use href="#i-drop"/></svg><h4>دهون</h4></div>
+            <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-fats">0</span><span id="macro-target-fats" class="ui-macro-tgt"> / 0g</span></div>
+            <div id="macro-pct-fats" class="ui-macro-pct num text-fats">0%</div>
+            <div class="bar-track ui-macro-bar"><div id="bar-fats" class="bar-fill" style="width:0%;background:var(--fats)"></div></div>
+            <p class="ui-macro-sub"><span id="macro-ratio-fats" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-fats" class="num">0</span>g</span></p>
+            <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-fats" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--fats)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
+          </div>
+        </div>
       </section>
 
       <!-- Ramadan split -->
@@ -860,8 +951,11 @@
       <!-- Quick snacks (exactly three: Sukkari date, protein scoop, banana) -->
       <section class="lux-card rounded-3xl p-4" id="quick-snacks-card">
         <div class="flex items-center justify-between gap-2 mb-3">
-          <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-zap"/></svg>سناك سريع</h3>
-          <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('snack-settings');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" class="text-[10px] text-muted hover:text-primary inline-flex items-center gap-1"><svg class="ico"><use href="#i-sliders"/></svg>تعديل القيم</button>
+          <h3 class="font-bold text-ink flex items-center gap-1.5">سناك سريع</h3>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('grp-foods');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" class="ui-link-ok">منتجاتي ووصفاتي ‹</button>
+            <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('snack-settings');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" class="text-[12px] text-muted hover:text-primary inline-flex items-center gap-1 ui-link-muted"><svg class="ico"><use href="#i-sliders"/></svg>تعديل القيم</button>
+          </div>
         </div>
         <div class="grid grid-cols-3 gap-2" id="quick-snacks"></div>
       </section>
@@ -891,6 +985,13 @@
           </div>
         </div>
         <div id="meals-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Story card (moved here from the header) -->
+      <section class="ui-story-row">
+        <button onclick="openShareStoryModal()" class="icon-btn xl:!w-auto xl:px-3 gap-1.5 text-xs font-bold whitespace-nowrap" aria-label="بطاقة الستوري" title="بطاقة الستوري">
+          <svg class="ico ico-lg"><use href="#i-share"/></svg><span class="hidden xl:inline">بطاقة الستوري</span><span class="xl:hidden">بطاقة الستوري</span>
+        </button>
       </section>
 
       </div>
@@ -3600,7 +3701,7 @@
       { k: 'carbs', ar: 'الكربوهيدرات', sub: 'طاقة التمارين والجليكوجين', l: 'C', ratio: 'carbsRatio', tk: 'c' },
       { k: 'fats', ar: 'الدهون الصحية', sub: 'الهرمونات وامتصاص الفيتامينات', l: 'F', ratio: 'fatsRatio', tk: 'f' }
     ];
-    const MACRO_ICON = { protein: 'dumbbell', carbs: 'zap', fats: 'drop' };
+    const MACRO_ICON = { protein: 'dumbbell', carbs: 'wheat', fats: 'drop' };
     function buildMacroCards() {
       const box = $id('macro-cards'); if (!box || box.childElementCount) return;
       box.innerHTML = MACROS.map((m) => `
@@ -3662,6 +3763,7 @@
       const excessWrap = $id('stat-excess-calories-wrap');
       if (excessWrap) excessWrap.className = excessCal > 0 ? 'text-xl font-black text-danger num mt-0.5' : 'text-xl font-black text-muted/50 num mt-0.5';
       setRing('svg-gauge-circle', Math.min(100, pctCal));
+      setElWidth('hero-bar-fill', Math.min(100, pctCal) + '%');
       paintCalorieRing(ratio);
 
       MACROS.forEach((m) => {
@@ -3673,6 +3775,7 @@
         setElText(`macro-remaining-${m.k}`, Math.max(0, tgt - Math.round(val)));
         setElWidth(`bar-${m.k}`, pct + '%');
         setRing(`ring-${m.k}`, pct);
+        setRing(`hero-ring-${m.k}`, pct); setElText(`macro-pct-${m.k}`, Math.round(pct) + '%');
       });
 
       setElText('count-meals-today', mealsForDate.length);
