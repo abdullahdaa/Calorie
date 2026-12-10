@@ -5,7 +5,7 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v15.3.0';
+const VERSION = 'v15.4.0';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
@@ -105,4 +105,17 @@ self.addEventListener('fetch', (event) => {
   if (sameOrigin) { event.respondWith(staleWhileRevalidate(request, SHELL_CACHE)); return; }
   if (CACHEABLE_CDN.has(url.hostname)) { event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE)); return; }
   // Everything else: default browser behaviour.
+});
+
+// Notifications are shown through this worker (phones refuse `new Notification()` in the page).
+// Tapping one focuses the open app (or opens it) and tells the page which notification it was.
+self.addEventListener('notificationclick', (event) => {
+  const tag = (event.notification && event.notification.data && event.notification.data.tag) || event.notification.tag || '';
+  event.notification.close();
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const client = all.find((c) => 'focus' in c);
+    if (client) { await client.focus(); client.postMessage({ type: 'su3rah-notif-click', tag }); return; }
+    if (self.clients.openWindow) await self.clients.openWindow('./');
+  })());
 });

@@ -511,14 +511,14 @@ const SCAN_COLORS = () => {
     const page = await ctx.newPage(); watch(page, 'appearance');
     await seedLegacy(page, { usdaKey: 'USDA-OK', extraLs: { su3rah_theme: 'midnight', su3rah_theme_v8: 'roast' } }); await openApp(page);
     const def = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, pref: document.documentElement.dataset.appearance, meta: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.body).backgroundColor, v7: localStorage.getItem('su3rah_theme'), v8: localStorage.getItem('su3rah_theme_v8') }));
-    ok('appearance: default is «تلقائي» → opens أسود (#0E0E0E, page black behind the moving background); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#0E0E0E' && def.bg === 'rgb(0, 0, 0)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
+    ok('appearance: default is «تلقائي» → opens أسود (#050505, page black behind the moving background); old V7/V8 theme keys left untouched', def.pref === 'auto' && def.attr === 'black' && def.meta === '#050505' && def.bg === 'rgb(5, 5, 5)' && def.v7 === 'midnight' && def.v8 === 'roast', JSON.stringify(def));
     await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(400);
     const live = await page.evaluate(() => ({ attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name="theme-color"]').content }));
-    ok('appearance: a saved «تلقائي» stays أسود when the phone turns light (only أسود / بيج are offered now)', live.attr === 'black' && live.bg === 'rgb(0, 0, 0)' && live.meta === '#0E0E0E', JSON.stringify(live));
+    ok('appearance: a saved «تلقائي» stays أسود when the phone turns light (only أسود / بيج are offered now)', live.attr === 'black' && live.bg === 'rgb(5, 5, 5)' && live.meta === '#050505', JSON.stringify(live));
     await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(400);
     ok('appearance: … and back to أسود when the phone goes dark', await page.evaluate(() => document.documentElement.dataset.theme) === 'black');
     // «بني» was removed from the app (owner's decision): only أسود and بيج remain. A saved 'brown' is checked further down.
-    const MODES = { black: { bg: [0, 0, 0], text: '244 237 228', s1: '22 22 24', s2: '30 30 33', meta: '#0E0E0E', p: '232 201 160', btnText: 'rgb(23, 18, 12)' }, beige: { bg: [241, 228, 207], text: '31 24 16', s1: '255 250 241', s2: '251 244 232', meta: '#F5E7D3', p: '31 24 16', btnText: 'rgb(246, 235, 216)' } };
+    const MODES = { black: { bg: [5, 5, 5], text: '251 233 211', s1: '17 17 17', s2: '24 24 24', meta: '#050505', p: '232 201 160', btnText: 'rgb(23, 18, 12)' }, beige: { bg: [241, 228, 207], text: '31 24 16', s1: '255 250 241', s2: '251 244 232', meta: '#F5E7D3', p: '31 24 16', btnText: 'rgb(246, 235, 216)' } };
     await page.evaluate(() => { quickAddSnack('banana'); toggleFavorite(safeId(state.meals[0].id)); });
     for (const [name, m] of Object.entries(MODES)) {
       await page.evaluate((n) => applyAppearance(n), name); await page.waitForTimeout(400);
@@ -590,7 +590,7 @@ const SCAN_COLORS = () => {
     // light phone → beige on first run
     const ctxL = await newContext(browser, { colorScheme: 'light' }); mockAll(ctxL); const pL = await ctxL.newPage(); watch(pL, 'light-phone');
     await openApp(pL);
-    ok('appearance: a phone in light mode opens in أسود (no automatic بيج any more)', await pL.evaluate(() => document.documentElement.dataset.theme === 'black' && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'));
+    ok('appearance: a phone in light mode opens in أسود (no automatic بيج any more)', await pL.evaluate(() => document.documentElement.dataset.theme === 'black' && getComputedStyle(document.body).backgroundColor === 'rgb(5, 5, 5)'));
     await ctxL.close();
     // a saved «بني» (theme removed): opens dark, the saved value is neither cleared nor changed
     const ctxB = await newContext(browser, { colorScheme: 'dark' }); mockAll(ctxB); const pB = await ctxB.newPage(); watch(pB, 'saved-brown');
@@ -637,9 +637,9 @@ const SCAN_COLORS = () => {
     ok('engine: math is correct (626.8 kcal · P 51.9 · C 56.3 · F 19.4)', Math.abs(C.T.kcal - exp.kcal) < 0.5 && Math.abs(C.T.p - exp.p) < 0.1 && Math.abs(C.T.c - exp.c) < 0.1 && Math.abs(C.T.f - exp.f) < 0.1 && C.totalTxt === '627', JSON.stringify(C.T));
     ok('engine: no smart question when state + oil are already known', C.q === '', C.q);
     // live slider update
-    await page.locator('#confirm-items [data-ci="0"] input[type="number"]').fill('300');
+    await page.locator('#confirm-items [data-ci="0"] input[data-num]').fill('300');
     ok('engine: editing grams updates totals live', await page.evaluate(() => document.getElementById('confirm-kcal').textContent) === String(Math.round(exp.kcal + 130)));
-    await page.locator('#confirm-items [data-ci="0"] input[type="number"]').fill('200');
+    await page.locator('#confirm-items [data-ci="0"] input[data-num]').fill('200');
     // raw/cooked toggle
     await page.evaluate(() => setConfirmState(0, 'raw')); await page.waitForTimeout(200);
     ok('engine: raw/cooked toggle re-matches USDA (raw rice 365 kcal/100g)', await page.evaluate(() => Confirm.items[0].per100.kcal === 365 && /raw/.test(Confirm.items[0].sourceName)));
@@ -1302,7 +1302,7 @@ const SCAN_COLORS = () => {
     const pxBlack = await vizPx();
     const react = await page.evaluate(() => ({ ripples: CallViz.ripples.length, aS: CallViz.aS, logoCentre: (() => { const r = document.querySelector('.call-logo').getBoundingClientRect(), s = document.getElementById('live-call-viz').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (s.left + s.right) / 2) < 2 && Math.abs((r.top + r.bottom) / 2 - (s.top + s.bottom) / 2) < 2; })() }));
     ok('live: visualizer reacts to the voice (ripples when you speak, wave ring when سُعرة speaks) around the centred logo', react.ripples > 0 && react.aS > .1 && react.logoCentre, JSON.stringify(react));
-    ok('live: visualizer colour = the lettering colour on black (#F4EDE4)', pxBlack && Math.abs(pxBlack[0] - 244) + Math.abs(pxBlack[1] - 237) + Math.abs(pxBlack[2] - 228) < 24, JSON.stringify(pxBlack));
+    ok('live: visualizer colour = the lettering colour on black (#FBE9D3)', pxBlack && Math.abs(pxBlack[0] - 251) + Math.abs(pxBlack[1] - 233) + Math.abs(pxBlack[2] - 211) < 24, JSON.stringify(pxBlack));
     await page.evaluate(() => applyAppearance('beige')); await page.waitForTimeout(1100);
     const pxBeige = await vizPx();
     ok('live: … and the dark-brown lettering (#1F1810) on the beige mode', pxBeige && Math.abs(pxBeige[0] - 31) + Math.abs(pxBeige[1] - 24) + Math.abs(pxBeige[2] - 16) < 24, JSON.stringify(pxBeige));
@@ -1842,6 +1842,62 @@ const SCAN_COLORS = () => {
     await page.evaluate(() => closeProductEditor());
     const kNew = (await snap()).ls.split(',').filter((k) => !s0.ls.split(',').includes(k));
     ok('storage: running every action adds no storage key beyond the ones listed (no new data format)', kNew.length >= 0 && kNew.every((k) => EXPECTED_NEW_KEYS.includes(k)), kNew.join(','));
+    await ctx.close();
+  }
+
+  // =============== 15b. v15.4 fixes: eaten time, Ramadan night, Arabic digits, midnight, source kept, archive, notifications ===============
+  {
+    const ctx = await newContext(browser); mockAll(ctx);
+    const page = await ctx.newPage(); watch(page, 'fixes');
+    await seedLegacy(page, { usdaKey: 'USDA-OK' }); await openApp(page);
+    // Arabic digits typed into a number field
+    await page.evaluate(() => { openMealModal(); setEntryMode('manual'); });
+    await page.fill('#manual-title', 'شاورما');
+    await page.locator('#manual-calories').pressSequentially('٤٥٠٫٥');
+    await page.locator('#manual-protein').pressSequentially('٣٠');
+    const vals = await page.evaluate(() => [document.getElementById('manual-calories').value, document.getElementById('manual-protein').value, document.getElementById('manual-time').value]);
+    ok('fix: Arabic digits ٤٥٠٫٥ in a number field become 450.5 (no longer read as empty)', vals[0] === '450.5' && vals[1] === '30', JSON.stringify(vals));
+    ok('fix: «وقت الأكل» defaults to now', /^\d\d:\d\d$/.test(vals[2]), vals[2]);
+    await page.fill('#manual-time', '13:05');
+    await page.click('#btn-save-manual-submit'); await page.waitForTimeout(300);
+    const m1 = await page.evaluate(() => { const m = state.meals.find((x) => x.title === 'شاورما'); const d = new Date(m.eatenAt); return { cal: m.calories, p: m.protein, h: d.getHours(), mi: d.getMinutes(), date: m.date, sel: state.selectedDate, hour: window.su3rahHourOf(m) }; });
+    ok('fix: the meal keeps the time it was eaten (eatenAt 13:05 on its own day), used by the insights', m1.cal === 451 && m1.p === 30 && m1.h === 13 && m1.mi === 5 && m1.date === m1.sel && m1.hour === 13, JSON.stringify(m1));
+    // editing keeps USDA / product source when the numbers do not change
+    const src = await page.evaluate(async () => {
+      state.meals.unshift({ id: 'meal_src1', date: state.todayDate, time: '', createdAt: Date.now(), title: 'موز', calories: 105, protein: 1.3, carbs: 27, fats: 0.4, source: 'USDA', sourceKind: 'usda', breakdown: [{ name: 'موز', g: 118 }] });
+      openEditMealModal(safeId('meal_src1')); setEntryMode('manual'); document.getElementById('manual-time').value = '08:30';
+      document.getElementById('btn-save-manual-submit').click(); await new Promise((r) => setTimeout(r, 200));
+      const m = state.meals.find((x) => x.id === 'meal_src1'); return { s: m.source, k: m.sourceKind, b: !!m.breakdown, h: new Date(m.eatenAt).getHours() };
+    });
+    ok('fix: editing a USDA meal without changing its numbers keeps its source (not «إدخال يدوي»); its time can be changed', src.s === 'USDA' && src.k === 'usda' && src.b && src.h === 8, JSON.stringify(src));
+    // Ramadan: one night = iftar on D + suhoor after midnight (dated D+1)
+    const ram = await page.evaluate(() => {
+      const D = addDays(state.todayDate, -40), N = addDays(D, 1), P = D;
+      const at = (d, hh, mm) => { const x = new Date(d + 'T12:00:00'); x.setHours(hh, mm, 0, 0); return x.getTime(); };
+      const mk = (id, d, hh, kcal) => ({ id, date: d, time: '', createdAt: Date.now(), eatenAt: at(d, hh, 0), title: id, calories: kcal, protein: 0, carbs: 0, fats: 0 });
+      state.meals.push(mk('r_prev_suhoor', P, 3, 111), mk('r_iftar', D, 18, 700), mk('r_night', D, 22, 200), mk('r_suhoor', N, 3, 400));
+      state.x.ramadan = { on: true, iftar: '18:00', suhoor: '03:30', split: 60, remind: false };
+      state.selectedDate = D; renderRamadanCard();
+      const txt = document.getElementById('ramadan-card').innerText.replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+      state.meals = state.meals.filter((m) => !String(m.id).startsWith('r_')); state.x.ramadan = { on: false }; state.selectedDate = state.todayDate; renderRamadanCard();
+      return txt;
+    });
+    ok('fix: Ramadan card pairs a day\'s iftar with the suhoor after midnight (900 iftar · 400 suhoor), not the previous night\'s', /900/.test(ram) && /400/.test(ram) && !/111/.test(ram), ram.replace(/\s+/g, ' ').slice(0, 160));
+    // archive: closed until tapped, each day opens on tap
+    await page.evaluate(() => switchTab('history')); await page.waitForTimeout(300);
+    const arch0 = await page.evaluate(() => { const acc = document.getElementById('history-cards-container').closest('details'); return { open: acc.open, days: document.querySelectorAll('.arch-day').length, meals: document.querySelectorAll('.arch-meal').length }; });
+    await page.evaluate(() => { document.getElementById('history-cards-container').closest('details').open = true; }); await page.waitForTimeout(150);
+    await page.click('.arch-day summary'); await page.waitForTimeout(250);
+    const arch1 = await page.evaluate(() => ({ meals: document.querySelectorAll('.arch-day[open] .arch-meal').length, open: document.querySelectorAll('.arch-day[open]').length }));
+    await page.evaluate(() => renderApp()); await page.waitForTimeout(150);
+    const arch2 = await page.evaluate(() => document.querySelectorAll('.arch-day[open]').length);
+    ok('archive: closed until tapped; days show only after a tap; an opened day stays open on refresh', arch0.open === false && arch0.meals === 0 && arch1.open === 1 && arch1.meals > 0 && arch2 === 1, JSON.stringify([arch0, arch1, arch2]));
+    // midnight while the app stays on screen
+    const src2 = await page.evaluate(() => /setInterval\(\(\) => \{ if \(!document\.hidden\) rollDay\(false\); \}/.test(document.documentElement.innerHTML));
+    ok('fix: a new day starts while the app stays open (a timer checks the date, not only when the app is reopened)', src2);
+    // notifications go through the service worker on phones
+    const nt = await page.evaluate(() => /reg\.showNotification\(title, opts\)/.test(notify.toString()));
+    ok('fix: reminders use the service worker\'s showNotification (phones refuse new Notification())', nt);
     await ctx.close();
   }
 

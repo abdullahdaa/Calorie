@@ -21,7 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>سُعرة</title>
   <meta name="description" content="سُعرة: متتبع السعرات والماكروز الذكي بأرقام USDA الموثوقة ومدرب تغذية ولياقة ذكي، يعمل محلياً على جهازك." />
-  <meta name="theme-color" content="#0E0E0E" />
+  <meta name="theme-color" content="#050505" />
   <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -32,7 +32,7 @@
        The old theme keys (su3rah_theme, su3rah_theme_v8) are left untouched. -->
   <script>
     (function () {
-      var BG = { black: '#0E0E0E', beige: '#F5E7D3' };   // a saved 'brown' (theme removed) opens dark; the saved value is not changed
+      var BG = { black: '#050505', beige: '#F5E7D3' };   // a saved 'brown' (theme removed) opens dark; the saved value is not changed
       var pref = 'auto';
       try { var s = String(localStorage.getItem('su3rah_appearance_v9') || '').replace(/"/g, ''); if (s === 'auto' || BG[s]) pref = s; } catch (_) {}
       var light = false; try { light = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (_) {}
@@ -107,7 +107,7 @@
        Brand: beige «سُعرة» #FBE9D3 on dark brown #190C06. Accent: caramel #D4945F (hover #C07F4A).
        Macros (the original colours): protein #38BDF8 · carbs #FBBF24 · fats #F87171 · success #4ADE80 (deeper on beige). */
     /* black = the dark theme (default for «تلقائي» on a dark phone): true black, every neutral value has R = G = B (no brown tint).
-       soft neutral black: page #0E0E0E · cards #161616 · raised #1F1F1F (surface-3 #292929). Borders / tracks / highlights are neutral white-alpha
+       soft neutral black: page #050505 · cards #111111 · raised #181818 (surface-3 #222222). Borders / tracks / highlights are neutral white-alpha
        (the old beige-alpha lines read as a brown haze on black). Beige lettering, caramel accent, macros: unchanged. */
     :root, [data-theme="black"] {
       --bg-rgb: 14 14 14; --surface-1-rgb: 22 22 22; --surface-2-rgb: 31 31 31; --surface-3-rgb: 41 41 41;
@@ -550,14 +550,14 @@
   <style id="ui-v2">
     /* ---------- Tokens: dark (true black) ---------- */
     html[data-theme="black"] {
-      --bg-rgb: 0 0 0; --surface-1-rgb: 22 22 24; --surface-2-rgb: 30 30 33; --surface-3-rgb: 42 42 46;
-      --text-rgb: 244 237 228; --text-muted-rgb: 168 161 153; --text-faint-rgb: 128 122 115;
+      --bg-rgb: 5 5 5; --surface-1-rgb: 17 17 17; --surface-2-rgb: 24 24 24; --surface-3-rgb: 34 34 34;
+      --text-rgb: 251 233 211; --text-muted-rgb: 199 180 160; --text-faint-rgb: 143 133 120;
       --primary-rgb: 232 201 160; --primary-hover-rgb: 216 184 142; --primary-ink-rgb: 232 201 160; --on-primary-rgb: 23 18 12;
       --protein-rgb: 124 196 255; --carbs-rgb: 255 211 107; --fats-rgb: 201 162 255; --success-rgb: 93 211 158; --danger-rgb: 255 125 125; --warn-rgb: 255 211 107;
       --hairline-rgb: 255 255 255; --tint-rgb: 255 255 255; --line-a: .09; --line-strong-a: .16;
       --ring-a: #E8C9A0; --ring-b: #E8C9A0; --ring-c: #E8C9A0; --ring-glow: transparent;
       --shadow-rgb: 0 0 0; --card-hi: rgba(255, 255, 255, .03);
-      --track: rgb(255 255 255 / .08); --glow: rgba(232, 201, 160, .28); --nav-rgb: 10 10 11;
+      --track: rgb(255 255 255 / .08); --glow: rgba(232, 201, 160, .2); --nav-rgb: 12 12 12;
     }
     /* ---------- Tokens: beige (values from Ring.dc.html — accent is near-black ink, never brown) ---------- */
     html[data-theme="beige"] {
@@ -631,6 +631,7 @@
 
     /* ================= Home ================= */
     .brand-logo { width: 34px; height: 34px; border-radius: 10px; }
+    @media (max-width: 520px) { .brand-sub { display: none; } }
     .brand-name { color: var(--primary-ink); font-size: 1.8rem; line-height: 1.3; }
     #dashboard-greeting-title { font-size: 1.45rem; font-weight: 600; }
     #greeting-line { margin-bottom: .25rem; }
@@ -820,6 +821,25 @@
     .ui-acc[open] > .ui-acc-sum::after { content: '\2212'; }
     .ui-acc-sum:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 18px; }
     .ui-acc-body { padding: 0 16px 14px; }
+    /* Archive: one quiet row per day; its meals show only after a tap */
+    .arch-list { display: flex; flex-direction: column; gap: 6px; }
+    .arch-day { border-radius: 14px; background: rgb(var(--surface-2-rgb) / .9); }
+    .arch-day > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 11px 14px; }
+    .arch-day > summary::-webkit-details-marker { display: none; }
+    .arch-day > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 14px; }
+    .arch-day .ad-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .arch-day .ad-meta { font-size: 11px; color: var(--text-muted); }
+    .arch-day .ad-kcal { grid-row: span 2; text-align: left; font-size: 15px; font-weight: 600; color: var(--text); }
+    .arch-day .ad-kcal small { display: block; font-size: 10px; font-weight: 400; color: var(--text-muted); }
+    .arch-day .ad-bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: rgb(var(--tint-rgb) / .1); overflow: hidden; margin-top: 6px; }
+    .arch-day .ad-bar i { display: block; height: 100%; border-radius: 3px; }
+    .arch-day[open] { background: rgb(var(--surface-3-rgb) / .7); }
+    .arch-meals { padding: 0 8px 10px; }
+    .arch-meal { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-top: 1px solid var(--border); text-align: right; }
+    .arch-meal .am-time { font-size: 11px; color: var(--text-faint); min-width: 44px; }
+    .arch-meal .am-title { flex: 1; min-width: 0; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .arch-meal .am-kcal { font-size: 12px; color: var(--text-muted); }
+    .arch-open-day { margin: 6px 6px 0; width: calc(100% - 12px); }
     .ui-acc-body .lux-card { background: transparent; border: 0; border-radius: 0; padding: 0; }
     .ui-acc-body h3 { display: none; }
     .ui-acc-body #weekly-card > div:first-child { justify-content: flex-end; margin-bottom: 8px; }
@@ -1353,7 +1373,7 @@
                   <p class="text-[11px] text-muted mt-0.5">متوسط متحرك 7 أيام · <span id="weight-week-change" class="num font-bold">—</span></p>
                 </div>
                 <div class="flex items-center gap-2">
-                  <input id="weight-input" type="number" step="0.1" inputmode="decimal" placeholder="كجم" class="field !w-24 text-center font-mono font-bold num" aria-label="وزن اليوم بالكيلو" />
+                  <input id="weight-input" type="text" data-num="1" autocomplete="off" step="0.1" inputmode="decimal" placeholder="كجم" class="field !w-24 text-center font-mono font-bold num" aria-label="وزن اليوم بالكيلو" />
                   <button onclick="logWeightToday()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-check"/></svg>سجّل اليوم</button>
                 </div>
               </div>
@@ -1397,17 +1417,9 @@
           <summary class="ui-acc-sum"><span>الأرشيف</span></summary>
           <div class="ui-acc-body">
             <!-- Archive -->
-            <div class="lux-card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-calendar"/></svg>الأرشيف</h3>
-                <p class="text-xs text-muted mt-1">سجل وجباتك محفوظ محلياً عبر IndexedDB مع مرآة احتياطية.</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <label for="select-history-date" class="text-xs text-muted font-semibold whitespace-nowrap">عرض تاريخ:</label>
-                <select id="select-history-date" onchange="onHistoryDateChange(this.value)" class="field font-mono text-xs !w-auto"></select>
-              </div>
-            </div>
-            <div id="history-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            <select id="select-history-date" onchange="onHistoryDateChange(this.value)" class="hidden" aria-hidden="true" tabindex="-1"></select>
+            <p class="text-[11px] text-muted mb-2">اضغط على أي يوم لترى وجباته.</p>
+            <div id="history-cards-container" class="arch-list"></div>
           </div>
         </details>
       </div>
@@ -1724,10 +1736,10 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="goal-presets-grid"></div>
                 <div class="hairline my-5"></div>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div><label class="label" for="goal-target-calories">الهدف اليومي (سعرة)</label><input id="goal-target-calories" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold" /></div>
-                  <div><label class="label !text-protein" for="goal-protein-ratio">بروتين %</label><input id="goal-protein-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-protein" /></div>
-                  <div><label class="label !text-carbs" for="goal-carbs-ratio">كارب %</label><input id="goal-carbs-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-carbs" /></div>
-                  <div><label class="label !text-fats" for="goal-fats-ratio">دهون %</label><input id="goal-fats-ratio" onchange="updateCustomGoal()" type="number" inputmode="numeric" class="field font-mono font-bold !text-fats" /></div>
+                  <div><label class="label" for="goal-target-calories">الهدف اليومي (سعرة)</label><input id="goal-target-calories" onchange="updateCustomGoal()" type="text" data-num="1" autocomplete="off" inputmode="numeric" class="field font-mono font-bold" /></div>
+                  <div><label class="label !text-protein" for="goal-protein-ratio">بروتين %</label><input id="goal-protein-ratio" onchange="updateCustomGoal()" type="text" data-num="1" autocomplete="off" inputmode="numeric" class="field font-mono font-bold !text-protein" /></div>
+                  <div><label class="label !text-carbs" for="goal-carbs-ratio">كارب %</label><input id="goal-carbs-ratio" onchange="updateCustomGoal()" type="text" data-num="1" autocomplete="off" inputmode="numeric" class="field font-mono font-bold !text-carbs" /></div>
+                  <div><label class="label !text-fats" for="goal-fats-ratio">دهون %</label><input id="goal-fats-ratio" onchange="updateCustomGoal()" type="text" data-num="1" autocomplete="off" inputmode="numeric" class="field font-mono font-bold !text-fats" /></div>
                 </div>
               </div>
             </section>
@@ -1797,7 +1809,7 @@
                 <div class="hairline"></div>
                 <div class="flex items-center justify-between gap-3 flex-wrap">
                   <div><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-cup"/></svg>حجم «الكوب»</p><p class="text-[10px] text-muted">يُستخدم عند كتابة «كوب حليب». السوائل: 1 مل ≈ 1 جم ما لم يحدد الملصق الكثافة.</p></div>
-                  <div class="flex items-center gap-2"><input id="units-cup-ml" type="number" min="50" max="1000" step="10" class="field !w-24 text-center font-mono" onchange="saveUnits()" aria-label="حجم الكوب بالمل" /><span class="text-xs text-muted">مل</span></div>
+                  <div class="flex items-center gap-2"><input inputmode="decimal" id="units-cup-ml" type="text" data-num="1" autocomplete="off" min="50" max="1000" step="10" class="field !w-24 text-center font-mono" onchange="saveUnits()" aria-label="حجم الكوب بالمل" /><span class="text-xs text-muted">مل</span></div>
                 </div>
               </div>
             </section>
@@ -1821,11 +1833,11 @@
                   <div class="tile rounded-2xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-date"/></svg>تمر سكري (حبة واحدة)</p><span id="snack-date-pill"></span></div>
                     <div class="grid grid-cols-5 gap-1.5">
-                      <div><label class="label !text-[10px]" for="snack-date-g">جم/حبة</label><input id="snack-date-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px]" for="date-kcal">سعرة/100</label><input id="date-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px] !text-protein" for="date-p">بروتين</label><input id="date-p" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px] !text-carbs" for="date-c">كارب</label><input id="date-c" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px] !text-fats" for="date-f">دهون</label><input id="date-f" type="number" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px]" for="snack-date-g">جم/حبة</label><input inputmode="decimal" id="snack-date-g" type="text" data-num="1" autocomplete="off" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px]" for="date-kcal">سعرة/100</label><input inputmode="decimal" id="date-kcal" type="text" data-num="1" autocomplete="off" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px] !text-protein" for="date-p">بروتين</label><input inputmode="decimal" id="date-p" type="text" data-num="1" autocomplete="off" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px] !text-carbs" for="date-c">كارب</label><input inputmode="decimal" id="date-c" type="text" data-num="1" autocomplete="off" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px] !text-fats" for="date-f">دهون</label><input inputmode="decimal" id="date-f" type="text" data-num="1" autocomplete="off" step="0.01" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
                     </div>
                     <p id="snack-date-src" class="text-[10px] text-muted leading-relaxed"></p>
                     <button type="button" onclick="resetDateSnack()" class="text-[10px] text-muted hover:text-primary">استعادة القيم الافتراضية</button>
@@ -1833,11 +1845,11 @@
                   <div class="tile rounded-2xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-scoop"/></svg>سكوب بروتين (الواي حقي)</p><span id="snack-scoop-pill"></span></div>
                     <div class="grid grid-cols-5 gap-1.5">
-                      <div><label class="label !text-[10px]" for="scoop-g">جم</label><input id="scoop-g" type="number" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px]" for="scoop-kcal">سعرة</label><input id="scoop-kcal" type="number" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px] !text-protein" for="scoop-p">بروتين</label><input id="scoop-p" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px] !text-carbs" for="scoop-c">كارب</label><input id="scoop-c" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
-                      <div><label class="label !text-[10px] !text-fats" for="scoop-f">دهون</label><input id="scoop-f" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px]" for="scoop-g">جم</label><input inputmode="decimal" id="scoop-g" type="text" data-num="1" autocomplete="off" step="0.5" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px]" for="scoop-kcal">سعرة</label><input inputmode="decimal" id="scoop-kcal" type="text" data-num="1" autocomplete="off" step="1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px] !text-protein" for="scoop-p">بروتين</label><input inputmode="decimal" id="scoop-p" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px] !text-carbs" for="scoop-c">كارب</label><input inputmode="decimal" id="scoop-c" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
+                      <div><label class="label !text-[10px] !text-fats" for="scoop-f">دهون</label><input inputmode="decimal" id="scoop-f" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" onchange="saveSnackConfig()" /></div>
                     </div>
                     <p id="snack-scoop-src" class="text-[10px] text-muted leading-relaxed"></p>
                     <label class="btn-ghost text-[11px] px-3 py-2 rounded-xl font-bold cursor-pointer inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-camera"/></svg>صوّر ملصق البروتين لتعبئة القيم
@@ -1846,7 +1858,7 @@
                   </div>
                   <div class="tile rounded-2xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-ink flex items-center gap-1"><svg class="ico text-primary"><use href="#i-banana"/></svg>موزة متوسطة</p><span id="snack-banana-pill"></span></div>
-                    <div class="grid grid-cols-2 gap-2"><div><label class="label !text-[10px]" for="snack-banana-g">الوزن بدون قشر (جم)</label><input id="snack-banana-g" type="number" step="1" class="field font-mono text-xs" onchange="saveSnackConfig()" /></div></div>
+                    <div class="grid grid-cols-2 gap-2"><div><label class="label !text-[10px]" for="snack-banana-g">الوزن بدون قشر (جم)</label><input inputmode="decimal" id="snack-banana-g" type="text" data-num="1" autocomplete="off" step="1" class="field font-mono text-xs" onchange="saveSnackConfig()" /></div></div>
                     <p id="snack-banana-src" class="text-[10px] text-muted leading-relaxed"></p>
                   </div>
                 </div>
@@ -2159,20 +2171,20 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="tile p-2.5 rounded-2xl">
             <div class="flex items-center justify-between mb-1"><label class="text-[11px] font-bold text-primary" for="manual-calories">السعرات</label><button type="button" id="btn-mic-manual-calories" onclick="toggleFieldVoice('manual-calories', true)" class="rounded-full w-6 h-6 inline-flex items-center justify-center text-muted" aria-label="إملاء السعرات"><svg class="ico"><use href="#i-mic"/></svg></button></div>
-            <input id="manual-calories" type="number" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-primary" />
+            <input id="manual-calories" type="text" data-num="1" autocomplete="off" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-primary" />
             <span class="text-[9px] text-muted block text-center mt-0.5">أو تُحسب آلياً</span>
           </div>
           <div class="tile p-2.5 rounded-2xl">
             <div class="flex items-center justify-between mb-1"><label class="text-[11px] font-bold text-protein" for="manual-protein">بروتين g</label><button type="button" id="btn-mic-manual-protein" onclick="toggleFieldVoice('manual-protein', true)" class="rounded-full w-6 h-6 inline-flex items-center justify-center text-muted" aria-label="إملاء البروتين"><svg class="ico"><use href="#i-mic"/></svg></button></div>
-            <input id="manual-protein" type="number" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-protein" />
+            <input id="manual-protein" type="text" data-num="1" autocomplete="off" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-protein" />
           </div>
           <div class="tile p-2.5 rounded-2xl">
             <div class="flex items-center justify-between mb-1"><label class="text-[11px] font-bold text-carbs" for="manual-carbs">كارب g</label><button type="button" id="btn-mic-manual-carbs" onclick="toggleFieldVoice('manual-carbs', true)" class="rounded-full w-6 h-6 inline-flex items-center justify-center text-muted" aria-label="إملاء الكارب"><svg class="ico"><use href="#i-mic"/></svg></button></div>
-            <input id="manual-carbs" type="number" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-carbs" />
+            <input id="manual-carbs" type="text" data-num="1" autocomplete="off" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-carbs" />
           </div>
           <div class="tile p-2.5 rounded-2xl">
             <div class="flex items-center justify-between mb-1"><label class="text-[11px] font-bold text-fats" for="manual-fats">دهون g</label><button type="button" id="btn-mic-manual-fats" onclick="toggleFieldVoice('manual-fats', true)" class="rounded-full w-6 h-6 inline-flex items-center justify-center text-muted" aria-label="إملاء الدهون"><svg class="ico"><use href="#i-mic"/></svg></button></div>
-            <input id="manual-fats" type="number" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-fats" />
+            <input id="manual-fats" type="text" data-num="1" autocomplete="off" step="any" inputmode="decimal" placeholder="0" class="field !px-2 !py-1.5 text-center font-mono font-bold !text-fats" />
           </div>
         </div>
         <div>
@@ -2181,6 +2193,10 @@
             <button type="button" id="btn-mic-manual-notes" onclick="toggleFieldVoice('manual-notes')" class="chip !py-0.5 !text-[11px]"><svg class="ico"><use href="#i-mic"/></svg>إملاء</button>
           </div>
           <input id="manual-notes" type="text" placeholder="مثال: من جدول القيمة الغذائية..." class="field" />
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <label class="label !mb-0" for="manual-time">وقت الأكل</label>
+          <input id="manual-time" type="time" class="field font-mono !w-auto text-center" style="max-width:9rem" />
         </div>
         <div class="pt-3 flex items-center justify-end gap-3 border-t border-line/10">
           <button type="button" onclick="closeMealModal()" class="px-4 py-2 text-xs font-bold text-muted hover:text-ink">إلغاء</button>
@@ -2327,7 +2343,7 @@
       <button type="button" onclick="recipeParseIngredients()" class="btn-ghost text-xs px-4 py-2 rounded-xl font-bold inline-flex items-center gap-1.5 mb-3"><svg class="ico"><use href="#i-sparkles"/></svg>استخراج المكونات</button>
       <div id="recipe-items" class="space-y-2 mb-3"></div>
       <label class="label" for="recipe-cooked-weight">الوزن الكلي بعد الطبخ (جم)</label>
-      <input id="recipe-cooked-weight" type="number" inputmode="numeric" class="field font-mono mb-3" placeholder="مثال: 2400" />
+      <input id="recipe-cooked-weight" type="text" data-num="1" autocomplete="off" inputmode="numeric" class="field font-mono mb-3" placeholder="مثال: 2400" />
       <div id="recipe-summary" class="tile rounded-2xl p-3 text-xs text-ink"></div>
       <div class="pt-4 mt-4 flex items-center justify-between gap-3 border-t border-line/10">
         <button type="button" id="btn-recipe-delete" onclick="deleteRecipe()" class="hidden btn-danger text-xs px-3 py-2 rounded-xl font-bold">حذف</button>
@@ -2369,19 +2385,19 @@
         <div class="seg !p-0.5 !rounded-xl"><button type="button" id="product-basis-g" onclick="setProductBasis('g')" class="!py-1 !px-3 !text-[11px]">جم</button><button type="button" id="product-basis-ml" onclick="setProductBasis('ml')" class="!py-1 !px-3 !text-[11px]">مل</button></div>
       </div>
       <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mb-3">
-        <div><label class="label !text-[10px]" for="product-kcal">سعرات</label><input id="product-kcal" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
-        <div><label class="label !text-[10px] !text-protein" for="product-p">بروتين</label><input id="product-p" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
-        <div><label class="label !text-[10px] !text-carbs" for="product-c">كارب</label><input id="product-c" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
-        <div><label class="label !text-[10px] !text-fats" for="product-f">دهون</label><input id="product-f" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
-        <div><label class="label !text-[10px]" for="product-sugar">سكر</label><input id="product-sugar" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" placeholder="—" /></div>
-        <div><label class="label !text-[10px]" for="product-fiber">ألياف</label><input id="product-fiber" type="number" step="0.1" class="field !px-1.5 text-center font-mono text-xs" placeholder="—" /></div>
+        <div><label class="label !text-[10px]" for="product-kcal">سعرات</label><input inputmode="decimal" id="product-kcal" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
+        <div><label class="label !text-[10px] !text-protein" for="product-p">بروتين</label><input inputmode="decimal" id="product-p" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
+        <div><label class="label !text-[10px] !text-carbs" for="product-c">كارب</label><input inputmode="decimal" id="product-c" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
+        <div><label class="label !text-[10px] !text-fats" for="product-f">دهون</label><input inputmode="decimal" id="product-f" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" oninput="productSanity()" /></div>
+        <div><label class="label !text-[10px]" for="product-sugar">سكر</label><input inputmode="decimal" id="product-sugar" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" placeholder="—" /></div>
+        <div><label class="label !text-[10px]" for="product-fiber">ألياف</label><input inputmode="decimal" id="product-fiber" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 text-center font-mono text-xs" placeholder="—" /></div>
       </div>
       <p id="product-sanity" class="hidden text-[11px] text-warn mb-3"></p>
       <div class="grid grid-cols-3 gap-2 mb-3">
-        <div><label class="label" for="product-serving">حجم الحصة</label><input id="product-serving" type="number" step="1" class="field font-mono" placeholder="مثال: 240" /></div>
+        <div><label class="label" for="product-serving">حجم الحصة</label><input inputmode="decimal" id="product-serving" type="text" data-num="1" autocomplete="off" step="1" class="field font-mono" placeholder="مثال: 240" /></div>
         <div><label class="label" for="product-unit">الوحدة</label>
           <select id="product-unit" class="field text-xs"><option value="ml">مل</option><option value="g">جم</option><option value="cup">كوب</option><option value="piece">حبة / علبة</option></select></div>
-        <div><label class="label" for="product-density">الكثافة (جم/مل)</label><input id="product-density" type="number" step="0.01" class="field font-mono" placeholder="1" /></div>
+        <div><label class="label" for="product-density">الكثافة (جم/مل)</label><input inputmode="decimal" id="product-density" type="text" data-num="1" autocomplete="off" step="0.01" class="field font-mono" placeholder="1" /></div>
       </div>
       <div class="grid grid-cols-2 gap-2 mb-3">
         <div><label class="label" for="product-barcode">الباركود (اختياري)</label><input id="product-barcode" inputmode="numeric" class="field font-mono" dir="ltr" placeholder="6281007..." /></div>
@@ -2527,7 +2543,7 @@
 
     // Appearance modes: داكن (black) and بيج only. The brown theme was removed; a saved «brown» or «auto» opens dark.
     const MODES = {
-      black: { name: 'أسود', bg: '#0E0E0E', s: '#161616', r: '#1F1F1F', t: '#FBE9D3', a: '#D4945F' },
+      black: { name: 'أسود', bg: '#050505', s: '#111111', r: '#181818', t: '#FBE9D3', a: '#D4945F' },
       beige: { name: 'بيج هادئ', bg: '#F5E7D3', s: '#FBF1E4', r: '#FFF7EC', t: '#190C06', a: '#D4945F' }
     };
     const APPEARANCES = ['auto', 'black', 'brown', 'beige'];   // accepted SAVED values; 'auto' and 'brown' (themes removed) both open dark and are never rewritten
@@ -2535,6 +2551,14 @@
 
     const $id = (id) => document.getElementById(id);
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Number fields are type=text (a type=number field silently drops Arabic digits like ٤٥٠ and reads as empty).
+    // This turns ٠-٩ / ۰-۹ and the Arabic decimal mark into ASCII while typing, and keeps only a valid number.
+    document.addEventListener('input', (e) => {
+      const el = e.target; if (!el || !el.matches || !el.matches('input[data-num]')) return;
+      const v = el.value, c = v.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[٫,،]/g, '.').replace(/[^\d.\-]/g, '').replace(/(?!^)-/g, '').replace(/(\..*)\./g, '$1');
+      if (c !== v) { const pos = el.selectionStart; el.value = c; try { const k = Math.max(0, (pos || c.length) - (v.length - c.length)); el.setSelectionRange(k, k); } catch (_) {} }
+    }, true);
     const withTimeout = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms))]);
     const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
     const r1 = (v) => Math.round(num(v) * 10) / 10;
@@ -2857,10 +2881,24 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check11PM(); });
     }
 
-    function notify(title, body, tag, onClick) {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try { const n = new Notification(title, { body, icon: 'icon.png', tag, requireInteraction: !!onClick }); if (onClick) n.onclick = () => { window.focus(); onClick(); n.close(); }; } catch (_) {}
-      }
+    // Phones (Android Chrome, iOS home-screen apps) refuse `new Notification()`: they only show notifications through the
+    // service worker. So use registration.showNotification first; the constructor is only a desktop fallback.
+    const NotifyClicks = new Map();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+      const d = e.data || {}; if (d.type !== 'su3rah-notif-click') return;
+      const fn = NotifyClicks.get(d.tag); if (fn) { NotifyClicks.delete(d.tag); try { fn(); } catch (_) {} }
+    });
+    async function notify(title, body, tag, onClick) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const opts = { body, icon: 'icon.png', badge: 'icon.png', tag, requireInteraction: !!onClick, data: { tag } };
+      if (onClick && tag) NotifyClicks.set(tag, onClick);
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await withTimeout(navigator.serviceWorker.ready, 3000, null);
+          if (reg && reg.showNotification) { await reg.showNotification(title, opts); return; }
+        }
+      } catch (_) {}
+      try { const n = new Notification(title, opts); if (onClick) n.onclick = () => { window.focus(); onClick(); n.close(); }; } catch (_) {}
     }
 
     async function trigger11PMAlert() {
@@ -3092,6 +3130,14 @@
     // ==========================================
     // LEGACY RESCUE — reads older DBs/keys, merges missing meals & chats (never deletes anything)
     // ==========================================
+    // When the meal was EATEN (not when it was logged). Old meals have no eatenAt and fall back to createdAt.
+    const pad2 = (n) => String(n).padStart(2, '0');
+    function hhmmOf(ts) { const d = new Date(Number(ts)); return isNaN(d) ? '' : pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+    function eatenAtFor(dateStr, hm) {
+      const t = String(hm || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/^(\d{1,2}):(\d{2})/); if (!t || !dateStr) return null;
+      const d = new Date(dateStr + 'T12:00:00'); d.setHours(Number(t[1]), Number(t[2]), 0, 0); return isNaN(d) ? null : d.getTime();
+    }
+    const mealEatenTs = (m) => { const e = Number(m && m.eatenAt); if (e > 1e11) return e; const c = Number(m && (m.createdAt || m.timestamp)); return c > 1e11 ? c : null; };
     function fmtTimeFromTs(ts) { try { return new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } }
 
     function normalizeMealRecord(r, origin) {
@@ -4489,25 +4535,38 @@
       if (select && select.value !== state.selectedDate) select.value = state.selectedDate;
       const box = $id('history-cards-container'); if (!box || state.currentTab !== 'history') return;
       const target = state.goalConfig.targetCalories || 2000;
-      box.innerHTML = dates.slice(0, 60).map((d) => {
+      const T = archOpenSet();
+      const html = dates.slice(0, 90).map((d) => {
         const t = dayTotals(d);
         const dayCal = Math.round(t.cal);
         const pct = Math.min(100, Math.round(dayCal / target * 100));
-        const sel = state.selectedDate === d;
+        const open = T.has(d);
+        const name = d === state.todayDate ? 'اليوم' : d === addDays(state.todayDate, -1) ? 'أمس' : prettyDate(d);
+        const meals = open ? state.meals.filter((m) => m.date === d).sort((a, b) => (mealEatenTs(a) || 0) - (mealEatenTs(b) || 0)) : [];
         return `
-          <div class="lux-card rounded-3xl p-4 ${sel ? '!border-primary/50' : ''}">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-[10px] font-mono text-muted num">${escapeHtml(d)}</p>
-                <h4 class="font-bold text-ink">${d === state.todayDate ? 'اليوم' : escapeHtml(prettyDate(d))}</h4>
-                <p class="text-xs text-muted mt-0.5"><strong class="text-primary num">${dayCal}</strong> سعرة · <span class="num">${t.n}</span> وجبات · <span class="text-protein num">${Math.round(t.p)}g</span> بروتين</p>
-              </div>
-              <button onclick="viewDateFromHistory('${escapeHtml(d)}')" class="btn-ghost text-xs font-bold px-3 py-2 rounded-xl whitespace-nowrap">عرض وتعديل</button>
-            </div>
-            <div class="bar-track !h-1.5 mt-3"><div class="bar-fill" style="width:${pct}%;background:${dayCal > target * 1.03 ? 'var(--danger)' : 'var(--ring-gradient)'}"></div></div>
-          </div>`;
+          <details class="arch-day" data-day="${escapeHtml(d)}" ${open ? 'open' : ''}>
+            <summary>
+              <span class="ad-name">${escapeHtml(name)}</span>
+              <span class="ad-kcal num">${dayCal}<small>سعرة</small></span>
+              <span class="ad-meta"><span class="num">${t.n}</span> ${t.n === 1 ? 'وجبة' : 'وجبات'} · <span class="text-protein num">${Math.round(t.p)}g</span> بروتين</span>
+              <span class="ad-bar"><i style="width:${pct}%;background:${dayCal > target * 1.03 ? 'var(--danger)' : 'rgb(var(--primary-rgb))'}"></i></span>
+            </summary>
+            ${open ? `<div class="arch-meals">
+              ${meals.map((m) => { const ts = mealEatenTs(m); return `<button type="button" class="arch-meal" onclick="openEditMealModal('${safeId(m.id)}')"><span class="am-time num">${ts ? escapeHtml(fmtTimeFromTs(ts)) : ''}</span><span class="am-title">${escapeHtml(m.title || 'وجبة')}</span><span class="am-kcal num">${Math.round(num(m.calories))}</span></button>`; }).join('') || '<p class="text-xs text-muted px-2 py-2">لا وجبات مسجلة في هذا اليوم.</p>'}
+              <button type="button" onclick="viewDateFromHistory('${escapeHtml(d)}')" class="btn-ghost arch-open-day text-xs font-bold px-3 py-2 rounded-xl">افتح هذا اليوم في اللوحة</button>
+            </div>` : ''}
+          </details>`;
       }).join('');
+      setHtmlIfChanged(box, html);
     }
+    // A day opens only when tapped; remember which ones are open so a re-render keeps them as they are.
+    function archOpenSet() { return window.__su3rahDaysOpen || (window.__su3rahDaysOpen = new Set()); }
+    document.addEventListener('toggle', (e) => {
+      const el = e.target; if (!el || !el.classList || !el.classList.contains('arch-day')) return;
+      const d = el.dataset.day, S = archOpenSet(); if (el.open === S.has(d)) return;
+      if (el.open) S.add(d); else S.delete(d);
+      renderHistoryView();
+    }, true);
 
     function renderGoalPresets() {
       const container = $id('goal-presets-grid'); if (!container) return;
@@ -4548,6 +4607,7 @@
       $id('btn-save-manual-submit').innerText = 'حفظ الوجبة يدوياً';
       $id('btn-submit-ai-label').innerText = 'حلّل المكونات';
       ['manual-title', 'manual-calories', 'manual-protein', 'manual-carbs', 'manual-fats', 'manual-notes', 'ai-description', 'ai-weight', 'barcode-manual'].forEach((id) => { const el = $id(id); if (el) el.value = ''; });
+      { const mt = $id('manual-time'); if (mt) mt.value = hhmmOf(Date.now()); }
       removeSelectedImage();
       if (typeof MealAsk !== 'undefined') { MealAsk.ctx = null; renderMealAsk(); }
       setEntryMode(['manual', 'barcode', 'label', 'recipe'].includes(state.entryMode) ? state.entryMode : 'ai');
@@ -4563,6 +4623,7 @@
       const put = (id, v) => { const el = $id(id); if (el) el.value = v; };
       put('manual-title', meal.title || ''); put('manual-calories', meal.calories || 0); put('manual-protein', meal.protein || 0);
       put('manual-carbs', meal.carbs || 0); put('manual-fats', meal.fats || 0); put('manual-notes', meal.notes || ''); put('ai-description', meal.title || '');
+      { const ts = mealEatenTs(meal); put('manual-time', ts ? hhmmOf(ts) : ''); }
       loadMealImages(meal);
       setEntryMode('manual');
       showModal('modal-add-meal');
@@ -6179,7 +6240,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const wasEditing = state.isEditing;
       const editing = wasEditing ? state.meals.find((m) => m.id === state.editingMealId) : null;
       const keepBreakdown = editing && Array.isArray(editing.breakdown) && Math.round(num(editing.calories)) === Math.round(cal) && r1(editing.protein) === r1(p);
-      addNewMeal({ title, calories: Math.round(cal), protein_g: p, carbohydrates_g: c, fats_g: f, notes, source: 'إدخال يدوي', sourceKind: keepBreakdown ? editing.sourceKind : 'manual',
+      const eatenAt = eatenAtFor(editing ? editing.date : state.selectedDate, ($id('manual-time') || {}).value);
+      addNewMeal({ title, calories: Math.round(cal), protein_g: p, carbohydrates_g: c, fats_g: f, notes, eatenAt, source: keepBreakdown && editing.source ? editing.source : 'إدخال يدوي', sourceKind: keepBreakdown ? editing.sourceKind : 'manual',
         breakdown: keepBreakdown ? editing.breakdown : null, confidence: keepBreakdown ? editing.confidence : null });
       closeMealModal();
       Sound.mealAdded();
@@ -6200,6 +6262,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           if ('breakdown' in mealData) { if (mealData.breakdown) m.breakdown = mealData.breakdown; else delete m.breakdown; }
           if ('confidence' in mealData) { if (mealData.confidence) m.confidence = mealData.confidence; else delete m.confidence; }
           if (mealData.sourceKind) m.sourceKind = mealData.sourceKind;
+          if (Number(mealData.eatenAt) > 1e11) { m.eatenAt = Number(mealData.eatenAt); m.time = fmtTimeFromTs(m.eatenAt); }
           m.image = state.mealImages[0] || null;
           m.images = state.mealImages.slice();
           m.updatedAt = Date.now();
@@ -6215,8 +6278,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const newMeal = {
         id: 'meal_' + now.getTime(),
         date: mealData.date || state.selectedDate,
-        time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        time: Number(mealData.eatenAt) > 1e11 ? fmtTimeFromTs(mealData.eatenAt) : now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
         createdAt: now.getTime(),
+        ...(Number(mealData.eatenAt) > 1e11 ? { eatenAt: Number(mealData.eatenAt) } : {}),
         title: mealData.title || 'وجبة جديدة',
         calories: Math.round(Number(mealData.calories) || 0),
         protein: r1(mealData.protein_g), carbs: r1(mealData.carbohydrates_g), fats: r1(mealData.fats_g),
@@ -6501,14 +6565,16 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       initNightReminder();
       initTilt();
       if (typeof initGestures === 'function') initGestures();
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-          const newToday = getTodayDateString();
-          if (newToday !== state.todayDate && state.selectedDate === state.todayDate) state.selectedDate = newToday;
-          state.todayDate = newToday;
-          renderApp();
-        }
-      });
+      // A new day must start even if the app stays open on screen across midnight (it used to wait until the app was hidden and shown again).
+      const rollDay = (force) => {
+        const newToday = getTodayDateString();
+        if (newToday === state.todayDate && !force) return;
+        if (newToday !== state.todayDate && state.selectedDate === state.todayDate) state.selectedDate = newToday;
+        state.todayDate = newToday;
+        renderApp();
+      };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) rollDay(true); });
+      setInterval(() => { if (!document.hidden) rollDay(false); }, 30000);
 
       state.booted = true;
       renderThemePicker(); renderCoachSettings();
@@ -7001,7 +7067,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           ${(it.productAlts || []).length ? `<p class="text-[10px] text-primary mt-1 inline-flex items-center gap-1">${ic('package')}${it.productAlts.length + 1} منتجات تطابق — اضغط زر التبديل للاختيار</p>` : ''}
           <div class="flex items-center gap-2 mt-2">
             <input type="range" min="0" max="${max}" step="5" value="${num(it.grams)}" class="flex-1" aria-label="الجرامات" oninput="setConfirmGrams(${i}, this.value, 'range')" />
-            <input type="number" min="0" step="0.5" value="${r1(it.grams)}" class="field !w-20 !py-1.5 text-center font-mono num" aria-label="الكمية" oninput="setConfirmGrams(${i}, this.value, 'num')" />
+            <input inputmode="decimal" type="text" data-num="1" autocomplete="off" min="0" step="0.5" value="${r1(it.grams)}" class="field !w-20 !py-1.5 text-center font-mono num" aria-label="الكمية" oninput="setConfirmGrams(${i}, this.value, 'num')" />
             <span class="text-[11px] text-muted" data-unit>${unitLabel(it.unit)}</span>
           </div>
           ${showState ? `<div class="seg mt-2 !p-1"><button type="button" class="${it.state === 'raw' ? 'is-active' : ''}" onclick="setConfirmState(${i}, 'raw')">نيء (قبل الطبخ)</button><button type="button" class="${it.state !== 'raw' ? 'is-active' : ''}" onclick="setConfirmState(${i}, 'cooked')">مطبوخ</button></div>` : ''}
@@ -7062,7 +7128,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const row = document.querySelector(`#confirm-items [data-ci="${i}"]`);
       if (row) {
         const t = itemTotals(it);
-        if (from === 'range') row.querySelector('input[type="number"]').value = r1(it.grams);
+        if (from === 'range') row.querySelector('input[data-num]').value = r1(it.grams);
         else { const rg = row.querySelector('input[type="range"]'); if (num(rg.max) < it.grams) rg.max = Math.ceil(it.grams * 1.5); rg.value = it.grams; }
         row.querySelector('[data-ck="kcal"]').textContent = `${Math.round(t.kcal)} kcal`;
         row.querySelector('[data-ck="p"]').textContent = `P ${r1(t.p)}`; row.querySelector('[data-ck="c"]').textContent = `C ${r1(t.c)}`; row.querySelector('[data-ck="f"]').textContent = `F ${r1(t.f)}`;
@@ -7459,7 +7525,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           <div class="text-left flex-shrink-0"><span class="num text-lg font-black text-ink">${Math.round(p.per100.kcal)}</span> <span class="text-[10px] text-muted">سعرة/100غ</span></div></div>
           <p class="text-[13px] font-bold text-ink mt-3 mb-2">كم أكلت؟</p>
           <div class="flex flex-wrap gap-2">${opts.map((g) => `<button type="button" class="chip ask-chip" onclick="document.getElementById('barcode-grams').value=${g}">${g === sv ? `حصة (${g}غ)` : g + 'غ'}</button>`).join('')}</div>
-          <div class="flex items-center gap-2 mt-3"><input id="barcode-grams" type="number" inputmode="decimal" min="1" step="1" value="${sv || 100}" class="field !w-28 text-center font-mono num" aria-label="الكمية بالجرام" /><span class="text-xs text-muted">جم</span>
+          <div class="flex items-center gap-2 mt-3"><input id="barcode-grams" type="text" data-num="1" autocomplete="off" inputmode="decimal" min="1" step="1" value="${sv || 100}" class="field !w-28 text-center font-mono num" aria-label="الكمية بالجرام" /><span class="text-xs text-muted">جم</span>
           <button type="button" onclick="confirmBarcodeAmount()" class="btn-gold text-xs px-5 py-2.5 rounded-xl ms-auto inline-flex items-center gap-1.5">${ic('check')}متابعة</button></div>
         </div>`;
     }
@@ -7554,7 +7620,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       $id('recipe-items').innerHTML = RecipeDraft.items.map((it, i) => `
         <div class="tile rounded-xl px-3 py-2 flex items-center gap-2">
           <span class="flex-1 min-w-0 text-xs text-ink truncate">${escapeHtml(it.name_ar)}</span>${pill(it.source, it.sourceName)}
-          <input type="number" class="field !w-20 !py-1 text-center font-mono text-xs" value="${Math.round(num(it.grams))}" oninput="RecipeDraft.items[${i}].grams=+this.value||0;renderRecipeSummary()" aria-label="جرامات" />
+          <input inputmode="decimal" type="text" data-num="1" autocomplete="off" class="field !w-20 !py-1 text-center font-mono text-xs" value="${Math.round(num(it.grams))}" oninput="RecipeDraft.items[${i}].grams=+this.value||0;renderRecipeSummary()" aria-label="جرامات" />
           <button class="icon-btn !w-7 !h-7" onclick="RecipeDraft.items.splice(${i},1);renderRecipeDraft()" aria-label="حذف">${ic('x')}</button>
         </div>`).join('') || '<p class="text-[11px] text-muted">لا توجد مكونات بعد.</p>';
       renderRecipeSummary();
@@ -7588,7 +7654,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       box.innerHTML = list.map((r) => `
         <div class="tile rounded-2xl p-3 flex items-center gap-2">
           <div class="flex-1 min-w-0"><p class="text-sm font-bold text-ink truncate">${escapeHtml(r.name)}</p><p class="text-[10px] text-muted num">${Math.round(r.per100.kcal)} سعرة/100 جم · P ${r.per100.p} · C ${r.per100.c} · F ${r.per100.f}</p></div>
-          <input type="number" min="1" class="field !w-20 !py-1.5 text-center font-mono" placeholder="جم" id="rg-${escapeHtml(r.id)}" aria-label="الجرامات" />
+          <input inputmode="decimal" type="text" data-num="1" autocomplete="off" min="1" class="field !w-20 !py-1.5 text-center font-mono" placeholder="جم" id="rg-${escapeHtml(r.id)}" aria-label="الجرامات" />
           <button class="btn-gold text-xs px-3 py-2 rounded-xl" onclick="logRecipe('${escapeHtml(r.id)}')">سجّل</button>
         </div>`).join('') || '<p class="text-xs text-muted">لا توجد وصفات بعد — أنشئ أول وصفة.</p>';
     }
@@ -7722,7 +7788,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
             <span class="flex items-center gap-1.5">${e.verify ? '<span class="pill pill-estimate">يحتاج تحقق</span>' : ''}${e.recipe ? '<span class="pill pill-table">وصفة USDA</span>' : '<span class="pill pill-table">جدولي</span>'}${e.edited || e.custom ? `<button class="text-[10px] text-muted hover:text-primary" onclick="resetArabicFood('${escapeHtml(e.id)}')">${e.custom ? 'حذف' : 'استعادة'}</button>` : ''}</span>
           </div>
           <div class="grid grid-cols-4 gap-1.5">
-            ${[['kcal', 'سعرة', ''], ['p', 'بروتين', '!text-protein'], ['c', 'كارب', '!text-carbs'], ['f', 'دهون', '!text-fats']].map(([k, l, cls]) => `<label class="block"><span class="label !text-[10px] ${cls}">${l}</span><input type="number" step="0.1" class="field !px-1.5 !py-1 text-center font-mono text-xs" value="${r1(e.per100[k])}" onchange="editArabicFood('${escapeHtml(e.id)}')" data-k="${k}" /></label>`).join('')}
+            ${[['kcal', 'سعرة', ''], ['p', 'بروتين', '!text-protein'], ['c', 'كارب', '!text-carbs'], ['f', 'دهون', '!text-fats']].map(([k, l, cls]) => `<label class="block"><span class="label !text-[10px] ${cls}">${l}</span><input inputmode="decimal" type="text" data-num="1" autocomplete="off" step="0.1" class="field !px-1.5 !py-1 text-center font-mono text-xs" value="${r1(e.per100[k])}" onchange="editArabicFood('${escapeHtml(e.id)}')" data-k="${k}" /></label>`).join('')}
           </div>
           <p class="text-[10px] text-muted mt-1.5">المصدر: ${escapeHtml(e.src)}</p>
         </div>`).join('');
@@ -8283,7 +8349,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       if (r.on && r.remind && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
     }
     const hm = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
-    function mealMinutes(m) { const h = window.su3rahHourOf ? window.su3rahHourOf(m) : null; const ts = num(m.createdAt); if (ts > 1e11) { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); } return h === null ? null : h * 60; }
+    function mealMinutes(m) { const h = window.su3rahHourOf ? window.su3rahHourOf(m) : null; const ts = num(mealEatenTs(m)); if (ts > 1e11) { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); } return h === null ? null : h * 60; }
     function renderRamadanCard() {
       const r = state.x.ramadan || {};
       setVal('ramadan-iftar', r.iftar || '18:00'); setVal('ramadan-suhoor', r.suhoor || '03:30'); setVal('ramadan-split', r.split || 60);
@@ -8293,16 +8359,24 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       card.classList.toggle('hidden', !r.on); if (!r.on) return;
       const T = targets(); const split = (r.split || 60) / 100;
       const ift = hm(r.iftar), suh = hm(r.suhoor);
-      const meals = state.meals.filter((m) => m.date === state.selectedDate);
+      // One fasting NIGHT = iftar on day D + the suhoor that follows it, which is dated D+1 (after midnight).
+      // Bug fixed: it used to pair D's iftar with the suhoor eaten early on D (the previous night).
+      let base = state.selectedDate;
+      { const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes(); if (base === state.todayDate && nowM <= suh + 60) base = addDays(base, -1); }
+      const next = addDays(base, 1);
       let a = 0, b = 0;
-      meals.forEach((m) => { const mm = mealMinutes(m); if (mm !== null && mm <= suh + 60) b += num(m.calories); else a += num(m.calories); });
+      state.meals.forEach((m) => {
+        const mm = mealMinutes(m);
+        if (m.date === base && (mm === null || mm > suh + 60)) a += num(m.calories);
+        else if (m.date === next && mm !== null && mm <= suh + 60) b += num(m.calories);
+      });
       const row = (label, icon, eaten, tgt, time) => `
         <div class="tile rounded-2xl p-3">
           <div class="flex items-center justify-between"><span class="text-xs font-bold text-ink flex items-center gap-1">${ic(icon, 'text-primary')}${label}</span><span class="text-[10px] text-muted num">${time}</span></div>
           <p class="text-lg font-black text-ink num mt-1">${Math.round(eaten)} <span class="text-xs text-muted">/ ${Math.round(tgt)}</span></p>
           <div class="bar-track !h-1.5 mt-1.5"><div class="bar-fill" style="width:${Math.min(100, eaten / (tgt || 1) * 100)}%;background:var(--ring-gradient)"></div></div>
         </div>`;
-      card.innerHTML = `<div class="flex items-center justify-between mb-3"><h3 class="font-bold text-ink flex items-center gap-1.5">${ic('crescent', 'text-primary')}رمضان كريم</h3><span class="text-[10px] text-muted">إفطار ${Math.round(split * 100)}% · سحور ${Math.round((1 - split) * 100)}%</span></div>
+      card.innerHTML = `<div class="flex items-center justify-between mb-3"><h3 class="font-bold text-ink flex items-center gap-1.5">${ic('crescent', 'text-primary')}رمضان كريم</h3><span class="text-[10px] text-muted">ليلة ${prettyDate(base, { weekday: 'long', day: 'numeric', month: 'long' })} · إفطار ${Math.round(split * 100)}% · سحور ${Math.round((1 - split) * 100)}%</span></div>
         <div class="grid grid-cols-2 gap-3">${row('الإفطار', 'sunset', a, T.cal * split, r.iftar || '')}${row('السحور', 'moon', b, T.cal * (1 - split), r.suhoor || '')}</div>`;
     }
     function checkRamadanReminders(now) {
@@ -8671,8 +8745,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // ---------- Memory documents ----------
     // Hour of a meal: numeric createdAt (new meals) → localized time string ("08:30 ص", "٠٨:٣٠ م", "8:30 PM") → timestamp in id.
     function hourOf(m) {
-      const ts = Number(m.createdAt || m.timestamp);
-      if (ts > 1e11) { const d = new Date(ts); if (!isNaN(d)) return d.getHours(); }
+      const ts = mealEatenTs(m);
+      if (ts) { const d = new Date(ts); if (!isNaN(d)) return d.getHours(); }
       const t = String(m.time || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
       const mm = t.match(/(\d{1,2})\s*[:：.]\s*(\d{2})/);
       if (mm) {
@@ -8762,7 +8836,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // ---------- Pattern engine (local stats + semantic retrieval + Gemini) ----------
     const SWEET = /حلو|سكر|شوكولا|كيك|دونات|بسكويت|آيس|ايس|كنافة|بقلاو|عصير|مشروب غازي|بيبسي|كولا|حلاو|تمر|كوكيز|candy|sugar|cake|choc|donut|soda|cookie|ice cream|dessert/i;
     function localStats() {
-      const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+      const since = getFormattedDate(new Date(Date.now() - 30 * 864e5));
       const meals = state.meals.filter((m) => (m.date || '') >= since);
       const byDay = {};
       meals.forEach((m) => { (byDay[m.date] ||= []).push(m); });
@@ -9785,7 +9859,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       const out = el('account-out'), inn = el('account-in'), w = el('welcome-signin'), hs = el('hdr-signin'), ha = el('hdr-avatar');
       if (out) out.classList.toggle('hidden', !!me);
       if (inn) inn.classList.toggle('hidden', !me);
-      if (w) w.classList.toggle('hidden', !!me);
+      if (w) w.classList.add('hidden'); // the header button already offers sign-in; a second link under the greeting was clutter
       if (hs) { hs.classList.toggle('hidden', !!me); hs.classList.toggle('inline-flex', !me); }
       if (ha) {
         ha.classList.toggle('hidden', !me);
