@@ -414,7 +414,21 @@
     #ptr.spin .ico { animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ---------- Splash: simple elegant fade-in ---------- */
+
+    /* ---------- The real logo lettering (brand/*.png used as a mask, so it takes the theme's colour) ---------- */
+    .wm { display: inline-block; aspect-ratio: 690 / 287; background: rgb(var(--text-rgb));
+      -webkit-mask: url("brand/wordmark-ivory.png") center / contain no-repeat; mask: url("brand/wordmark-ivory.png") center / contain no-repeat; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    /* Splash: the lettering is written right-to-left, then the ضمّة drops into place */
+    #splash .sw { position: relative; width: 230px; aspect-ratio: 690 / 287; }
+    #splash .sw i { position: absolute; inset: 0; background: rgb(var(--text-rgb)); }
+    #splash .sw .b { -webkit-mask: url("brand/wm-body-ivory.png") center / contain no-repeat; mask: url("brand/wm-body-ivory.png") center / contain no-repeat; animation: swRev 1s cubic-bezier(.4,0,.2,1) both; }
+    #splash .sw .d { -webkit-mask: url("brand/wm-damma-ivory.png") center / contain no-repeat; mask: url("brand/wm-damma-ivory.png") center / contain no-repeat; transform-origin: 84.25% 21.79%; animation: swDrop 1s .8s cubic-bezier(.2,.8,.2,1) both; }
+    #splash .glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, var(--glow), transparent 65%); animation: splashIn 1.2s var(--ease) both; pointer-events: none; }
+    @keyframes swRev { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+    @keyframes swDrop { 0% { opacity: 0; transform: translateY(-28px) rotate(-14deg); } 45% { opacity: 1; } 70% { transform: translateY(2px) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { #splash .sw i, #splash .glow { animation: none !important; } }
+    /* ---------- Splash ---------- */
     #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
       background: var(--bg); transition: opacity 300ms var(--ease), visibility 300ms; }
     #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -631,6 +645,7 @@
 
     /* ================= Home ================= */
     .brand-logo { width: 34px; height: 34px; border-radius: 10px; }
+    .brand-wm { height: 34px; display: block; }
     @media (max-width: 520px) { .brand-sub { display: none; } }
     .brand-name { color: var(--primary-ink); font-size: 1.8rem; line-height: 1.3; }
     #dashboard-greeting-title { font-size: 1.45rem; font-weight: 600; }
@@ -728,8 +743,8 @@
     .ui-coach-settings-link:hover { color: var(--text); }
     /* Start state: shown only while the chat has no message from you (the stored greeting stays in the data, hidden here) */
     .coach-empty { display: none; }
-    #tab-chat:has(#chat-quick:not(.hidden)) .coach-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; min-height: 100%; padding: 24px 20px; }
-    #tab-chat:has(#chat-quick:not(.hidden)) #chat-messages-container { display: none; }
+    #tab-chat[data-empty="1"] .coach-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; min-height: 100%; padding: 24px 20px; }
+    #tab-chat[data-empty="1"] #chat-messages-container { display: none; }
     .coach-empty-logo { position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
     .coach-empty-logo svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: coachBreathe 5s ease-in-out infinite; }
     .coach-empty-logo img { width: 112px; height: 112px; border-radius: 30px; object-fit: cover; position: relative; }
@@ -847,7 +862,7 @@
     .ui-weekly-bars button > span.rounded-t-lg { border-radius: 6px; background: var(--primary) !important; }
     .ui-weekly-bars button > span.rounded-t-lg[style*="danger"] { background: rgb(var(--danger-rgb)) !important; }
     .ui-weekly-bars .ui-bar-pct, .ui-weekly-bars button > span:last-child { font-size: 10px; }
-    #badges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    #badges-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 20px 8px; }
     #badges-grid > .tile { background: transparent; border-radius: 14px; padding: 10px; }
     #badges-grid > .tile.opacity-60 { opacity: 1; background: rgb(var(--surface-2-rgb)); border-color: transparent; color: var(--text-muted); }
     #badges-grid > .tile .ico-lg { width: 20px; height: 20px; }
@@ -984,6 +999,62 @@
     #set-sync #btn-sync-now { display: none; }   /* the «مزامنة الآن» row above is the same button */
     .ui-sync-signed-out { display: none; padding: 16px; border-radius: 18px; background: rgb(var(--surface-1-rgb) / .88); }
     #set-sync:has(#sync-box.hidden) .ui-sync-signed-out { display: block; }
+    /* ---------- Coach v15.4: «كابتن» + logo on top; 3 options that fold into a small button on the right ---------- */
+    #tab-chat .app-header .icon-btn { border-color: transparent; background: transparent; }
+    .ui-coach-title { display: inline-flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 500; color: var(--text); margin: 0; }
+    .coach-wm { height: 27px; }
+    .coach-empty-wm { width: 108px; position: relative; }
+    .coach-tray[data-open="0"] { display: none; }
+    .coach-tray[data-open="1"] { animation: trayIn .28s var(--ease) both; }
+    @keyframes trayIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    #chat-quick { flex-wrap: nowrap !important; justify-content: flex-start !important; }
+    .coach-tray-btn { width: 44px; height: 44px; margin-bottom: 6px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text); border: 1px solid var(--border-strong); background: rgb(var(--surface-1-rgb) / .92); }
+    .coach-tray-btn .ico { transition: transform .3s var(--ease); }
+    .coach-tray-btn[aria-expanded="true"] .ico { transform: rotate(45deg); }
+    .ui-coach-settings-link { display: none !important; }
+    /* Thinking: the logo lettering with light passing through it */
+    .wm-think { position: relative; display: inline-block; width: 58px; aspect-ratio: 690 / 287; flex-shrink: 0; }
+    .wm-think::before, .wm-think::after { content: ''; position: absolute; inset: 0; -webkit-mask: url("brand/wordmark-ivory.png") center / contain no-repeat; mask: url("brand/wordmark-ivory.png") center / contain no-repeat; }
+    .wm-think::before { background: rgb(var(--text-rgb) / .3); }
+    .wm-think::after { background: linear-gradient(100deg, transparent 30%, rgb(var(--text-rgb)) 50%, transparent 70%) 0 0 / 250% 100%; animation: wmShine 1.6s linear infinite; }
+    @keyframes wmShine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) { .wm-think::after { animation: none; background: rgb(var(--text-rgb) / .7); } .coach-tray[data-open="1"], .coach-tray-btn .ico { animation: none; transition: none; } }
+    /* ---------- Progress v15.4 (the prototype layout) ---------- */
+    .prog { display: flex; flex-direction: column; gap: 26px; }
+    .prog-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+    .prog-title { font-size: 30px; font-weight: 600; margin: 0; color: var(--text); }
+    .prog-pill { font-size: 12px; color: var(--text-muted); border: 1px solid var(--border-strong); border-radius: 999px; padding: 6px 13px; }
+    .prog-cards > div { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; text-align: right !important; }
+    .prog-cards .tile { background: rgb(var(--surface-1-rgb) / .9) !important; border: 1px solid var(--border) !important; border-radius: 22px !important; padding: 18px 16px !important; }
+    .prog-cards .tile p:first-child { font-size: 13px !important; color: var(--text-muted) !important; }
+    .prog-cards .tile p:last-child { font-size: 30px !important; font-weight: 300 !important; margin-top: 6px !important; color: var(--text) !important; letter-spacing: .02em; }
+    .prog-cards .tile p.prog-word { font-size: 24px !important; font-weight: 500 !important; }
+    .prog-cards .tile small { font-size: 13px; color: var(--text-faint); font-weight: 400; margin-inline-start: 4px; }
+    .prog-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 0 2px; }
+    .prog-sec-h h3 { font-size: 20px; font-weight: 600; margin: 0; color: var(--text); }
+    .prog-note { font-size: 12px; color: var(--text-muted); }
+    .prog-card { background: rgb(var(--surface-1-rgb) / .9); border: 1px solid var(--border); border-radius: 22px; padding: 16px; }
+    .prog-btn { border-radius: 999px !important; padding: 0 18px; min-height: 40px; font-size: 13px; }
+    .prog-w-input { min-height: 40px !important; border-radius: 999px !important; padding: 0 8px !important; }
+    /* bars: tall rounded columns, value on top, dashed goal line, today in the accent, over the goal in coral */
+    .prog-bars .pb { position: relative; display: flex; align-items: flex-end; gap: 8px; height: 230px; padding-top: 26px; }
+    .prog-bars .pb-goal { position: absolute; left: 0; right: 0; border-top: 1.5px dashed rgb(var(--text-rgb) / .28); pointer-events: none; }
+    .prog-bars .pb-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+    .prog-bars .pb-v { font-size: 11px; color: var(--text-muted); }
+    .prog-bars .pb-bar { width: 100%; max-width: 26px; border-radius: 999px; background: rgb(var(--surface-3-rgb)); transition: height .5s var(--ease); }
+    .prog-bars .pb-col.today .pb-bar { background: rgb(var(--primary-rgb)); }
+    .prog-bars .pb-col.over .pb-bar { background: #EF8354; }
+    .prog-bars .pb-d { font-size: 11px; color: var(--text-muted); }
+    .prog-bars .pb-col.today .pb-d { color: var(--text); font-weight: 600; }
+    .prog-heat { gap: 6px !important; }
+    .prog-heat > * { border-radius: 7px !important; }
+    .prog-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 8px; }
+    .prog-badge { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+    .prog-badge .ring { width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgb(var(--primary-rgb)); box-shadow: inset 0 0 0 5px rgb(var(--bg-rgb)), inset 0 0 0 6px rgb(var(--primary-rgb) / .35); color: var(--text); }
+    .prog-badge.off .ring { border-color: rgb(var(--text-rgb) / .18); box-shadow: inset 0 0 0 5px rgb(var(--bg-rgb)), inset 0 0 0 6px rgb(var(--text-rgb) / .08); color: var(--text-faint); }
+    .prog-badge p { margin: 0; font-size: 12px; color: var(--text); }
+    .prog-badge.off p { color: var(--text-muted); }
   </style>
   <script>
     /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
@@ -1070,12 +1141,12 @@
   </script>
 
   <!-- ================= SPLASH (simple fade-in, ≤ 1.2 s) ================= -->
-  <div id="splash" role="status" aria-label="جاري تحميل سُعرة">
-    <img src="icon.png" alt="" class="logo" />
-    <div class="word">سُعرة</div>
-    <div class="tag">المتتبع الذكي للمغذيات والماكروز</div>
+  <div id="splash" role="status" aria-label="جاري تحميل سُعرة" onclick="this.classList.add('hide')">
+    <span class="glow" aria-hidden="true"></span>
+    <div class="sw" aria-hidden="true"><i class="b"></i><i class="d"></i></div>
   </div>
-  <script>setTimeout(function () { var s = document.getElementById('splash'); if (s) s.classList.add('hide'); }, 900);</script>
+  <script>(function () { var s = document.getElementById('splash'); var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () { if (s) s.classList.add('hide'); }, still ? 700 : 2100); })();</script>
 
   <!-- ================= ICON SPRITE (Lucide-style thin line, coloured by currentColor) ================= -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1178,7 +1249,7 @@
       <div class="brand">
         <img id="nav-brand-img" src="icon.png" alt="شعار سُعرة" class="brand-logo" />
         <div class="brand-copy">
-          <h1 class="brand-name" id="brand-name">سُعرة</h1>
+          <h1 class="brand-name" id="brand-name"><span class="sr-only">سُعرة</span><span class="wm brand-wm" aria-hidden="true"></span></h1>
           <p class="brand-sub" id="brand-sub">المتتبع الذكي للمغذيات والماكروز</p>
         </div>
       </div>
@@ -1348,68 +1419,48 @@
 
     <!-- ---------------- TAB 2: PROGRESS (history, weight, heatmap, weekly, badges) ---------------- -->
     <div id="tab-history" class="tab-content">
-      <div class="space-y-5">
-        <div class="px-1">
-          <p class="eyebrow" dir="ltr">Progress</p>
-          <h2 class="text-2xl font-bold text-ink mt-1">التقدم والأرشيف</h2>
+      <div class="prog">
+        <div class="prog-head">
+          <h2 class="prog-title">التقدّم</h2>
+          <span class="prog-pill">آخر ٧ أيام</span>
         </div>
 
-        <!-- UI v3: fixed summary (the same four weekly numbers), then sections that open on tap. Same elements and ids. -->
-        <div id="progress-summary" class="ui-prog-summary"></div>
-        <details class="ui-acc" open id="acc-week-bars">
-          <summary class="ui-acc-sum"><span>السعرات هذا الأسبوع</span></summary>
-          <div class="ui-acc-body">
-            <div id="weekly-bars" class="ui-weekly-bars"></div>
-          </div>
-        </details>
-        <details class="ui-acc">
-          <summary class="ui-acc-sum"><span>الوزن</span></summary>
-          <div class="ui-acc-body">
-            <!-- Weight -->
-            <div class="lux-card rounded-3xl p-5" id="weight-card">
-              <div class="flex items-start justify-between gap-3 flex-wrap">
-                <div>
-                  <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-scale"/></svg>الوزن</h3>
-                  <p class="text-[11px] text-muted mt-0.5">متوسط متحرك 7 أيام · <span id="weight-week-change" class="num font-bold">—</span></p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <input id="weight-input" type="text" data-num="1" autocomplete="off" step="0.1" inputmode="decimal" placeholder="كجم" class="field !w-24 text-center font-mono font-bold num" aria-label="وزن اليوم بالكيلو" />
-                  <button onclick="logWeightToday()" class="btn-gold text-xs px-4 py-2.5 rounded-xl inline-flex items-center gap-1"><svg class="ico"><use href="#i-check"/></svg>سجّل اليوم</button>
-                </div>
-              </div>
-              <div id="weight-chart" class="mt-4 min-h-[150px]"></div>
-              <div id="tdee-box" class="mt-3"></div>
+        <!-- v15.4: the prototype layout — open sections, the archive and the weekly report stay folded until tapped. Same ids. -->
+        <div id="progress-summary" class="ui-prog-summary prog-cards"></div>
+
+        <section class="prog-sec" id="acc-week-bars">
+          <div class="prog-sec-h"><h3>السعرات هذا الأسبوع</h3><span id="prog-goal-note" class="prog-note num"></span></div>
+          <div id="weekly-bars" class="ui-weekly-bars prog-bars"></div>
+        </section>
+
+        <section class="prog-sec">
+          <div class="prog-sec-h"><h3>الوزن</h3>
+            <div class="flex items-center gap-2">
+              <input id="weight-input" type="text" data-num="1" autocomplete="off" inputmode="decimal" placeholder="كجم" class="field !w-20 text-center num prog-w-input" aria-label="وزن اليوم بالكيلو" />
+              <button onclick="logWeightToday()" class="btn-gold prog-btn">سجّل اليوم</button>
             </div>
           </div>
-        </details>
-        <details class="ui-acc">
-          <summary class="ui-acc-sum"><span>خريطة الالتزام (12 أسبوعاً)</span></summary>
-          <div class="ui-acc-body">
-            <!-- Heatmap -->
-            <div class="lux-card rounded-3xl p-5">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <h3 class="font-bold text-ink flex items-center gap-1.5"><svg class="ico text-primary"><use href="#i-flame"/></svg>خريطة الالتزام (12 أسبوع)</h3>
-                <span class="text-[10px] text-muted">الشدة = القرب من الهدف</span>
-              </div>
-              <div class="overflow-x-auto no-scrollbar"><div id="heatmap" class="heat min-w-[300px]"></div></div>
-              <div class="flex items-center justify-end gap-1.5 mt-2 text-[10px] text-muted">أبعد<span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.15)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.45)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.9)"></span>أقرب</div>
-            </div>
+          <div class="prog-card" id="weight-card">
+            <p class="text-[11px] text-muted mb-1">متوسط متحرك 7 أيام · <span id="weight-week-change" class="num font-bold">—</span></p>
+            <div id="weight-chart" class="min-h-[150px]"></div>
           </div>
-        </details>
-        <details class="ui-acc">
-          <summary class="ui-acc-sum"><span>الإنجازات</span></summary>
-          <div class="ui-acc-body">
-            <!-- Achievements -->
-            <div class="lux-card rounded-3xl p-5">
-              <h3 class="section-title font-bold text-ink mb-4"><svg class="ico text-primary"><use href="#i-trophy"/></svg>الإنجازات</h3>
-              <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-            </div>
-          </div>
-        </details>
+          <div id="tdee-box" class="mt-3"></div>
+        </section>
+
+        <section class="prog-sec">
+          <div class="prog-sec-h"><h3>خريطة الالتزام</h3><span class="prog-note">١٢ أسبوعاً</span></div>
+          <div class="overflow-x-auto no-scrollbar"><div id="heatmap" class="heat prog-heat min-w-[300px]"></div></div>
+          <div class="flex items-center justify-end gap-1.5 mt-2 text-[10px] text-muted">أبعد<span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.15)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.5)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.95)"></span>أقرب للهدف</div>
+        </section>
+
+        <section class="prog-sec">
+          <div class="prog-sec-h"><h3>الإنجازات</h3></div>
+          <div id="badges-grid" class="prog-badges"></div>
+        </section>
+
         <details class="ui-acc">
           <summary class="ui-acc-sum"><span>التقرير الأسبوعي</span></summary>
           <div class="ui-acc-body">
-            <!-- Weekly report -->
             <div class="lux-card rounded-3xl p-5" id="weekly-card"></div>
           </div>
         </details>
@@ -1434,12 +1485,8 @@
               <button onclick="switchTab('dashboard')" class="icon-btn flex-shrink-0" aria-label="العودة للرئيسية" title="الرئيسية"><svg class="ico ico-lg"><use href="#i-arrow-r"/></svg></button>
               <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('h-coach');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" data-set-open="set-coach" class="icon-btn" aria-label="إعدادات المدرب" title="إعدادات المدرب"><svg class="ico ico-lg"><use href="#i-sliders"/></svg></button>
             </div>
-            <div class="flex items-center gap-2.5 min-w-0 flex-1 justify-center">
-              <img src="icon.png" alt="" class="w-9 h-9 rounded-xl border border-line/10 flex-shrink-0 object-cover" />
-              <div class="min-w-0 flex flex-col items-start">
-                <span class="ui-coach-title leading-tight">كابتن <span class="brand-name !text-[1.15rem]">سُعرة</span></span>
-                <span class="text-[11px] text-muted leading-tight">مدربك للتغذية واللياقة</span>
-              </div>
+            <div class="flex items-center min-w-0 flex-1 justify-center">
+              <h2 class="ui-coach-title">كابتن <span class="sr-only">سُعرة</span><span class="wm coach-wm" aria-hidden="true"></span></h2>
             </div>
             <div class="flex items-center flex-shrink-0">
               <button onclick="openChatHistoryDrawer()" class="icon-btn" aria-label="المحادثات السابقة" title="المحادثات السابقة"><svg class="ico ico-lg"><use href="#i-list"/></svg></button>
@@ -1450,7 +1497,7 @@
           <div id="coach-empty" class="coach-empty">
             <div class="coach-empty-logo">
               <svg class="coach-wave" viewBox="0 0 200 200" fill="none" aria-hidden="true"><circle cx="100" cy="100" r="72" stroke-width="1.2" class="cw-base"/><path class="cw-2" stroke-width="1.2" d="M174.9 100.0 L174.9 103.3 L174.0 106.5 L172.5 109.6 L170.7 112.5 L168.7 115.2 L167.1 118.0 L165.8 120.7 L165.1 123.7 L164.8 126.8 L164.8 130.2 L164.6 133.7 L164.2 137.1 L163.1 140.2 L161.4 143.0 L159.0 145.3 L156.1 147.1 L153.0 148.6 L149.9 149.9 L146.9 151.2 L144.4 152.9 L142.1 154.9 L140.2 157.4 L138.3 160.2 L136.4 163.0 L134.2 165.6 L131.6 167.8 L128.7 169.3 L125.5 170.0 L122.1 170.0 L118.6 169.6 L115.3 169.0 L112.1 168.5 L109.0 168.4 L106.0 168.9 L103.1 169.9 L100.0 171.2 L96.8 172.6 L93.6 173.6 L90.2 174.1 L87.0 173.9 L83.9 172.8 L81.0 171.0 L78.3 168.8 L75.8 166.5 L73.4 164.3 L70.8 162.6 L68.1 161.3 L65.1 160.5 L61.8 159.9 L58.4 159.4 L55.1 158.6 L52.0 157.2 L49.3 155.3 L47.2 152.8 L45.7 149.7 L44.6 146.5 L43.8 143.1 L42.9 140.0 L41.7 137.1 L40.2 134.5 L38.1 132.2 L35.7 130.0 L33.1 127.7 L30.7 125.2 L28.8 122.4 L27.6 119.4 L27.1 116.2 L27.4 112.8 L28.2 109.5 L29.3 106.2 L30.3 103.0 L30.9 100.0 L31.0 97.0 L30.6 93.9 L29.8 90.8 L28.9 87.5 L28.2 84.1 L28.0 80.7 L28.5 77.4 L29.8 74.4 L31.8 71.7 L34.2 69.3 L36.9 67.2 L39.5 65.1 L41.7 62.8 L43.4 60.4 L44.8 57.6 L45.8 54.5 L46.8 51.3 L48.0 48.0 L49.7 45.1 L51.8 42.6 L54.5 40.7 L57.6 39.4 L61.0 38.7 L64.4 38.3 L67.7 37.9 L70.8 37.3 L73.6 36.2 L76.2 34.7 L78.8 32.7 L81.4 30.5 L84.1 28.4 L87.1 26.7 L90.2 25.7 L93.5 25.5 L96.8 26.0 L100.0 27.2 L103.1 28.7 L106.1 30.2 L109.0 31.4 L112.0 32.0 L115.0 32.2 L118.2 31.9 L121.6 31.5 L125.1 31.2 L128.5 31.3 L131.7 32.1 L134.6 33.6 L137.1 35.8 L139.2 38.5 L141.0 41.4 L142.7 44.3 L144.5 46.9 L146.6 49.1 L149.1 50.9 L151.9 52.5 L154.9 53.9 L158.0 55.5 L160.8 57.4 L163.2 59.7 L164.9 62.5 L165.8 65.7 L166.2 69.1 L166.2 72.6 L166.1 76.0 L166.1 79.1 L166.6 82.1 L167.7 85.0 L169.2 87.8 L171.0 90.7 L172.7 93.6 L174.1 96.8Z"/><path class="cw-1" stroke-width="2" d="M172.0 100.0 L173.3 103.2 L174.3 106.5 L174.9 109.9 L175.1 113.2 L174.7 116.6 L173.7 119.8 L172.3 122.8 L170.4 125.6 L168.1 128.2 L165.6 130.6 L163.0 132.8 L160.4 134.9 L157.9 136.9 L155.6 139.0 L153.6 141.1 L151.8 143.4 L150.1 145.9 L148.7 148.7 L147.2 151.6 L145.8 154.6 L144.2 157.6 L142.4 160.5 L140.3 163.3 L137.9 165.7 L135.3 167.8 L132.3 169.3 L129.1 170.4 L125.8 170.9 L122.4 171.0 L118.9 170.7 L115.5 170.1 L112.2 169.4 L109.0 168.7 L106.0 168.1 L103.0 167.6 L100.0 167.5 L97.0 167.6 L94.0 168.1 L91.0 168.7 L87.8 169.4 L84.5 170.1 L81.1 170.7 L77.6 171.0 L74.2 170.9 L70.9 170.4 L67.7 169.3 L64.7 167.8 L62.1 165.7 L59.7 163.3 L57.6 160.5 L55.8 157.6 L54.2 154.6 L52.8 151.6 L51.3 148.7 L49.9 145.9 L48.2 143.4 L46.4 141.1 L44.4 139.0 L42.1 136.9 L39.6 134.9 L37.0 132.8 L34.4 130.6 L31.9 128.2 L29.6 125.6 L27.7 122.8 L26.3 119.8 L25.3 116.6 L24.9 113.2 L25.1 109.9 L25.7 106.5 L26.7 103.2 L28.0 100.0 L29.4 96.9 L30.8 93.9 L32.2 91.1 L33.3 88.2 L34.1 85.4 L34.7 82.5 L35.0 79.5 L35.1 76.4 L35.1 73.1 L35.1 69.7 L35.3 66.3 L35.7 62.9 L36.5 59.5 L37.7 56.4 L39.3 53.5 L41.4 50.9 L44.0 48.7 L46.8 46.8 L50.0 45.4 L53.2 44.2 L56.5 43.3 L59.8 42.6 L62.9 41.8 L65.9 41.0 L68.8 40.0 L71.5 38.8 L74.0 37.3 L76.6 35.6 L79.1 33.6 L81.7 31.6 L84.4 29.5 L87.2 27.6 L90.2 25.9 L93.4 24.6 L96.7 23.8 L100.0 23.5 L103.3 23.8 L106.6 24.6 L109.8 25.9 L112.8 27.6 L115.6 29.5 L118.3 31.6 L120.9 33.6 L123.4 35.6 L126.0 37.3 L128.5 38.8 L131.2 40.0 L134.1 41.0 L137.1 41.8 L140.2 42.6 L143.5 43.3 L146.8 44.2 L150.0 45.4 L153.2 46.8 L156.0 48.7 L158.6 50.9 L160.7 53.5 L162.3 56.4 L163.5 59.5 L164.3 62.9 L164.7 66.3 L164.9 69.7 L164.9 73.1 L164.9 76.4 L165.0 79.5 L165.3 82.5 L165.9 85.4 L166.7 88.2 L167.8 91.1 L169.2 93.9 L170.6 96.9Z"/></svg>
-              <img src="icon.png" alt="شعار سُعرة" />
+              <span class="wm coach-empty-wm" role="img" aria-label="سُعرة"></span>
             </div>
             <h2 class="coach-empty-title">ماذا أكلت اليوم يا <span id="coach-empty-name"></span>؟</h2>
             <p class="coach-empty-sub">اكتب ما أكلته، أو اختر اقتراحاً بالأسفل.</p>
@@ -1458,22 +1505,17 @@
           <div id="chat-messages-container" class="px-4 py-6 space-y-6 max-w-3xl mx-auto w-full" aria-live="polite"></div>
         </div>
         <div class="max-w-3xl mx-auto w-full px-3 pt-1" style="padding-bottom:calc(.75rem + env(safe-area-inset-bottom))">
-          <div id="chat-quick" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
-            <button onclick="sendQuickPrompt('حلل يومي بالتفصيل')" class="chip"><svg class="ico"><use href="#i-chart"/></svg>حلل يومي</button>
-            <button onclick="sendQuickPrompt('وش أتعشى بالماكروز المتبقية؟ اعطني وصفة كاملة')" class="chip"><svg class="ico"><use href="#i-utensils"/></svg>عشاء بالمتبقي</button>
-            <button onclick="sendQuickPrompt('صمم لي تمرين اليوم مع الجولات والتكرارات')" class="chip"><svg class="ico"><use href="#i-dumbbell"/></svg>تمرين اليوم</button>
-            <button onclick="sendQuickPrompt('كيف أقفل البروتين اليوم؟')" class="chip"><svg class="ico"><use href="#i-target"/></svg>تقفيل البروتين</button>
-          </div>
-          <div id="chat-actions" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" aria-label="إجراءات سريعة">
-            <button type="button" onclick="coachChip('product')" class="chip ui-act-chip"><svg class="ico"><use href="#i-package"/></svg>أضف منتج</button>
-            <button type="button" onclick="coachChip('recipe')" class="chip ui-act-chip"><svg class="ico"><use href="#i-chef"/></svg>أضف وصفة</button>
-            <button type="button" onclick="coachChip('meal')" class="chip ui-act-chip"><svg class="ico"><use href="#i-plus"/></svg>أضف وجبة</button>
-            <button type="button" onclick="coachChip('sync')" class="chip ui-act-chip"><svg class="ico"><use href="#i-refresh"/></svg>مزامنة الآن</button>
-            <button type="button" onclick="coachChip('export')" class="chip ui-act-chip"><svg class="ico"><use href="#i-download"/></svg>تصدير نسخة</button>
-            <button type="button" onclick="coachChip('goals')" class="chip ui-act-chip"><svg class="ico"><use href="#i-target"/></svg>الأهداف</button>
+          <div id="coach-tray" class="coach-tray" data-open="1">
+            <div id="chat-quick" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" aria-label="اقتراحات">
+              <button onclick="sendQuickPrompt('حلل يومي بالتفصيل')" class="chip">حلّل يومي</button>
+              <button onclick="sendQuickPrompt('وش أتعشى بالماكروز المتبقية؟ اعطني وصفة كاملة')" class="chip">عشاء بالمتبقّي</button>
+              <span id="chat-actions" class="contents"><button type="button" onclick="coachChip('meal')" class="chip ui-act-chip">أضف وجبة</button></span>
+            </div>
           </div>
           <div id="chat-attachments" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-2"></div>
-          <div class="composer relative flex items-end gap-1 p-1.5">
+          <div class="flex items-end gap-2">
+          <button type="button" id="btn-coach-tray" onclick="setCoachTray()" class="coach-tray-btn" aria-controls="coach-tray" aria-expanded="true" aria-label="الاقتراحات والإضافات" title="الاقتراحات والإضافات"><svg class="ico ico-lg"><use href="#i-plus"/></svg></button>
+          <div class="composer relative flex-1 min-w-0 flex items-end gap-1 p-1.5">
             <div class="relative flex-shrink-0">
               <button type="button" id="btn-chat-attach" onclick="toggleAttachMenu()" class="composer-btn" aria-label="إرفاق صورة أو ملاحظة صوتية" aria-haspopup="true" aria-expanded="false"><svg class="ico ico-lg"><use href="#i-plus"/></svg></button>
               <div id="chat-attach-menu" class="attach-menu hidden" role="menu">
@@ -1487,6 +1529,7 @@
             <button type="button" id="btn-mic-chat" onclick="toggleFieldVoice('chat')" class="composer-btn" aria-label="إملاء صوتي بالعربي" title="إملاء صوتي"><svg class="ico ico-lg"><use href="#i-mic"/></svg></button>
             <button onclick="startLiveCall()" class="icon-btn ui-call-btn" aria-label="مكالمة صوتية مع سُعرة" title="مكالمة مباشرة"><svg class="ico ico-lg"><use href="#i-wave"/></svg></button>
             <button type="button" id="btn-chat-send" onclick="composerPrimary()" class="composer-btn solid" aria-label="إرسال"><svg class="ico ico-lg flip-rtl"><use href="#i-send"/></svg></button>
+          </div>
           </div>
           <div id="voice-note-bar" class="hidden composer mt-2 flex items-center gap-3 px-3 py-2">
             <span class="rec-dot" aria-hidden="true"></span><span class="text-sm font-bold">يسجّل ملاحظة صوتية</span><span id="voice-note-time" class="num text-sm text-muted">0:00</span>
@@ -1567,7 +1610,7 @@
           <p class="ui-group-title" role="heading" aria-level="2">المزامنة</p>
           <div class="ui-set-card">
             <button type="button" class="ui-set-row" data-set-open="set-sync"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="ui-set-name">حالة المزامنة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-            <button type="button" class="ui-set-row" data-set-open="set-sync"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg></span><span class="ui-set-name">مزامنة الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" data-set-open="set-sync" onclick="setTimeout(() => window.Su3rahSync && Su3rahSync.syncNow({ interactive: true }), 50)"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg></span><span class="ui-set-name">مزامنة الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">النسخ الاحتياطي</p>
           <div class="ui-set-card">
@@ -4828,7 +4871,7 @@
     }
     function thinkingHtml() {
       if (state.streamingText) return `<div class="msg-ai" aria-label="سُعرة يكتب"><img class="avatar" src="icon.png" alt="" /><div class="ai-body"><div id="streaming-bubble" class="md bubble-coach caret" dir="auto">${renderMarkdown(state.streamingText)}</div></div></div>`;
-      return `<div class="msg-ai bubble-new" aria-label="سُعرة يكتب"><img class="avatar" src="icon.png" alt="" /><div class="ai-body flex items-center gap-3 pt-1.5"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><span id="thinking-label" class="text-[13px] text-muted">${escapeHtml(state.chatThinkingLabel || 'سُعرة يكتب…')}</span></div></div>`;
+      return `<div class="msg-ai bubble-new" aria-label="سُعرة يكتب"><img class="avatar" src="icon.png" alt="" /><div class="ai-body flex items-center gap-3 pt-1.5"><span class="wm-think" aria-hidden="true"></span><span id="thinking-label" class="text-[13px] text-muted">${escapeHtml(state.chatThinkingLabel || 'سُعرة يكتب…')}</span></div></div>`;
     }
     function renderActiveChat() {
       const container = $id('chat-messages-container'); if (!container) return;
@@ -4839,7 +4882,9 @@
       let lastAi = -1; session.messages.forEach((m, i) => { if (m.role !== 'user') lastAi = i; });
       container.innerHTML = session.messages.map((msg, idx) => msg.role === 'user' ? renderUserMsg(msg, idx, animateLast && idx === n - 1)
         : renderAiMsg(msg, idx, idx === lastAi && idx === n - 1 && !state.isChatThinking, animateLast && idx === n - 1)).join('') + (state.isChatThinking ? thinkingHtml() : '');
-      const quick = $id('chat-quick'); if (quick) quick.classList.toggle('hidden', session.messages.filter((m) => m.role === 'user').length > 0);
+      // Empty conversation → the welcome screen with the tray open; once you talk, the tray folds into its small button.
+      const tabEl = $id('tab-chat'), empty = session.messages.filter((m) => m.role === 'user').length === 0;
+      if (tabEl) { const v = empty ? '1' : '0'; if (tabEl.dataset.empty !== v) { tabEl.dataset.empty = v; setCoachTray(empty); } }
       scrollChatToEnd(true);
       paintComposer();
       renderUsage();
@@ -4902,7 +4947,12 @@
       persistChats(); StorageEngine.set(KEY_ACTIVE_CHAT_ID, state.activeChatId);
       openChatHistoryDrawer(); renderActiveChat();
     }
-    function sendQuickPrompt(prompt) { const input = $id('input-chat-text'); if (input) { input.value = prompt; sendChatMessage(); } }
+    function setCoachTray(open) {
+      const t = $id('coach-tray'), b = $id('btn-coach-tray'); if (!t) return;
+      const on = typeof open === 'boolean' ? open : t.dataset.open !== '1';
+      t.dataset.open = on ? '1' : '0'; if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    function sendQuickPrompt(prompt) { setCoachTray(false); const input = $id('input-chat-text'); if (input) { input.value = prompt; sendChatMessage(); } }
 
     // ---------- Message actions: copy / regenerate / listen ----------
     async function copyChatMessage(idx) {
@@ -6579,7 +6629,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       state.booted = true;
       renderThemePicker(); renderCoachSettings();
       renderApp(); Diagnostics.render();
-      setTimeout(hideSplash, Math.max(0, 900 - (Date.now() - t0)));
+      setTimeout(hideSplash, Math.max(0, (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 700 : 2100) - (Date.now() - t0)));   // let the lettering + ضمّة finish
       // First run after the update: the full intro (su3rah_intro_v2). Returning users go straight to the dashboard.
       // The old one-field name prompt remains only as a fallback for a returning user whose name is missing.
       setTimeout(() => {
@@ -8245,9 +8295,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const tilesHtml = `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط السعرات</p><p class="text-lg font-black text-ink num">${s.avgCal}</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط البروتين</p><p class="text-lg font-black text-protein num">${s.avgP}g</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أفضل يوم</p><p class="text-sm font-black text-primary mt-1">${s.best ? escapeHtml(prettyDate(s.best.d, { weekday: 'long' })) : '—'}</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أيام مسجلة</p><p class="text-lg font-black text-ink num">${s.logged}/7</p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أيام مسجّلة</p><p class="text-lg font-black text-ink num">${s.logged}<small>/ 7</small></p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط البروتين</p><p class="text-lg font-black text-ink num">${s.avgP}<small>غ</small></p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أفضل يوم</p><p class="text-sm font-black text-primary mt-1 prog-word">${s.best ? escapeHtml(prettyDate(s.best.d, { weekday: 'long' })) : '—'}</p></div>
         </div>`;
       const barsHtml = `
         <div class="flex items-end gap-1.5 h-24 mt-4 px-1" aria-label="سعرات الأسبوع">
@@ -8255,7 +8305,17 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         </div>`;
       const sumBox = $id('progress-summary'), barsBox = $id('weekly-bars');
       if (sumBox) sumBox.innerHTML = tilesHtml;
-      if (barsBox) barsBox.innerHTML = barsHtml;
+      if (barsBox) {
+        const top = Math.max(s.T.cal * 1.15, ...s.days.map((x) => x.cal)) || 1;
+        // column = 204px (230 − 26 top padding); bars sit 22px above its bottom (day label + gap) and are at most 170px tall
+        const goalTop = Math.round(208 - 170 * (s.T.cal / top));
+        barsBox.innerHTML = `<div class="pb" aria-label="سعرات الأسبوع"><span class="pb-goal" style="top:${goalTop}px"></span>${s.days.map((x) => {
+          const isToday = x.d === state.todayDate, over = x.cal > s.T.cal * 1.03;
+          const h = x.cal ? Math.max(8, x.cal / top * 100) : 4;
+          return `<button type="button" onclick="viewDateFromHistory('${x.d}')" class="pb-col${isToday ? ' today' : ''}${over ? ' over' : ''}" title="${x.d}: ${Math.round(x.cal)}"><span class="pb-v num">${x.cal ? Math.round(x.cal) : ''}</span><span class="pb-bar" style="height:${Math.round(170 * h / 100)}px"></span><span class="pb-d">${isToday ? 'اليوم' : escapeHtml(prettyDate(x.d, { weekday: 'narrow' }))}</span></button>`;
+        }).join('')}</div>`;
+        setElText('prog-goal-note', `الهدف ${s.T.cal}`);
+      }
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
           <h3 class="font-bold text-ink flex items-center gap-1.5">${ic('calendar', 'text-primary')}تقرير الأسبوع</h3>
@@ -8330,9 +8390,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const box = $id('badges-grid'); if (!box) return;
       const got = state.x.badges || {};
       box.innerHTML = BADGES.map((b) => { const on = !!got[b.id]; return `
-        <div class="tile rounded-2xl p-3 text-center ${on ? '!border-primary/40' : 'opacity-60'}" title="${escapeHtml(b.desc)}">
-          <span class="w-11 h-11 mx-auto rounded-2xl flex items-center justify-center ${on ? 'bg-primary/15 text-primary' : 'bg-s3 text-muted'}">${ic(on ? b.icon : 'lock', 'ico-lg')}</span>
-          <p class="text-xs font-bold text-ink mt-2">${b.name}</p><p class="text-[10px] text-muted mt-0.5">${on ? escapeHtml(got[b.id]) : b.desc}</p>
+        <div class="prog-badge ${on ? '' : 'off'}" title="${escapeHtml(on ? b.desc + ' · ' + got[b.id] : b.desc)}">
+          <span class="ring">${ic(on ? b.icon : 'lock', 'ico-lg')}</span>
+          <p>${b.name}</p>
         </div>`; }).join('');
     }
 
@@ -9871,6 +9931,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       try { window.dispatchEvent(new CustomEvent('su3rah-auth', { detail: { user: me ? { sub: me.sub } : null, fresh: !!(fresh && me) } })); } catch (_) {}
     }
 
+    // The cloud refused the session during a sync: check once more, then show «signed out» with the sign-in button (instead of a silent stop).
+    window.addEventListener('su3rah-session-expired', () => { fetchMe(false, 1).catch(() => {}); });
     // Returns the verified user or null. `why` tells the caller what went wrong (status / reason), for diagnostics.
     async function fetchMe(fresh, retries, ms) {
       let why = '';
@@ -10069,6 +10131,6 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   </script>
   <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
   <script src="sync-merge.js?v=14"></script>
-  <script src="sync-client.js?v=14"></script>
+  <script src="sync-client.js?v=15"></script>
 </body>
 </html>

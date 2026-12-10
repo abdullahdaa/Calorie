@@ -62,7 +62,7 @@
     if (running || restoring || autoBusy() || !all || !(meta().first && meta().first.done)) { autoStart(); return; }
     AUTO.n++; AUTO.lastRun = Date.now();
     let r = null;
-    try { r = await syncNow({ quiet: true, light: AUTO.n % 20 !== 0 }); } catch (_) { r = { error: 'exception' }; }
+    try { r = await syncNow(AUTO.n % 20 === 0 ? { quiet: true, full: true } : { quiet: true, light: true }); } catch (_) { r = { error: 'exception' }; }
     if (r && r.error) AUTO.fails = Math.min(AUTO.fails + 1, 4); else if (r && !r.skipped) AUTO.fails = 0;
     paintAuto(); autoStart();
   }
@@ -227,7 +227,11 @@
       throw new SyncError('تعذّر الاتصال بالخادم — ستُعاد المحاولة تلقائياً.', 'network');
     } finally { clearTimeout(t); }
     let body = null; try { body = await r.json(); } catch (_) {}
-    if (!r.ok || !body) { const e = httpError(r.ok ? 404 : r.status, body); if (e.code === 'unauthorized') { user = null; } throw e; }
+    if (!r.ok || !body) {
+      const e = httpError(r.ok ? 404 : r.status, body);
+      if (e.code === 'unauthorized') { user = null; autoStop(); try { window.dispatchEvent(new CustomEvent('su3rah-session-expired')); } catch (_) {} }
+      throw e;
+    }
     return body;
   }
   const wire = (r) => ({ type: r.type, id: r.id, updated_at: r.updated_at, deleted: r.deleted, payload: r.payload });
@@ -496,7 +500,7 @@
     const report = { before, cloud, remoteTotal: countsOf(remote), sent: pr.sent, applied: pr.applied, skipped: pr.skipped, tooBig: pr.tooBig };
     S.lastReport = report; m.first.check = report;
     const missing = Object.keys(before).reduce((a, t) => a + Math.max(0, before[t] - cloud[t]), 0);
-    if (Object.keys(before).some((t) => cloud[t] !== before[t]) && missing > (pr.rejected || []).length) {   // records the server refused (bad id) are reported in the console, not a failure
+    if (Object.keys(before).some((t) => cloud[t] !== before[t]) && missing > (pr.rejected || []).length + (pr.tooBig || []).length) {   // records the server refused (bad id) are reported in the console, not a failure
       await saveMeta();
       setStatus(`لم يكتمل الرفع — عدم تطابق: على جهازك ${before.meals} وجبة و${before.chats} محادثة و${before.weights} وزن، ووُجد في السحابة ${cloud.meals} و${cloud.chats} و${cloud.weights}.${pr.tooBig.length ? ' (' + pr.tooBig.length + ' سجل أكبر من 512KB)' : ''}`, 'err');
       return { mismatch: report };
@@ -527,13 +531,16 @@
         const locals = localRecords(m);
         const changed = locals.filter((r) => { const x = m.rec[key(r.type, r.id)]; return !x || x.p !== r.updated_at; });
         const pr = await pushAll(changed, m);
-        const since = opts.full || pr.skipped > 0 ? 0 : Math.max(0, (m.since || 0) - (opts.light ? 10 * 60e3 : OVERLAP_MS));   // light = automatic tick: re-read only the last 10 min
+        // Full read on app open, on «مزامنة الآن» and every 20th automatic tick: a record another device pushed late (logged, then the app was
+        // closed before its 3 s push) keeps its old time and a time window missed it. light = automatic tick: re-read only the last 10 min.
+        const since = opts.full || opts.interactive || pr.skipped > 0 ? 0 : Math.max(0, (m.since || 0) - (opts.light ? 10 * 60e3 : OVERLAP_MS));
         const remote = await pullAll(since);
         const res = await mergeAndApply(localRecords(m), remote, m);
         const photos = await pushPhotos(m);
         m.since = started; m.lastAt = Date.now(); await saveMeta();
         S.lastReport = { pushed: pr.sent, pulled: remote.length, ...res, photos };
         if (!opts.quiet || S.kind === 'err') setStatus('تمت المزامنة', 'ok');
+        AUTO.fails = 0; paintAuto();
         return S.lastReport;
       } catch (e) {
         console.error(TAG + ' ' + (e && e.code || 'error') + ': ' + (e && e.message));
@@ -776,7 +783,7 @@
         try { alias = (await StorageEngine.get(ALIAS_KEY, null)) || {}; } catch (_) {}
         const m = meta();
         if (!m.restoredAt) autoRestore();                          // signed in before this version: never restored on this device
-        else { setStatus('بانتظار المزامنة…'); schedule(300); syncSecrets().catch(() => {}); }
+        else { setStatus('بانتظار المزامنة…'); schedule(300, { quiet: true, full: true }); syncSecrets().catch(() => {}); }
         autoStart(); paintAuto();
       })();
     }

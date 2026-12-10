@@ -5,11 +5,11 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v15.4.0';
+const VERSION = 'v15.5.0';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
-const SHELL_FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-512.png', './icon-maskable.png', './sync-merge.js?v=14', './sync-client.js?v=14'];
+const SHELL_FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-512.png', './icon-maskable.png', './sync-merge.js?v=14', './sync-client.js?v=15', './brand/wordmark-ivory.png', './brand/wm-body-ivory.png', './brand/wm-damma-ivory.png'];
 // Cold start (first open / after a long idle): wait at most this long for the network, then open from the cache while the fetch finishes in the background.
 const SHELL_WAIT_MS = 2500;
 const TAILWIND_CDN = 'https://cdn.tailwindcss.com';

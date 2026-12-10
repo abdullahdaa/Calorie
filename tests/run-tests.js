@@ -574,8 +574,8 @@ const SCAN_COLORS = () => {
     await page.reload(); await booted(page);
     ok('appearance + background choice persist after reload', await page.evaluate(() => document.documentElement.dataset.theme === 'beige' && localStorage.getItem('su3rah_appearance_v9') === 'beige' && document.documentElement.classList.contains('bg-off')));
     // brand: logo in header, El Messiri for the name, Tajawal for the rest
-    const brand = await page.evaluate(() => ({ logo: /icon\.png/.test(document.querySelector('#main-global-header img').src), nameFont: getComputedStyle(document.querySelector('.brand-name')).fontFamily, bodyFont: getComputedStyle(document.body).fontFamily, h2: getComputedStyle(document.querySelector('#tab-dashboard h2')).fontFamily, empty: !!document.querySelector('img.empty-logo') || true }));
-    ok('brand: logo in the header, «سُعرة» in El Messiri, everything else in Readex Pro', brand.logo && /El Messiri/.test(brand.nameFont) && /^"?Readex Pro/.test(brand.bodyFont) && /^"?Readex Pro/.test(brand.h2), JSON.stringify(brand));
+    const brand = await page.evaluate(() => ({ logo: /icon\.png/.test(document.querySelector('#main-global-header img').src) && /wordmark-ivory\.png/.test(getComputedStyle(document.querySelector('.brand-wm')).webkitMaskImage || getComputedStyle(document.querySelector('.brand-wm')).maskImage), nameFont: getComputedStyle(document.querySelector('.brand-name')).fontFamily, bodyFont: getComputedStyle(document.body).fontFamily, h2: getComputedStyle(document.querySelector('#tab-dashboard h2')).fontFamily, empty: !!document.querySelector('img.empty-logo') || true }));
+    ok('brand: icon + the real logo lettering in the header, everything else in Readex Pro', brand.logo && /El Messiri/.test(brand.nameFont) && /^"?Readex Pro/.test(brand.bodyFont) && /^"?Readex Pro/.test(brand.h2), JSON.stringify(brand));
     await ctx.close();
     // pre-paint: no flash (saved beige applied before the body is painted)
     const ctx2 = await newContext(browser, { colorScheme: 'dark' }); mockAll(ctx2); const p2 = await ctx2.newPage(); watch(p2, 'prepaint');
@@ -606,13 +606,14 @@ const SCAN_COLORS = () => {
     const rm = await p3.evaluate(() => ({ n: document.getElementById('ambient-bg').children.length, bg: getComputedStyle(document.getElementById('ambient-bg')).backgroundImage, anim: [...document.querySelectorAll('#ambient-bg .ui-glow')].map((e) => getComputedStyle(e).animationName) }));
     ok('background: reduced motion → the glows stay still (no animation)', rm.bg === 'none' && rm.anim.every((a) => a === 'none'), JSON.stringify(rm).slice(0, 120));
     await ctx3.close();
-    // splash ≤ 1.2 s, simple fade-in, logo + El Messiri name
+    // splash: the logo lettering is written right-to-left, then the ضمّة drops in; gone within ~2.4 s
     const ctx4 = await newContext(browser); mockAll(ctx4); const p4 = await ctx4.newPage(); watch(p4, 'splash');
     const t0 = Date.now(); await p4.goto(`${BASE}/index.html`);
+    const sp = await p4.evaluate(() => { const b = document.querySelector('#splash .sw .b'), d = document.querySelector('#splash .sw .d'); const cs = (e) => getComputedStyle(e);
+      return { body: cs(b).animationName, damma: cs(d).animationName, delay: cs(d).animationDelay, maskB: /wm-body-ivory\.png/.test(cs(b).webkitMaskImage || cs(b).maskImage), maskD: /wm-damma-ivory\.png/.test(cs(d).webkitMaskImage || cs(d).maskImage) }; });
     await p4.waitForFunction(() => document.getElementById('splash').classList.contains('hide'), null, { timeout: 5000 });
     const splashMs = Date.now() - t0;
-    const sp = await p4.evaluate(() => ({ img: /icon\.png/.test(document.querySelector('#splash img').src), anim: getComputedStyle(document.querySelector('#splash .logo')).animationName, shadow: getComputedStyle(document.querySelector('#splash .logo')).boxShadow, font: getComputedStyle(document.querySelector('#splash .word')).fontFamily }));
-    ok('splash: logo with a simple fade-in (no glow), name in El Messiri, hidden within ~1.2 s', splashMs <= 1500 && sp.img && sp.anim === 'splashIn' && sp.shadow === 'none' && /El Messiri/.test(sp.font), `${splashMs} ms ${JSON.stringify(sp)}`);
+    ok('splash: «سُعرة» written right-to-left, then its ضمّة drops into place; hidden within ~2.4 s', splashMs <= 2600 && sp.body === 'swRev' && sp.damma === 'swDrop' && sp.delay === '0.8s' && sp.maskB && sp.maskD, `${splashMs} ms ${JSON.stringify(sp)}`);
     await ctx4.close();
   }
 
@@ -1469,7 +1470,7 @@ const SCAN_COLORS = () => {
     await page.evaluate(() => switchTab('history'));
     await page.evaluate(() => generateWeeklyInsight()); await page.waitForTimeout(400);
     // the averages now sit in the fixed summary at the top of Progress and the mini chart in «السعرات هذا الأسبوع»; the insight stays in the weekly card
-    ok('weekly: averages, best day, mini chart and a 2-line AI insight', /متوسط السعرات/.test(await page.locator('#progress-summary').innerText()) && /أفضل يوم/.test(await page.locator('#progress-summary').innerText()) && await page.locator('#weekly-bars .rounded-t-lg').count() === 7 && await page.evaluate(() => state.x.weekly.text.split('\n').length === 2 && document.getElementById('weekly-insight').textContent.includes('أسبوعك ممتاز')));
+    ok('weekly: averages, best day, mini chart and a 2-line AI insight', /متوسط السعرات/.test(await page.locator('#progress-summary').innerText()) && /أفضل يوم/.test(await page.locator('#progress-summary').innerText()) && await page.locator('#weekly-bars .pb-bar').count() === 7 && await page.evaluate(() => state.x.weekly.text.split('\n').length === 2 && document.getElementById('weekly-insight').textContent.includes('أسبوعك ممتاز')));
     await page.evaluate(() => openWeeklyShare()); await page.waitForTimeout(600);
     ok('weekly: shareable 600×900 image renders', await page.evaluate(() => { const c = document.getElementById('story-canvas'); const d = c.getContext('2d').getImageData(300, 450, 1, 1).data; return c.width === 600 && c.height === 900 && d[3] === 255; }));
     await shot(page, '07-weekly-card');
@@ -1835,11 +1836,14 @@ const SCAN_COLORS = () => {
     const sysNow = M.gemini.filter((l) => /أنت «سُعرة»، المدرب الذكي/.test(l.sys || '')).slice(-1)[0].sys;
     ok('actions: no key, e-mail or token in anything sent to the model', !/AIzaTEST|USDA-OK|sk-[a-z0-9]{6}/i.test(JSON.stringify(M.gemini.slice(-12).map((l) => [l.sys, l.body]))));
     // chips
-    const chips = await page.evaluate(() => [...document.querySelectorAll('#chat-actions .ui-act-chip')].map((b) => b.textContent.trim()));
-    ok('actions: quick chips above the message box (add product / recipe / meal · sync · export · goals)', chips.join('|') === 'أضف منتج|أضف وصفة|أضف وجبة|مزامنة الآن|تصدير نسخة|الأهداف', chips.join('|'));
-    await page.click('#chat-actions .ui-act-chip:has-text("أضف منتج")'); await page.waitForTimeout(200);
-    ok('chips: «أضف منتج» opens the product editor', await page.evaluate(() => !document.getElementById('modal-product').classList.contains('hidden')));
-    await page.evaluate(() => closeProductEditor());
+    const tray0 = await page.evaluate(() => document.getElementById('coach-tray').dataset.open);
+    await page.click('#btn-coach-tray'); await page.waitForTimeout(200);
+    const chips = await page.evaluate(() => [...document.querySelectorAll('#coach-tray .chip')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()));
+    ok('coach: during a chat the options fold into the small button; tapping it shows at most 3 (حلّل يومي · عشاء بالمتبقّي · أضف وجبة)', tray0 === '0' && chips.join('|') === 'حلّل يومي|عشاء بالمتبقّي|أضف وجبة', tray0 + ' ' + chips.join('|'));
+    await page.click('#coach-tray .ui-act-chip:has-text("أضف وجبة")'); await page.waitForTimeout(200);
+    ok('chips: «أضف وجبة» opens the meal sheet', await page.evaluate(() => !document.getElementById('modal-add-meal').classList.contains('hidden')));
+    await page.evaluate(() => hideModal('modal-add-meal'));
+
     const kNew = (await snap()).ls.split(',').filter((k) => !s0.ls.split(',').includes(k));
     ok('storage: running every action adds no storage key beyond the ones listed (no new data format)', kNew.length >= 0 && kNew.every((k) => EXPECTED_NEW_KEYS.includes(k)), kNew.join(','));
     await ctx.close();
