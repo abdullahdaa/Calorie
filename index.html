@@ -1095,15 +1095,64 @@
     #dashboard-greeting-title { font-size: 2rem !important; font-weight: 600 !important; line-height: 1.2; }
     .hero-date { font-size: 12px; color: var(--text-muted); }
     /* «+»: the add sheet grows out of the button and fills the screen */
-    #modal-add-meal.flex.grow-in { animation: addGrow .5s cubic-bezier(.3,.7,.2,1) both; }
-    @keyframes addGrow { from { clip-path: circle(28px at var(--gx, 50%) var(--gy, 92%)); } to { clip-path: circle(150% at var(--gx, 50%) var(--gy, 92%)); } }
-    #modal-add-meal.flex.grow-in .glass-modal { animation: addRise .5s .08s cubic-bezier(.3,.7,.2,1) both; }
-    @keyframes addRise { from { transform: translateY(24px) scale(.97); opacity: .4; } to { transform: none; opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { #modal-add-meal.flex.grow-in, #modal-add-meal.flex.grow-in .glass-modal { animation: none; } }
+    /* «+»: on a phone the add sheet rises from the bottom and fills the whole screen */
+    @media (max-width: 639px) {
+      #modal-add-meal { align-items: stretch !important; }
+      #modal-add-meal .glass-modal { max-width: none !important; height: 100dvh; max-height: 100dvh !important; border-radius: 0 !important; border: 0 !important; padding-top: calc(1.25rem + var(--safe-t)) !important; }
+      #modal-add-meal .glass-modal > .icon-btn.absolute { top: calc(1.25rem + var(--safe-t)) !important; }
+      #modal-add-meal.flex .glass-modal { animation: sheetUp .46s cubic-bezier(.2,.85,.25,1) both; }
+    }
+    @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+    /* the coach slides up into place */
+    #tab-chat.active .chat-shell { animation: coachIn .42s cubic-bezier(.2,.85,.25,1) both; }
+    #tab-chat.active .coach-empty-logo { animation: coachLogoIn .6s .08s cubic-bezier(.2,.85,.25,1) both; }
+    @keyframes coachIn { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+    @keyframes coachLogoIn { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { #modal-add-meal.flex .glass-modal, #tab-chat.active .chat-shell, #tab-chat.active .coach-empty-logo { animation: none !important; } }
     .ui-hero-head { display: flex !important; padding: 0 2px; margin-bottom: 4px; }
     .ui-hero-head #goal-badge-mode { background: transparent; border-color: rgb(var(--primary-rgb) / .35); font-weight: 500; }
     .brand-copy { flex-direction: row !important; align-items: center; gap: 10px !important; }
     .brand-copy .brand-sub { display: none; }
+    /* Home v16.1: quieter sections */
+    .more-menu { position: relative; }
+    .more-menu > summary { list-style: none; cursor: pointer; width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 22px; line-height: 1; color: var(--text-muted); letter-spacing: 1px; }
+    .more-menu > summary::-webkit-details-marker { display: none; }
+    .more-menu[open] > summary { background: rgb(var(--surface-2-rgb)); color: var(--text); }
+    .more-pop { position: absolute; left: 0; top: 42px; z-index: 30; min-width: 190px; padding: 6px; border-radius: 16px; background: rgb(var(--surface-2-rgb)); border: 1px solid var(--border-strong); box-shadow: 0 14px 30px -14px rgb(0 0 0 / .7); animation: trayIn .2s var(--ease) both; }
+    .more-pop button { display: block; width: 100%; text-align: right; padding: 11px 12px; border-radius: 10px; font-size: 14px; color: var(--text); min-height: 44px; }
+    .more-pop button:active { background: rgb(var(--tint-rgb) / .06); }
+    .meal-kcal { display: flex; align-items: baseline; }
+    .meal-sure { display: inline-flex; align-self: center; margin-inline-start: 6px; width: 18px; height: 18px; border-radius: 50%; align-items: center; justify-content: center; background: rgb(var(--success-rgb) / .16); color: rgb(var(--success-rgb)); }
+    .meal-sure .ico { width: 12px; height: 12px; stroke-width: 2.4; }
+    .meal-more-body .meal-src { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ui-ring-center .ui-target { margin-top: 4px; }
+    /* bigger flame, readable number */
+    .streak-flame { width: 38px !important; height: 48px !important; }
+    .streak-flame span { margin-top: 20px !important; font-size: 14px !important; font-weight: 700 !important; }
+    /* the logo's ضمّة sits inside the bar, above the active tab's icon (it used to float over the content) */
+    .dock .mobile-nav-btn::after { top: -4px !important; width: 9px !important; height: 14px !important; margin-left: -4.5px !important; }
+    .dock .mobile-nav-btn.is-active .ico { transform: translateY(5px); transition: transform .3s var(--ease); }
+    .dock .mobile-nav-btn.is-active span { transform: translateY(3px); }
+    .call-wave { position: absolute; inset: 12%; width: 76%; height: 76%; pointer-events: none; animation: coachBreathe 5s ease-in-out infinite; }
+    .call-logo-wm .wm { width: 62% !important; }
+    /* Progress v16.1: streak flame + week dots + badges with progress rings */
+    .prog-streak { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px; background: radial-gradient(120% 140% at 100% 0%, rgb(var(--primary-rgb) / .14), transparent 60%), rgb(var(--surface-1-rgb) / .9); border: 1px solid var(--border); }
+    .ps-flame { position: relative; width: 58px; height: 74px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .ps-flame svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgb(var(--primary-rgb) / .2); stroke: rgb(var(--primary-rgb)); stroke-width: .8; stroke-linejoin: round; filter: drop-shadow(0 0 12px rgb(var(--primary-rgb) / .35)); }
+    .ps-flame b { position: relative; margin-top: 30px; font-size: 22px; font-weight: 700; color: var(--text); }
+    .ps-txt { display: flex; flex-direction: column; gap: 3px; } .ps-txt b { font-size: 18px; font-weight: 600; color: var(--text); } .ps-txt small { font-size: 12px; color: var(--text-muted); }
+    .prog-cards .tile p.prog-dots { display: flex; gap: 6px; margin-top: 14px !important; font-size: 0 !important; }
+    .prog-dots i { width: 14px; height: 14px; border-radius: 50%; background: rgb(var(--surface-3-rgb)); }
+    .prog-dots i.on { background: rgb(var(--primary-rgb)); box-shadow: 0 0 8px rgb(var(--primary-rgb) / .45); }
+    .prog-dots i.today { outline: 1.5px solid rgb(var(--text-rgb) / .7); outline-offset: 2px; }
+    .prog-badge .ring { position: relative; border: 0 !important; box-shadow: none !important; }
+    .pb-ring { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); transform: rotate(-90deg); }
+    .pb-ring circle { fill: none; stroke-width: 2.4; }
+    .pb-ring .t { stroke: rgb(var(--text-rgb) / .1); }
+    .pb-ring .f { stroke: rgb(var(--primary-rgb)); stroke-linecap: round; }
+    .prog-badge.on .ring { background: radial-gradient(circle, rgb(var(--primary-rgb) / .22), transparent 70%); color: rgb(var(--primary-rgb)); filter: drop-shadow(0 0 10px rgb(var(--primary-rgb) / .3)); }
+    .prog-badge.off .ring { color: var(--text-faint); }
+    .prog-badge small { font-size: 11px; color: var(--text-muted); margin-top: -4px; line-height: 1.3; max-width: 100px; }
   </style>
   <script>
     /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
@@ -1211,7 +1260,7 @@
           var sx = a.left + a.width * 1115 / 1337 - dw / 2, sy = a.top + a.height * 127 / 556 - dh / 2;
           f.className = 'dm-fly'; f.style.cssText = 'left:' + sx + 'px;top:' + sy + 'px;width:' + dw + 'px;height:' + dh + 'px';
           document.body.appendChild(f);
-          var tx = t.left + t.width / 2 - 6 - sx, ty = t.top - 27 - sy, k = 12 / dw;
+          var tx = t.left + t.width / 2 - 4.5 - sx, ty = t.top - 4 - sy, k = 9 / dw;
           f.style.transformOrigin = '0 0';
           f.animate([{ transform: 'none' }, { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + k + ')' }], { duration: 650, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' })
             .finished.then(function () { done(); setTimeout(function () { f.remove(); }, 60); }, function () { done(); f.remove(); });
@@ -1328,7 +1377,7 @@
         <img id="nav-brand-img" src="icon.png" alt="" class="brand-logo hidden" />
         <div class="brand-copy">
           <h1 class="brand-name" id="brand-name"><span class="sr-only">سُعرة</span><span class="wm brand-wm" aria-hidden="true"></span></h1>
-          <span id="streak-badge" class="streak-flame" role="img" aria-label="أيام الالتزام"><svg viewBox="4 1.5 16 21.5" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span id="streak-text" class="num"></span></span>
+          <span id="streak-badge" class="streak-flame" role="img" aria-label="أيام الالتزام"><svg viewBox="5 1 14 20.6" aria-hidden="true"><path d="M12 1.8c1.3 3.4 6.2 7 6.2 12.4a6.2 6.2 0 0 1-12.4 0c0-2.8 1.3-4.9 2.8-6.6.2 1.5.9 2.6 1.9 3.2C10.4 7.9 10.9 4.9 12 1.8z"/></svg><span id="streak-text" class="num"></span></span>
           <p class="brand-sub" id="brand-sub">المتتبع الذكي للمغذيات والماكروز</p>
         </div>
       </div>
@@ -1401,7 +1450,7 @@
             <div class="absolute text-center flex flex-col items-center ui-ring-center">
               <span class="eyebrow ui-eaten-label">أكلت</span>
               <span id="stat-consumed-calories" class="text-5xl font-black text-ink num leading-none">0</span>
-              <span id="stat-calorie-percent" class="ui-pct num">0% مستهلك</span>
+              <span id="stat-calorie-percent" class="ui-pct num hidden">0%</span>
               <span id="stat-target-calories" class="ui-target text-xs text-muted">من 2000 سعرة</span>
             </div>
           </div>
@@ -1415,7 +1464,7 @@
             <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-protein">0</span><span id="macro-target-protein" class="ui-macro-tgt"> / 0g</span></div>
             <div id="macro-pct-protein" class="ui-macro-pct num text-protein">0%</div>
             <div class="bar-track ui-macro-bar"><div id="bar-protein" class="bar-fill" style="width:0%;background:var(--protein)"></div></div>
-            <p class="ui-macro-sub"><span id="macro-ratio-protein" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-protein" class="num">0</span>g</span></p>
+            <p class="ui-macro-sub hidden"><span id="macro-ratio-protein" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-protein" class="num">0</span>g</span></p>
             <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-protein" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--protein)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
           </div>
           <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--carbs-rgb)" data-macro="carbs">
@@ -1423,7 +1472,7 @@
             <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-carbs">0</span><span id="macro-target-carbs" class="ui-macro-tgt"> / 0g</span></div>
             <div id="macro-pct-carbs" class="ui-macro-pct num text-carbs">0%</div>
             <div class="bar-track ui-macro-bar"><div id="bar-carbs" class="bar-fill" style="width:0%;background:var(--carbs)"></div></div>
-            <p class="ui-macro-sub"><span id="macro-ratio-carbs" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-carbs" class="num">0</span>g</span></p>
+            <p class="ui-macro-sub hidden"><span id="macro-ratio-carbs" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-carbs" class="num">0</span>g</span></p>
             <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-carbs" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--carbs)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
           </div>
           <div class="lux-card macro-card ui-macro rounded-3xl" style="--m-rgb: var(--fats-rgb)" data-macro="fats">
@@ -1431,7 +1480,7 @@
             <div class="ui-macro-val num" dir="ltr"><span id="macro-consumed-fats">0</span><span id="macro-target-fats" class="ui-macro-tgt"> / 0g</span></div>
             <div id="macro-pct-fats" class="ui-macro-pct num text-fats">0%</div>
             <div class="bar-track ui-macro-bar"><div id="bar-fats" class="bar-fill" style="width:0%;background:var(--fats)"></div></div>
-            <p class="ui-macro-sub"><span id="macro-ratio-fats" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-fats" class="num">0</span>g</span></p>
+            <p class="ui-macro-sub hidden"><span id="macro-ratio-fats" class="ui-macro-ratio">النسبة: 0%</span><span>متبقي <span id="macro-remaining-fats" class="num">0</span>g</span></p>
             <svg viewBox="0 0 48 48" class="ui-macro-mini" aria-hidden="true"><circle id="ring-fats" class="ring-anim" cx="24" cy="24" r="19" stroke="var(--fats)" stroke-width="5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="119.38" /></svg>
           </div>
         </div>
@@ -1447,9 +1496,13 @@
       <section class="lux-card rounded-3xl p-4" id="quick-snacks-card">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 class="font-bold text-ink flex items-center gap-1.5">سناك سريع</h3>
-          <div class="flex items-center gap-1">
-            <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('grp-foods');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" data-set-open="set-myfoods" class="ui-link-ok">منتجاتي ووصفاتي ‹</button>
-            <button type="button" onclick="switchTab('settings');setTimeout(()=>{const e=document.getElementById('snack-settings');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},120)" data-set-open="set-snacks" class="text-[12px] text-muted hover:text-primary inline-flex items-center gap-1 ui-link-muted"><svg class="ico"><use href="#i-sliders"/></svg>تعديل القيم</button>
+          <details class="more-menu">
+            <summary aria-label="خيارات السناك" title="خيارات">⋯</summary>
+            <div class="more-pop" role="menu">
+              <button type="button" role="menuitem" onclick="this.closest('details').open=false;switchTab('settings')" data-set-open="set-myfoods">منتجاتي ووصفاتي</button>
+              <button type="button" role="menuitem" onclick="this.closest('details').open=false;switchTab('settings')" data-set-open="set-snacks">تعديل قيم السناك</button>
+            </div>
+          </details>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2" id="quick-snacks"></div>
@@ -1469,10 +1522,10 @@
         <div class="flex items-center justify-between gap-3 px-1">
           <div>
             <div class="flex items-center gap-2">
-              <h3 class="font-bold text-lg text-ink"><span id="timeline-date-label">وجبات اليوم</span> <span class="text-muted text-sm num">(<span id="count-meals-today">0</span>)</span></h3>
-              <span id="badge-midnight-reset" class="bg-primary/10 border border-primary/25 text-primary text-[10px] px-2 py-0.5 rounded-full font-bold">يتجدد 12:00 ص</span>
+              <h3 class="font-bold text-lg text-ink"><span id="timeline-date-label">وجبات اليوم</span><span class="hidden">(<span id="count-meals-today">0</span>)</span></h3>
+              <span id="badge-midnight-reset" class="hidden bg-primary/10 border border-primary/25 text-primary text-[10px] px-2 py-0.5 rounded-full font-bold">يتجدد 12:00 ص</span>
             </div>
-            <p class="text-[10px] text-muted mt-0.5 flex items-center gap-1"><svg class="ico"><use href="#i-lock"/></svg>محفوظ محلياً · اسحب يميناً لإعادة التسجيل ويساراً للحذف</p>
+            
           </div>
           <div class="flex items-center gap-2">
             <button id="btn-back-today" onclick="returnToToday()" class="hidden btn-ghost text-xs px-3 py-2 rounded-xl font-bold">العودة لليوم</button>
@@ -1501,6 +1554,7 @@
         </div>
 
         <!-- v15.4: the prototype layout — open sections, the archive and the weekly report stay folded until tapped. Same ids. -->
+        <div id="prog-streak" class="prog-streak"></div>
         <div id="progress-summary" class="ui-prog-summary prog-cards"></div>
 
         <section class="prog-sec" id="acc-week-bars">
@@ -2588,6 +2642,7 @@
     </div>
     <div class="call-stage" id="live-call-stage">
       <canvas id="live-call-viz" aria-hidden="true"></canvas>
+      <svg class="coach-wave call-wave" viewBox="0 0 200 200" fill="none" aria-hidden="true"><circle cx="100" cy="100" r="72" stroke-width="1.2" class="cw-base"/><path class="cw-2" stroke-width="1.2" d="M174.9 100.0 L174.9 103.3 L174.0 106.5 L172.5 109.6 L170.7 112.5 L168.7 115.2 L167.1 118.0 L165.8 120.7 L165.1 123.7 L164.8 126.8 L164.8 130.2 L164.6 133.7 L164.2 137.1 L163.1 140.2 L161.4 143.0 L159.0 145.3 L156.1 147.1 L153.0 148.6 L149.9 149.9 L146.9 151.2 L144.4 152.9 L142.1 154.9 L140.2 157.4 L138.3 160.2 L136.4 163.0 L134.2 165.6 L131.6 167.8 L128.7 169.3 L125.5 170.0 L122.1 170.0 L118.6 169.6 L115.3 169.0 L112.1 168.5 L109.0 168.4 L106.0 168.9 L103.1 169.9 L100.0 171.2 L96.8 172.6 L93.6 173.6 L90.2 174.1 L87.0 173.9 L83.9 172.8 L81.0 171.0 L78.3 168.8 L75.8 166.5 L73.4 164.3 L70.8 162.6 L68.1 161.3 L65.1 160.5 L61.8 159.9 L58.4 159.4 L55.1 158.6 L52.0 157.2 L49.3 155.3 L47.2 152.8 L45.7 149.7 L44.6 146.5 L43.8 143.1 L42.9 140.0 L41.7 137.1 L40.2 134.5 L38.1 132.2 L35.7 130.0 L33.1 127.7 L30.7 125.2 L28.8 122.4 L27.6 119.4 L27.1 116.2 L27.4 112.8 L28.2 109.5 L29.3 106.2 L30.3 103.0 L30.9 100.0 L31.0 97.0 L30.6 93.9 L29.8 90.8 L28.9 87.5 L28.2 84.1 L28.0 80.7 L28.5 77.4 L29.8 74.4 L31.8 71.7 L34.2 69.3 L36.9 67.2 L39.5 65.1 L41.7 62.8 L43.4 60.4 L44.8 57.6 L45.8 54.5 L46.8 51.3 L48.0 48.0 L49.7 45.1 L51.8 42.6 L54.5 40.7 L57.6 39.4 L61.0 38.7 L64.4 38.3 L67.7 37.9 L70.8 37.3 L73.6 36.2 L76.2 34.7 L78.8 32.7 L81.4 30.5 L84.1 28.4 L87.1 26.7 L90.2 25.7 L93.5 25.5 L96.8 26.0 L100.0 27.2 L103.1 28.7 L106.1 30.2 L109.0 31.4 L112.0 32.0 L115.0 32.2 L118.2 31.9 L121.6 31.5 L125.1 31.2 L128.5 31.3 L131.7 32.1 L134.6 33.6 L137.1 35.8 L139.2 38.5 L141.0 41.4 L142.7 44.3 L144.5 46.9 L146.6 49.1 L149.1 50.9 L151.9 52.5 L154.9 53.9 L158.0 55.5 L160.8 57.4 L163.2 59.7 L164.9 62.5 L165.8 65.7 L166.2 69.1 L166.2 72.6 L166.1 76.0 L166.1 79.1 L166.6 82.1 L167.7 85.0 L169.2 87.8 L171.0 90.7 L172.7 93.6 L174.1 96.8Z"/><path class="cw-1" stroke-width="2" d="M172.0 100.0 L173.3 103.2 L174.3 106.5 L174.9 109.9 L175.1 113.2 L174.7 116.6 L173.7 119.8 L172.3 122.8 L170.4 125.6 L168.1 128.2 L165.6 130.6 L163.0 132.8 L160.4 134.9 L157.9 136.9 L155.6 139.0 L153.6 141.1 L151.8 143.4 L150.1 145.9 L148.7 148.7 L147.2 151.6 L145.8 154.6 L144.2 157.6 L142.4 160.5 L140.3 163.3 L137.9 165.7 L135.3 167.8 L132.3 169.3 L129.1 170.4 L125.8 170.9 L122.4 171.0 L118.9 170.7 L115.5 170.1 L112.2 169.4 L109.0 168.7 L106.0 168.1 L103.0 167.6 L100.0 167.5 L97.0 167.6 L94.0 168.1 L91.0 168.7 L87.8 169.4 L84.5 170.1 L81.1 170.7 L77.6 171.0 L74.2 170.9 L70.9 170.4 L67.7 169.3 L64.7 167.8 L62.1 165.7 L59.7 163.3 L57.6 160.5 L55.8 157.6 L54.2 154.6 L52.8 151.6 L51.3 148.7 L49.9 145.9 L48.2 143.4 L46.4 141.1 L44.4 139.0 L42.1 136.9 L39.6 134.9 L37.0 132.8 L34.4 130.6 L31.9 128.2 L29.6 125.6 L27.7 122.8 L26.3 119.8 L25.3 116.6 L24.9 113.2 L25.1 109.9 L25.7 106.5 L26.7 103.2 L28.0 100.0 L29.4 96.9 L30.8 93.9 L32.2 91.1 L33.3 88.2 L34.1 85.4 L34.7 82.5 L35.0 79.5 L35.1 76.4 L35.1 73.1 L35.1 69.7 L35.3 66.3 L35.7 62.9 L36.5 59.5 L37.7 56.4 L39.3 53.5 L41.4 50.9 L44.0 48.7 L46.8 46.8 L50.0 45.4 L53.2 44.2 L56.5 43.3 L59.8 42.6 L62.9 41.8 L65.9 41.0 L68.8 40.0 L71.5 38.8 L74.0 37.3 L76.6 35.6 L79.1 33.6 L81.7 31.6 L84.4 29.5 L87.2 27.6 L90.2 25.9 L93.4 24.6 L96.7 23.8 L100.0 23.5 L103.3 23.8 L106.6 24.6 L109.8 25.9 L112.8 27.6 L115.6 29.5 L118.3 31.6 L120.9 33.6 L123.4 35.6 L126.0 37.3 L128.5 38.8 L131.2 40.0 L134.1 41.0 L137.1 41.8 L140.2 42.6 L143.5 43.3 L146.8 44.2 L150.0 45.4 L153.2 46.8 L156.0 48.7 L158.6 50.9 L160.7 53.5 L162.3 56.4 L163.5 59.5 L164.3 62.9 L164.7 66.3 L164.9 69.7 L164.9 73.1 L164.9 76.4 L165.0 79.5 L165.3 82.5 L165.9 85.4 L166.7 88.2 L167.8 91.1 L169.2 93.9 L170.6 96.9Z"/></svg>
       <span class="call-logo call-logo-wm" role="img" aria-label="سُعرة"><span class="wm"></span></span>
     </div>
     <div id="live-call-transcript" class="call-transcript space-y-2" aria-live="polite">
@@ -4458,7 +4513,7 @@
 
       const isToday = state.selectedDate === state.todayDate;
       setElText('timeline-date-label', isToday ? 'وجبات اليوم' : 'سجل يوم ' + state.selectedDate);
-      const badgeReset = $id('badge-midnight-reset'); if (badgeReset) badgeReset.style.display = isToday ? 'inline-block' : 'none';
+      const badgeReset = $id('badge-midnight-reset'); if (badgeReset) badgeReset.style.display = 'none';   // no «يتجدد 12:00 ص» label any more
       const btnBackToday = $id('btn-back-today'); if (btnBackToday) btnBackToday.style.display = isToday ? 'none' : 'inline-block';
 
       const mealsForDate = state.meals.filter((m) => m.date === state.selectedDate);
@@ -4548,6 +4603,13 @@
     const favKey = (m) => `${String(m.title || '').trim()}|${Math.round(num(m.calories))}`;
     const isFavorite = (m) => (state.x.favorites || []).some((f) => f.key === favKey(m));
 
+    // ✓ on a meal card: every ingredient from a known source (USDA / barcode / label / my products / recipes / table) or typed by hand — not an AI estimate.
+    function mealSure(meal, kinds) {
+      if (kinds && kinds.length) return !kinds.includes('estimate');
+      if (meal.confidence) return meal.confidence !== 'low';
+      const k = meal.sourceKind || ''; if (k) return k !== 'estimate';
+      return !/تقدير/.test(String(meal.source || ''));
+    }
     function renderMealCards(mealsList) {
       const container = $id('meals-container'); if (!container) return;
       if (mealsList.length === 0) {
@@ -4592,10 +4654,10 @@
             <div class="p-4 flex-1 flex flex-col gap-3 meal-body">
               <div class="meal-main min-w-0">
                 <h4 class="font-bold text-ink text-base leading-snug">${escapeHtml(meal.title)}</h4>
-                <div class="meal-meta"><span class="text-[10px] text-muted tile px-2 py-0.5 rounded-md num">${escapeHtml(meal.time || '')}</span><div class="meal-src">${srcPill}</div></div>
+                <div class="meal-meta"><span class="text-[11px] text-muted num">${escapeHtml(meal.time || '')}</span></div>
               </div>
               <div class="meal-nums">
-                <div><span class="text-2xl font-black gold-text num">${Math.round(num(meal.calories))}</span><span class="text-[10px] text-muted mr-1">سعرة</span></div>
+                <div class="meal-kcal"><span class="text-2xl font-black gold-text num">${Math.round(num(meal.calories))}</span><span class="text-[10px] text-muted mr-1">سعرة</span>${mealSure(meal, srcKinds) ? `<span class="meal-sure" role="img" aria-label="أرقام موثوقة" title="أرقام موثوقة">${ic('check')}</span>` : ''}</div>
                 <div class="meal-pcf flex items-center gap-2.5 font-mono text-[11px] num" dir="ltr">
                   <span class="text-protein font-bold">P ${r1(meal.protein)}g</span><span class="text-carbs font-bold">C ${r1(meal.carbs)}g</span><span class="text-fats font-bold">F ${r1(meal.fats)}g</span>
                 </div>
@@ -4608,6 +4670,7 @@
                     <button onclick="openEditMealModal('${id}')" class="icon-btn !w-8 !h-8" aria-label="تعديل الوجبة" title="تعديل">${ic('pencil')}</button>
                     <button onclick="deleteMeal('${id}')" class="icon-btn !w-8 !h-8 hover:!text-danger" aria-label="حذف الوجبة" title="حذف">${ic('x')}</button>
                   </div>
+                  <div class="meal-src">${srcPill}</div>
                   ${meal.notes ? `<p class="text-xs text-muted leading-relaxed tile p-3 rounded-2xl">${escapeHtml(stripEmoji(meal.notes))}</p>` : ''}
                   ${breakdown}
                 </div>
@@ -4744,7 +4807,7 @@
       state.isEditing = false; state.editingMealId = null;
       { const m = $id('modal-add-meal'); if (m) { const b = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
         m.style.setProperty('--gx', b ? (b.left + b.width / 2) + 'px' : '50%'); m.style.setProperty('--gy', b ? (b.top + b.height / 2) + 'px' : '92%');
-        m.classList.remove('grow-in'); void m.offsetWidth; m.classList.add('grow-in'); setTimeout(() => m.classList.remove('grow-in'), 650); } }
+      } }
       $id('modal-header-title').innerText = 'ماذا أكلت؟';
       $id('modal-header-desc').innerText = 'أرقام موثوقة من USDA والباركود والملصق';
       $id('btn-save-manual-submit').innerText = 'حفظ الوجبة يدوياً';
@@ -7860,8 +7923,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         return `<button onclick="quickAddSnack('${k}')" data-snack="${k}" class="tile rounded-2xl p-2.5 flex flex-col items-center gap-1 press hover:border-primary/40 transition-colors" aria-label="أضف ${d.title}" title="${escapeHtml(v.sourceName)}">
           <span class="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 text-primary flex items-center justify-center">${ic(d.icon, 'ico-lg')}</span>
           <span class="text-[11px] font-bold text-ink text-center leading-tight">${d.name}</span>
-          <span class="text-[10px] text-muted num">${kcal} سعرة${k === 'scoop' ? ` · ${p}g بروتين` : ''}</span>
-          ${pill(v.source, v.sourceName)}
+          <span class="text-[11px] text-muted num">${kcal} سعرة</span>
         </button>`;
       }).join(''));
     }
@@ -8396,7 +8458,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const tilesHtml = `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط السعرات</p><p class="text-lg font-black text-ink num">${s.avgCal}</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أيام مسجّلة</p><p class="text-lg font-black text-ink num">${s.logged}<small>/ 7</small></p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أيام مسجّلة</p><p class="text-lg font-black text-ink num prog-dots" aria-label="${s.logged} من 7">${s.days.map((x) => `<i class="${x.n ? 'on' : ''}${x.d === state.todayDate ? ' today' : ''}" title="${escapeHtml(prettyDate(x.d, { weekday: 'long' }))}"></i>`).join('')}</p></div>
           <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط البروتين</p><p class="text-lg font-black text-ink num">${s.avgP}<small>غ</small></p></div>
           <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أفضل يوم</p><p class="text-sm font-black text-primary mt-1 prog-word">${s.best ? escapeHtml(prettyDate(s.best.d, { weekday: 'long' })) : '—'}</p></div>
         </div>`;
@@ -8487,17 +8549,34 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       BADGES.forEach((b) => { if (!got[b.id]) { let ok = false; try { ok = b.test(); } catch (_) {} if (ok) { got[b.id] = state.todayDate; fresh.push(b); } } });
       if (fresh.length) { saveX('badges'); if (!silent) { showToast(`إنجاز جديد: ${fresh.map((b) => b.name).join('، ')}`, { icon: fresh[0].icon }); haptic([20, 30, 20]); } if (state.currentTab === 'history') renderBadges(); }
     }
+    // How far each badge is (have / need), for the ring around a locked badge.
+    function badgeProgress(id) {
+      const c = state.x.counters || {}, T = targets();
+      const proteinRun = () => { let k = 0; for (let i = 0; i < 5; i++) { if (dayTotals(addDays(state.todayDate, -i)).p >= T.p) k++; else break; } return k; };
+      const m = { first_meal: [state.meals.length, 1], streak7: [calculateStreak(), 7], streak30: [calculateStreak(), 30], protein5: [proteinRun(), 5],
+        first_barcode: [num(c.barcodeScans), 1], first_label: [num(c.labelScans), 1], first_recipe: [(state.x.recipes || []).length, 1], first_product: [(state.x.products || []).length, 1],
+        first_weight: [(state.x.weight || []).length, 1], meals100: [state.meals.length, 100], accurate: [state.meals.filter((x) => x.confidence === 'high').length, 10] }[id] || [0, 1];
+      return { have: Math.min(m[0], m[1]), need: m[1] };
+    }
     function renderBadges() {
       const box = $id('badges-grid'); if (!box) return;
       const got = state.x.badges || {};
-      box.innerHTML = BADGES.map((b) => { const on = !!got[b.id]; return `
-        <div class="prog-badge ${on ? '' : 'off'}" title="${escapeHtml(on ? b.desc + ' · ' + got[b.id] : b.desc)}">
-          <span class="ring">${ic(on ? b.icon : 'lock', 'ico-lg')}</span>
+      const C = 2 * Math.PI * 27;
+      box.innerHTML = BADGES.map((b) => { const on = !!got[b.id]; const pr = on ? null : badgeProgress(b.id); const f = pr ? pr.have / pr.need : 1; return `
+        <div class="prog-badge ${on ? 'on' : 'off'}" title="${escapeHtml(on ? b.desc + ' · ' + got[b.id] : b.desc)}">
+          <span class="ring"><svg class="pb-ring" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" class="t"/><circle cx="30" cy="30" r="27" class="f" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg>${ic(b.icon, 'ico-lg')}</span>
           <p>${b.name}</p>
+          ${pr && pr.need > 1 ? `<small class="num" dir="ltr">${pr.have} / ${pr.need}</small>` : pr ? `<small>${escapeHtml(b.desc)}</small>` : ''}
         </div>`; }).join('');
     }
 
-    function renderProgressTab() { renderWeightChart(); renderTDEE(); renderHeatmap(); renderWeekly(); renderBadges(); renderHistoryView(); }
+    function renderProgStreak() {
+      const box = $id('prog-streak'); if (!box) return;
+      const n = calculateStreak();
+      setHtmlIfChanged(box, `<span class="ps-flame"><svg viewBox="5 1 14 20.6" aria-hidden="true"><path d="M12 1.8c1.3 3.4 6.2 7 6.2 12.4a6.2 6.2 0 0 1-12.4 0c0-2.8 1.3-4.9 2.8-6.6.2 1.5.9 2.6 1.9 3.2C10.4 7.9 10.9 4.9 12 1.8z"/></svg><b class="num">${n}</b></span>
+        <span class="ps-txt"><b>${n === 1 ? 'يوم التزام' : n === 2 ? 'يومان من الالتزام' : n <= 10 ? n + ' أيام التزام متواصلة' : n + ' يوماً متواصلة'}</b><small>${n ? 'سجّل اليوم لتكبر الشعلة' : 'سجّل وجبة اليوم لتبدأ الشعلة'}</small></span>`);
+    }
+    function renderProgressTab() { renderProgStreak(); renderWeightChart(); renderTDEE(); renderHeatmap(); renderWeekly(); renderBadges(); renderHistoryView(); }
 
     // =====================================================================
     // RAMADAN MODE (split targets iftar / suhoor + reminders)

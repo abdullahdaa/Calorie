@@ -1402,7 +1402,8 @@ const SCAN_COLORS = () => {
     await page.waitForFunction(() => state.x.snacks && state.x.snacks.usda && state.x.snacks.usda.banana && /105 سعرة/.test(document.getElementById('quick-snacks').innerText), null, { timeout: 8000 }).catch(() => {});
     const snacks = await page.evaluate(() => [...document.querySelectorAll('[data-snack]')].map((b) => b.dataset.snack + ':' + b.innerText.replace(/\s+/g, ' ')));
     ok('snacks: exactly 3 quick snacks — تمر سكري، سكوب بروتين، موزة', snacks.length === 3 && /date:.*تمر سكري/.test(snacks[0]) && /scoop:.*سكوب بروتين/.test(snacks[1]) && /banana:.*موزة/.test(snacks[2]), snacks.join(' | '));
-    ok('snacks: Sukkari date 10 g = 28 kcal (USDA Medjool, source shown), scoop = 24 g protein, banana 118 g = 105 kcal (USDA "Bananas, raw")', /28 سعرة/.test(snacks[0]) && /USDA/.test(snacks[0]) && /24g بروتين/.test(snacks[1]) && /105 سعرة/.test(snacks[2]) && /USDA/.test(snacks[2]), snacks.join(' | '));
+    const snackSrc = await page.evaluate(() => ({ date: Snacks.values('date').source, banana: Snacks.values('banana').source, scoopP: Math.round(Snacks.values('scoop').per100.p * Snacks.values('scoop').grams / 100), pills: document.querySelectorAll('#quick-snacks .pill').length }));
+    ok('snacks: Sukkari date 10 g = 28 kcal and banana 118 g = 105 kcal from USDA, scoop = 24 g protein; the tiles show only icon, name and kcal', /28 سعرة/.test(snacks[0]) && snackSrc.date === 'usda' && snackSrc.scoopP === 24 && /105 سعرة/.test(snacks[2]) && snackSrc.banana === 'usda' && snackSrc.pills === 0 && !/g بروتين|USDA/.test(snacks.join(' ')), snacks.join(' | ') + ' ' + JSON.stringify(snackSrc));
     const dsrc = await page.evaluate(() => Snacks.values('date'));
     ok('snacks: date source stored and marked "needs verification"', /Dates, medjool/.test(dsrc.sourceName) && dsrc.verify === true && /السكري/.test(dsrc.sourceName));
     await page.evaluate(() => { switchTab('settings'); });
