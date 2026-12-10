@@ -1153,6 +1153,51 @@
     .prog-badge.on .ring { background: radial-gradient(circle, rgb(var(--primary-rgb) / .22), transparent 70%); color: rgb(var(--primary-rgb)); filter: drop-shadow(0 0 10px rgb(var(--primary-rgb) / .3)); }
     .prog-badge.off .ring { color: var(--text-faint); }
     .prog-badge small { font-size: 11px; color: var(--text-muted); margin-top: -4px; line-height: 1.3; max-width: 100px; }
+
+    /* ---------- v16.2 · Call screen = the coach's first screen (same header, same rings and lettering, same pill bar) ---------- */
+    .call-screen { position: fixed; overflow: hidden; padding: 0; background: var(--bg); }
+    .call-screen::before, .call-screen::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, var(--glow), transparent 68%); }
+    .call-screen::before { top: 30px; left: -40px; width: 370px; height: 370px; animation: uiDriftA 7s ease-in-out infinite; }
+    .call-screen::after { bottom: 40px; right: -90px; width: 320px; height: 320px; animation: uiDriftB 9s ease-in-out infinite; }
+    .call-screen > * { position: relative; z-index: 1; }
+    .call-screen .app-header { background: transparent; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .call-screen .app-header .icon-btn { border-color: transparent; background: transparent; }
+    .call-side { width: 44px; }
+    .call-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px 20px; text-align: center; }
+    .call-stage { width: 200px; height: 200px; aspect-ratio: auto; flex-shrink: 0; }
+    .call-stage canvas { position: absolute; left: 50%; right: auto; top: 50%; bottom: auto; width: 360px; height: 360px; transform: translate(-50%, -50%); }
+    .call-transcript { width: 100%; max-width: 22rem; min-height: 0; max-height: 26vh; overflow-y: auto; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+    .call-transcript:empty, .call-line:empty { display: none; }
+    .call-line { font-size: 14px; line-height: 1.8; color: var(--text-muted); margin: 0; }
+    .call-line.you { font-size: 13px; opacity: .8; }
+    .call-foot { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 12px calc(14px + var(--safe-b)); }
+    .call-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; min-height: 76px; background: rgb(var(--surface-1-rgb) / .92); border: 1px solid var(--border-strong); border-radius: 28px; }
+    .call-live { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding-inline: 8px; }
+    .call-live i { width: 3px; border-radius: 3px; background: rgb(var(--primary-rgb)); height: 8px; animation: callBar 1.1s ease-in-out infinite; }
+    .call-live i:nth-child(2) { animation-delay: .12s; } .call-live i:nth-child(3) { animation-delay: .24s; } .call-live i:nth-child(4) { animation-delay: .36s; } .call-live i:nth-child(5) { animation-delay: .48s; }
+    @keyframes callBar { 0%, 100% { height: 6px; opacity: .55; } 50% { height: 22px; opacity: 1; } }
+    .call-bar .call-end { width: auto; min-width: 124px; height: 58px; padding: 0 20px; border-radius: 18px; gap: 8px; font-size: 14px; font-weight: 600; background: var(--danger); color: var(--bg); }
+    .call-bar .call-end .ico { width: 22px; height: 22px; }
+    @media (prefers-reduced-motion: reduce) { .call-screen::before, .call-screen::after, .call-live i { animation: none !important; } }
+
+    /* ---------- v16.2 · thinking steps and word-by-word writing ---------- */
+    .think { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+    .think-done { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .think-done:empty { display: none; }
+    .think-done li { display: flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.6; color: var(--text-muted); opacity: .55; animation: thinkIn .35s var(--ease) both; }
+    .think-done li::before { content: ''; width: 9px; height: 5px; border-inline-start: 1.6px solid rgb(var(--primary-rgb) / .9); border-bottom: 1.6px solid rgb(var(--primary-rgb) / .9); transform: rotate(-45deg) translateY(-1px); flex-shrink: 0; }
+    .think-now { display: flex; align-items: center; gap: 11px; }
+    .think-label { font-size: 13.5px; color: var(--text); line-height: 1.6; }
+    .think-label.swap { animation: thinkIn .4s var(--ease) both; }
+    .think-label .dots { display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; animation: thinkDots 1.4s steps(4) infinite; }
+    @keyframes thinkDots { to { width: 1.05em; } }
+    @keyframes thinkIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    .msg-ai .tw { opacity: 0; transition: opacity .32s ease; }
+    .msg-ai .tw.on { opacity: 1; }
+    .msg-ai .ai-body > :not(.bubble-coach) { transition: opacity .5s ease, transform .5s ease; }
+    .msg-ai.tw-run .ai-body > :not(.bubble-coach) { opacity: 0; transform: translateY(5px); pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { .think-label .dots, .think-label.swap, .think-done li { animation: none; } .msg-ai .tw { opacity: 1; transition: none; } }
+    .msg-user .bubble-user { max-width: 100%; }   /* the wrapper already limits it to 85%; a second 85% made short messages break letter by letter */
   </style>
   <script>
     /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
@@ -1503,7 +1548,6 @@
               <button type="button" role="menuitem" onclick="this.closest('details').open=false;switchTab('settings')" data-set-open="set-snacks">تعديل قيم السناك</button>
             </div>
           </details>
-          </div>
         </div>
         <div class="grid grid-cols-3 gap-2" id="quick-snacks"></div>
       </section>
@@ -2635,23 +2679,31 @@
   </nav>
 
   <!-- ================= LIVE CALL (سُعرة) — logo in the centre, visualizer around it in the lettering colour ================= -->
-  <div id="live-call-overlay" class="hidden fixed inset-0 z-[60] flex-col items-center justify-between text-center call-screen" role="dialog" aria-modal="true" aria-label="مكالمة صوتية مع سُعرة">
-    <div class="flex flex-col items-center gap-1 pt-4">
-      <p class="call-name"><span class="sr-only">سُعرة</span><span class="wm call-wm" aria-hidden="true"></span></p>
-      <p id="live-call-status" class="text-sm text-muted" aria-live="polite">جاري الاتصال...</p>
+  <div id="live-call-overlay" class="hidden fixed inset-0 z-[60] flex-col call-screen" role="dialog" aria-modal="true" aria-label="مكالمة صوتية مع سُعرة">
+    <div class="app-header relative px-3 pb-2 call-head">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2 min-h-[52px]">
+        <div class="flex items-center flex-shrink-0 call-side"><button onclick="endLiveCall()" class="icon-btn flex-shrink-0" aria-label="إنهاء المكالمة" title="إنهاء"><svg class="ico ico-lg"><use href="#i-arrow-r"/></svg></button></div>
+        <div class="flex items-center min-w-0 flex-1 justify-center"><h2 class="ui-coach-title">كابتن <span class="sr-only">سُعرة</span><span class="wm coach-wm" aria-hidden="true"></span></h2></div>
+        <div class="flex-shrink-0 call-side" aria-hidden="true"></div>
+      </div>
     </div>
-    <div class="call-stage" id="live-call-stage">
-      <canvas id="live-call-viz" aria-hidden="true"></canvas>
-      <svg class="coach-wave call-wave" viewBox="0 0 200 200" fill="none" aria-hidden="true"><circle cx="100" cy="100" r="72" stroke-width="1.2" class="cw-base"/><path class="cw-2" stroke-width="1.2" d="M174.9 100.0 L174.9 103.3 L174.0 106.5 L172.5 109.6 L170.7 112.5 L168.7 115.2 L167.1 118.0 L165.8 120.7 L165.1 123.7 L164.8 126.8 L164.8 130.2 L164.6 133.7 L164.2 137.1 L163.1 140.2 L161.4 143.0 L159.0 145.3 L156.1 147.1 L153.0 148.6 L149.9 149.9 L146.9 151.2 L144.4 152.9 L142.1 154.9 L140.2 157.4 L138.3 160.2 L136.4 163.0 L134.2 165.6 L131.6 167.8 L128.7 169.3 L125.5 170.0 L122.1 170.0 L118.6 169.6 L115.3 169.0 L112.1 168.5 L109.0 168.4 L106.0 168.9 L103.1 169.9 L100.0 171.2 L96.8 172.6 L93.6 173.6 L90.2 174.1 L87.0 173.9 L83.9 172.8 L81.0 171.0 L78.3 168.8 L75.8 166.5 L73.4 164.3 L70.8 162.6 L68.1 161.3 L65.1 160.5 L61.8 159.9 L58.4 159.4 L55.1 158.6 L52.0 157.2 L49.3 155.3 L47.2 152.8 L45.7 149.7 L44.6 146.5 L43.8 143.1 L42.9 140.0 L41.7 137.1 L40.2 134.5 L38.1 132.2 L35.7 130.0 L33.1 127.7 L30.7 125.2 L28.8 122.4 L27.6 119.4 L27.1 116.2 L27.4 112.8 L28.2 109.5 L29.3 106.2 L30.3 103.0 L30.9 100.0 L31.0 97.0 L30.6 93.9 L29.8 90.8 L28.9 87.5 L28.2 84.1 L28.0 80.7 L28.5 77.4 L29.8 74.4 L31.8 71.7 L34.2 69.3 L36.9 67.2 L39.5 65.1 L41.7 62.8 L43.4 60.4 L44.8 57.6 L45.8 54.5 L46.8 51.3 L48.0 48.0 L49.7 45.1 L51.8 42.6 L54.5 40.7 L57.6 39.4 L61.0 38.7 L64.4 38.3 L67.7 37.9 L70.8 37.3 L73.6 36.2 L76.2 34.7 L78.8 32.7 L81.4 30.5 L84.1 28.4 L87.1 26.7 L90.2 25.7 L93.5 25.5 L96.8 26.0 L100.0 27.2 L103.1 28.7 L106.1 30.2 L109.0 31.4 L112.0 32.0 L115.0 32.2 L118.2 31.9 L121.6 31.5 L125.1 31.2 L128.5 31.3 L131.7 32.1 L134.6 33.6 L137.1 35.8 L139.2 38.5 L141.0 41.4 L142.7 44.3 L144.5 46.9 L146.6 49.1 L149.1 50.9 L151.9 52.5 L154.9 53.9 L158.0 55.5 L160.8 57.4 L163.2 59.7 L164.9 62.5 L165.8 65.7 L166.2 69.1 L166.2 72.6 L166.1 76.0 L166.1 79.1 L166.6 82.1 L167.7 85.0 L169.2 87.8 L171.0 90.7 L172.7 93.6 L174.1 96.8Z"/><path class="cw-1" stroke-width="2" d="M172.0 100.0 L173.3 103.2 L174.3 106.5 L174.9 109.9 L175.1 113.2 L174.7 116.6 L173.7 119.8 L172.3 122.8 L170.4 125.6 L168.1 128.2 L165.6 130.6 L163.0 132.8 L160.4 134.9 L157.9 136.9 L155.6 139.0 L153.6 141.1 L151.8 143.4 L150.1 145.9 L148.7 148.7 L147.2 151.6 L145.8 154.6 L144.2 157.6 L142.4 160.5 L140.3 163.3 L137.9 165.7 L135.3 167.8 L132.3 169.3 L129.1 170.4 L125.8 170.9 L122.4 171.0 L118.9 170.7 L115.5 170.1 L112.2 169.4 L109.0 168.7 L106.0 168.1 L103.0 167.6 L100.0 167.5 L97.0 167.6 L94.0 168.1 L91.0 168.7 L87.8 169.4 L84.5 170.1 L81.1 170.7 L77.6 171.0 L74.2 170.9 L70.9 170.4 L67.7 169.3 L64.7 167.8 L62.1 165.7 L59.7 163.3 L57.6 160.5 L55.8 157.6 L54.2 154.6 L52.8 151.6 L51.3 148.7 L49.9 145.9 L48.2 143.4 L46.4 141.1 L44.4 139.0 L42.1 136.9 L39.6 134.9 L37.0 132.8 L34.4 130.6 L31.9 128.2 L29.6 125.6 L27.7 122.8 L26.3 119.8 L25.3 116.6 L24.9 113.2 L25.1 109.9 L25.7 106.5 L26.7 103.2 L28.0 100.0 L29.4 96.9 L30.8 93.9 L32.2 91.1 L33.3 88.2 L34.1 85.4 L34.7 82.5 L35.0 79.5 L35.1 76.4 L35.1 73.1 L35.1 69.7 L35.3 66.3 L35.7 62.9 L36.5 59.5 L37.7 56.4 L39.3 53.5 L41.4 50.9 L44.0 48.7 L46.8 46.8 L50.0 45.4 L53.2 44.2 L56.5 43.3 L59.8 42.6 L62.9 41.8 L65.9 41.0 L68.8 40.0 L71.5 38.8 L74.0 37.3 L76.6 35.6 L79.1 33.6 L81.7 31.6 L84.4 29.5 L87.2 27.6 L90.2 25.9 L93.4 24.6 L96.7 23.8 L100.0 23.5 L103.3 23.8 L106.6 24.6 L109.8 25.9 L112.8 27.6 L115.6 29.5 L118.3 31.6 L120.9 33.6 L123.4 35.6 L126.0 37.3 L128.5 38.8 L131.2 40.0 L134.1 41.0 L137.1 41.8 L140.2 42.6 L143.5 43.3 L146.8 44.2 L150.0 45.4 L153.2 46.8 L156.0 48.7 L158.6 50.9 L160.7 53.5 L162.3 56.4 L163.5 59.5 L164.3 62.9 L164.7 66.3 L164.9 69.7 L164.9 73.1 L164.9 76.4 L165.0 79.5 L165.3 82.5 L165.9 85.4 L166.7 88.2 L167.8 91.1 L169.2 93.9 L170.6 96.9Z"/></svg>
-      <span class="call-logo call-logo-wm" role="img" aria-label="سُعرة"><span class="wm"></span></span>
+    <div class="call-body">
+      <div class="coach-empty-logo call-stage" id="live-call-stage">
+        <canvas id="live-call-viz" aria-hidden="true"></canvas>
+        <svg class="coach-wave" viewBox="0 0 200 200" fill="none" aria-hidden="true"><circle cx="100" cy="100" r="72" stroke-width="1.2" class="cw-base"/><path class="cw-2" stroke-width="1.2" d="M174.9 100.0 L174.9 103.3 L174.0 106.5 L172.5 109.6 L170.7 112.5 L168.7 115.2 L167.1 118.0 L165.8 120.7 L165.1 123.7 L164.8 126.8 L164.8 130.2 L164.6 133.7 L164.2 137.1 L163.1 140.2 L161.4 143.0 L159.0 145.3 L156.1 147.1 L153.0 148.6 L149.9 149.9 L146.9 151.2 L144.4 152.9 L142.1 154.9 L140.2 157.4 L138.3 160.2 L136.4 163.0 L134.2 165.6 L131.6 167.8 L128.7 169.3 L125.5 170.0 L122.1 170.0 L118.6 169.6 L115.3 169.0 L112.1 168.5 L109.0 168.4 L106.0 168.9 L103.1 169.9 L100.0 171.2 L96.8 172.6 L93.6 173.6 L90.2 174.1 L87.0 173.9 L83.9 172.8 L81.0 171.0 L78.3 168.8 L75.8 166.5 L73.4 164.3 L70.8 162.6 L68.1 161.3 L65.1 160.5 L61.8 159.9 L58.4 159.4 L55.1 158.6 L52.0 157.2 L49.3 155.3 L47.2 152.8 L45.7 149.7 L44.6 146.5 L43.8 143.1 L42.9 140.0 L41.7 137.1 L40.2 134.5 L38.1 132.2 L35.7 130.0 L33.1 127.7 L30.7 125.2 L28.8 122.4 L27.6 119.4 L27.1 116.2 L27.4 112.8 L28.2 109.5 L29.3 106.2 L30.3 103.0 L30.9 100.0 L31.0 97.0 L30.6 93.9 L29.8 90.8 L28.9 87.5 L28.2 84.1 L28.0 80.7 L28.5 77.4 L29.8 74.4 L31.8 71.7 L34.2 69.3 L36.9 67.2 L39.5 65.1 L41.7 62.8 L43.4 60.4 L44.8 57.6 L45.8 54.5 L46.8 51.3 L48.0 48.0 L49.7 45.1 L51.8 42.6 L54.5 40.7 L57.6 39.4 L61.0 38.7 L64.4 38.3 L67.7 37.9 L70.8 37.3 L73.6 36.2 L76.2 34.7 L78.8 32.7 L81.4 30.5 L84.1 28.4 L87.1 26.7 L90.2 25.7 L93.5 25.5 L96.8 26.0 L100.0 27.2 L103.1 28.7 L106.1 30.2 L109.0 31.4 L112.0 32.0 L115.0 32.2 L118.2 31.9 L121.6 31.5 L125.1 31.2 L128.5 31.3 L131.7 32.1 L134.6 33.6 L137.1 35.8 L139.2 38.5 L141.0 41.4 L142.7 44.3 L144.5 46.9 L146.6 49.1 L149.1 50.9 L151.9 52.5 L154.9 53.9 L158.0 55.5 L160.8 57.4 L163.2 59.7 L164.9 62.5 L165.8 65.7 L166.2 69.1 L166.2 72.6 L166.1 76.0 L166.1 79.1 L166.6 82.1 L167.7 85.0 L169.2 87.8 L171.0 90.7 L172.7 93.6 L174.1 96.8Z"/><path class="cw-1" stroke-width="2" d="M172.0 100.0 L173.3 103.2 L174.3 106.5 L174.9 109.9 L175.1 113.2 L174.7 116.6 L173.7 119.8 L172.3 122.8 L170.4 125.6 L168.1 128.2 L165.6 130.6 L163.0 132.8 L160.4 134.9 L157.9 136.9 L155.6 139.0 L153.6 141.1 L151.8 143.4 L150.1 145.9 L148.7 148.7 L147.2 151.6 L145.8 154.6 L144.2 157.6 L142.4 160.5 L140.3 163.3 L137.9 165.7 L135.3 167.8 L132.3 169.3 L129.1 170.4 L125.8 170.9 L122.4 171.0 L118.9 170.7 L115.5 170.1 L112.2 169.4 L109.0 168.7 L106.0 168.1 L103.0 167.6 L100.0 167.5 L97.0 167.6 L94.0 168.1 L91.0 168.7 L87.8 169.4 L84.5 170.1 L81.1 170.7 L77.6 171.0 L74.2 170.9 L70.9 170.4 L67.7 169.3 L64.7 167.8 L62.1 165.7 L59.7 163.3 L57.6 160.5 L55.8 157.6 L54.2 154.6 L52.8 151.6 L51.3 148.7 L49.9 145.9 L48.2 143.4 L46.4 141.1 L44.4 139.0 L42.1 136.9 L39.6 134.9 L37.0 132.8 L34.4 130.6 L31.9 128.2 L29.6 125.6 L27.7 122.8 L26.3 119.8 L25.3 116.6 L24.9 113.2 L25.1 109.9 L25.7 106.5 L26.7 103.2 L28.0 100.0 L29.4 96.9 L30.8 93.9 L32.2 91.1 L33.3 88.2 L34.1 85.4 L34.7 82.5 L35.0 79.5 L35.1 76.4 L35.1 73.1 L35.1 69.7 L35.3 66.3 L35.7 62.9 L36.5 59.5 L37.7 56.4 L39.3 53.5 L41.4 50.9 L44.0 48.7 L46.8 46.8 L50.0 45.4 L53.2 44.2 L56.5 43.3 L59.8 42.6 L62.9 41.8 L65.9 41.0 L68.8 40.0 L71.5 38.8 L74.0 37.3 L76.6 35.6 L79.1 33.6 L81.7 31.6 L84.4 29.5 L87.2 27.6 L90.2 25.9 L93.4 24.6 L96.7 23.8 L100.0 23.5 L103.3 23.8 L106.6 24.6 L109.8 25.9 L112.8 27.6 L115.6 29.5 L118.3 31.6 L120.9 33.6 L123.4 35.6 L126.0 37.3 L128.5 38.8 L131.2 40.0 L134.1 41.0 L137.1 41.8 L140.2 42.6 L143.5 43.3 L146.8 44.2 L150.0 45.4 L153.2 46.8 L156.0 48.7 L158.6 50.9 L160.7 53.5 L162.3 56.4 L163.5 59.5 L164.3 62.9 L164.7 66.3 L164.9 69.7 L164.9 73.1 L164.9 76.4 L165.0 79.5 L165.3 82.5 L165.9 85.4 L166.7 88.2 L167.8 91.1 L169.2 93.9 L170.6 96.9Z"/></svg>
+        <span class="wm coach-empty-wm" role="img" aria-label="سُعرة"></span>
+      </div>
+      <h2 id="live-call-status" class="coach-empty-title" aria-live="polite">جاري الاتصال...</h2>
+      <div id="live-call-transcript" class="call-transcript" aria-live="polite">
+        <p id="live-call-you" class="call-line you"></p>
+        <p id="live-call-ai" class="call-line"></p>
+      </div>
     </div>
-    <div id="live-call-transcript" class="call-transcript space-y-2" aria-live="polite">
-      <p id="live-call-you" class="call-line you"></p>
-      <p id="live-call-ai" class="call-line"></p>
-    </div>
-    <div class="flex flex-col items-center gap-2 pb-2">
-      <button onclick="endLiveCall()" class="call-end" aria-label="إنهاء المكالمة"><svg class="ico ico-lg"><use href="#i-phone-off"/></svg></button>
-      <span class="text-[12px] text-muted">إنهاء</span>
+    <div class="call-foot">
+      <div class="call-bar">
+        <span class="call-live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <button onclick="endLiveCall()" class="call-end" aria-label="إنهاء المكالمة"><svg class="ico ico-lg"><use href="#i-phone-off"/></svg><span>إنهاء</span></button>
+      </div>
     </div>
   </div>
 
@@ -5034,7 +5086,7 @@
     }
     function thinkingHtml() {
       if (state.streamingText) return `<div class="msg-ai" aria-label="سُعرة يكتب"><img class="avatar" src="icon.png" alt="" /><div class="ai-body"><div id="streaming-bubble" class="md bubble-coach caret" dir="auto">${renderMarkdown(state.streamingText)}</div></div></div>`;
-      return `<div class="msg-ai bubble-new" aria-label="سُعرة يكتب"><img class="avatar" src="icon.png" alt="" /><div class="ai-body flex items-center gap-3 pt-1.5"><span class="wm-think" aria-hidden="true"></span><span id="thinking-label" class="text-[13px] text-muted">${escapeHtml(state.chatThinkingLabel || 'سُعرة يكتب…')}</span></div></div>`;
+      return `<div class="msg-ai bubble-new" aria-label="سُعرة يفكّر"><img class="avatar" src="icon.png" alt="" /><div class="ai-body"><div class="think">${ThinkFx.html()}</div></div></div>`;
     }
     function renderActiveChat() {
       const container = $id('chat-messages-container'); if (!container) return;
@@ -5049,21 +5101,128 @@
       const tabEl = $id('tab-chat'), empty = session.messages.filter((m) => m.role === 'user').length === 0;
       if (tabEl) { const v = empty ? '1' : '0'; if (tabEl.dataset.empty !== v) { tabEl.dataset.empty = v; setCoachTray(empty); } }
       scrollChatToEnd(true);
+      if (animateLast && !state.isChatThinking && !state.streamShown && n && session.messages[n - 1].role !== 'user' && !session.messages[n - 1].error) TypeFx.run(container.querySelector('.msg-ai[data-mi="' + (n - 1) + '"]'));
+      else if (!state.isChatThinking) TypeFx.stop();
       paintComposer();
       renderUsage();
     }
-    let streamRaf = 0;
-    function paintStreaming(text) {
-      state.streamingText = sanitizeCoachReply(text);
-      if (streamRaf) return;
-      streamRaf = requestAnimationFrame(() => {
-        streamRaf = 0;
+    // ---- Reply writing: whatever arrives (a real stream, or the whole reply in one go) is written out at a readable pace ----
+    const StreamFx = {
+      target: '', shown: 0, raf: 0, last: 0, carry: 0, waiters: [],
+      reset() { cancelAnimationFrame(this.raf); this.raf = 0; this.target = ''; this.shown = 0; this.carry = 0; this.resolve(); },
+      push(text) {
+        this.target = text; state.streamShown = true;
+        if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); }
+      },
+      tick: (now) => {
+        const S = StreamFx; S.raf = 0;
+        const total = S.target.length;
+        if (CoachRun.ctrl && CoachRun.ctrl.signal.aborted) { S.shown = total; state.streamingText = S.target; S.resolve(); return; }
+        if (S.shown < total) {
+          const dt = Math.min(64, now - S.last); S.last = now;
+          S.carry += Math.max(90, (total - S.shown) / 4.5) * dt / 1000;
+          const step = Math.floor(S.carry);
+          if (step >= 1) {
+            S.carry -= step;
+            const to = Math.min(total, S.shown + step);
+            S.shown = to; state.streamingText = S.target.slice(0, to); S.paint();
+          }
+        }
+        if (S.shown < total) S.raf = requestAnimationFrame(S.tick); else S.resolve();
+      },
+      paint() {
         const b = $id('streaming-bubble');
         if (b) { const near = chatNearBottom(); b.innerHTML = renderMarkdown(state.streamingText); if (near) scrollChatToEnd(true); }
         else if (state.streamingText) renderActiveChat();
-      });
-    }
-    function setThinkingLabel(t) { state.chatThinkingLabel = t; const el = $id('thinking-label'); if (el) el.textContent = t; }
+      },
+      resolve() { const w = this.waiters; this.waiters = []; w.forEach((f) => f()); },
+      drain(maxMs = 8000) { return new Promise((res) => { if (!this.target || this.shown >= this.target.length) return res(); this.waiters.push(res); setTimeout(res, maxMs); }); }
+    };
+    function paintStreaming(text) { StreamFx.push(sanitizeCoachReply(text)); }
+    function clearStream() { state.streamingText = ''; StreamFx.reset(); }
+
+    // ---- Thinking: steps that follow what you asked (reading, calculating, planning…) — it always shows its thinking ----
+    const ThinkFx = {
+      steps: [], i: 0, timer: 0, pin: null,
+      plan(text, first) {
+        const t = String(text || '');
+        let list;
+        if (/ضيف|أضف|اضف|سجّل|سجل|حط |دخّل|دخل /.test(t)) list = ['يفهم وجبتك', 'يحسب القيم من محرك سُعرة', 'يراجع الأرقام', 'يجهّز البطاقة'];
+        else if (/حلل|تحليل|يومي|أسبوع|اسبوع|تقدم|ملخص|قيّم|قيم /.test(t)) list = ['يقرأ وجباتك وأيامك', 'يحسب المجاميع والماكروز', 'يقارنها بهدفك', 'يكتب الخلاصة'];
+        else if (/عشاء|غداء|فطور|وصف|خطة|اقتراح|وش (?:آكل|اكل|أتعشى|اتعشى|اتغدى|أتغدى|أفطر|افطر)|اطبخ|منيو|تحضير/.test(t)) list = ['يشوف المتبقي لك اليوم', 'يختار مكوّنات تناسبه', 'يبني الخطة', 'يحسب سعراتها وماكروزها', 'يراجع الأرقام'];
+        else if (/كم|سعر|احسب|حساب|ماكروز|بروتين|كارب|دهون|متبقي|باقي|عجز|وزن|كيلو|جرام|جم(?![ء-ي])|\d|[٠-٩]/.test(t)) list = ['يقرأ سؤالك', 'يحسب الأرقام', 'يراجع الحساب', 'يرتّب الجواب'];
+        else list = ['يقرأ سؤالك', 'يفكّر في الأنسب', 'يرتّب الجواب'];
+        if (first && !/^سُعرة يكتب/.test(first)) list = [first.replace(/^سُعرة\s*/, ''), ...list.slice(1)];
+        return list;
+      },
+      start(text, first) {
+        this.stop(); this.steps = this.plan(text, first); this.i = 0; this.pin = null;
+        this.timer = setInterval(() => this.tick(), 2000);
+      },
+      stop() { clearInterval(this.timer); this.timer = 0; this.pin = null; },
+      tick() {
+        if (!state.isChatThinking || state.streamingText) return;
+        if (this.pin && Date.now() > this.pin.until) this.pin = null;
+        if (this.i < this.steps.length - 1) this.i++;
+        this.paint();
+      },
+      setPin(t) { this.pin = { t: String(t || '').replace(/^سُعرة\s*/, '').replace(/…$/, ''), until: Date.now() + 2600 }; this.paint(); },
+      cur() { if (this.pin && Date.now() <= this.pin.until) return this.pin.t; return this.steps[this.i] || 'يفكّر'; },
+      html() {
+        const done = this.steps.slice(Math.max(0, this.i - 2), this.i).filter((x) => x !== this.cur());
+        return `<ul class="think-done" id="think-done">${done.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
+          + `<div class="think-now"><span class="wm-think" aria-hidden="true"></span><span id="thinking-label" class="think-label">${escapeHtml(this.cur())}<span class="dots" aria-hidden="true">...</span></span></div>`;
+      },
+      paint() {
+        const box = document.querySelector('.msg-ai .think'); if (!box) return;
+        const lab = $id('thinking-label'); const was = lab ? lab.firstChild && lab.firstChild.nodeValue : null;
+        if (was === this.cur()) return;
+        box.innerHTML = this.html(); const l = $id('thinking-label'); if (l) { l.classList.remove('swap'); void l.offsetWidth; l.classList.add('swap'); }
+      }
+    };
+    // ---- Replies that arrive whole (no stream) are written word by word ----
+    const TypeFx = {
+      tok: 0,
+      stop() { this.tok++; },
+      run(msgEl) {
+        const my = ++this.tok;
+        if (!msgEl || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        const body = msgEl.querySelector('.bubble-coach'); if (!body) return;
+        const words = [], nodes = [];
+        const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) { const n = walker.currentNode; if (/\S/.test(n.nodeValue)) nodes.push(n); }
+        nodes.forEach((n) => {
+          const frag = document.createDocumentFragment();
+          n.nodeValue.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(part));
+            else { const sp = document.createElement('span'); sp.className = 'tw'; sp.textContent = part; frag.appendChild(sp); words.push(sp); }
+          });
+          n.parentNode.replaceChild(frag, n);
+        });
+        if (!words.length) return;
+        const sc = chatScroller(); let manual = false;
+        const stopFollow = () => { manual = true; };
+        if (sc) { sc.addEventListener('touchmove', stopFollow, { once: true, passive: true }); sc.addEventListener('wheel', stopFollow, { once: true, passive: true }); }
+        msgEl.classList.add('tw-run');
+        if (sc && msgEl.offsetHeight > sc.clientHeight - 90) sc.scrollTop += msgEl.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10;
+        const wps = Math.min(32, Math.max(14, words.length / 8));
+        const t0 = performance.now(); let shown = 0;
+        const finish = () => { words.forEach((w) => w.classList.add('on')); msgEl.classList.remove('tw-run'); };
+        body.addEventListener('click', () => { if (my === this.tok) { this.tok++; finish(); } }, { once: true });
+        const tick = (now) => {
+          if (my !== this.tok || !msgEl.isConnected) return;
+          const want = Math.min(words.length, Math.max(1, Math.floor((now - t0) / 1000 * wps) + 1));
+          while (shown < want) words[shown++].classList.add('on');
+          if (sc && !manual) { const r = words[shown - 1].getBoundingClientRect(), c = sc.getBoundingClientRect(); if (r.bottom > c.bottom - 18) sc.scrollTop += r.bottom - c.bottom + 60; }
+          if (shown < words.length) requestAnimationFrame(tick);
+          else setTimeout(() => { if (my === this.tok) { msgEl.classList.remove('tw-run'); } }, 300);
+        };
+        requestAnimationFrame(tick);
+        setTimeout(() => { if (my === this.tok) finish(); }, words.length / wps * 1000 + 2500);
+      }
+    };
+    function setThinkingLabel(t) { state.chatThinkingLabel = t; ThinkFx.setPin(t); }
 
     function startNewChatSession(shouldRender = true) {
       const newSession = {
@@ -5925,6 +6084,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // ---------- Sending ----------
     async function sendChatMessage(opts = {}) {
       if (state.isChatThinking) return;
+      state.streamShown = false;
       const input = $id('input-chat-text');
       const session = getActiveChatSession();
       let userMsg, att;
@@ -5960,14 +6120,15 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const needsGemini = !!(att.images || att.audio || (userMsg.links || []).length || (userMsg.images || []).length || intent.kind !== 'none');
       if (choice.provider === 'deepseek' && needsGemini && state.apiKey) { choice = { provider: 'gemini', model: COACH_MODEL }; showToast('الصور والصوت والروابط وتسجيل الوجبات تُنفَّذ عبر Gemini', { icon: 'info', ms: 2600 }); }
       const ctx = coachContext();
-      const finish = () => { state.isChatThinking = false; state.chatThinkingLabel = ''; state.streamingText = ''; CoachRun.ctrl = null; persistChats(); renderActiveChat(); };
+      const finish = () => { ThinkFx.stop(); state.isChatThinking = false; state.chatThinkingLabel = ''; clearStream(); CoachRun.ctrl = null; persistChats(); renderActiveChat(); };
 
       if (!state.apiKey && !(choice.provider === 'deepseek' && DeepSeek.isVerified())) {
         if (intent.kind === 'add') return localAddFromChat(session, userMsg);
         session.messages.push({ role: 'assistant', error: true, provider: 'local', at: Date.now(), text: 'ما أضفت مفتاح Gemini بعد.\nافتح الإعدادات وأضف المفتاح، وبعدها أنا جاهز.' });
         return finish();
       }
-      state.isChatThinking = true; state.streamingText = ''; state.chatThinkingLabel = att.audio ? 'سُعرة يسمع ملاحظتك…' : (userMsg.links || []).some(isYouTube) ? 'سُعرة يشاهد الفيديو…' : att.images ? 'سُعرة يشوف الصورة…' : 'سُعرة يكتب…';
+      state.isChatThinking = true; state.chatThinkingLabel = att.audio ? 'سُعرة يسمع ملاحظتك…' : (userMsg.links || []).some(isYouTube) ? 'سُعرة يشاهد الفيديو…' : att.images ? 'سُعرة يشوف الصورة…' : 'سُعرة يكتب…';
+      clearStream(); ThinkFx.start(userMsg.text, state.chatThinkingLabel);
       CoachRun.ctrl = new AbortController(); const signal = CoachRun.ctrl.signal;
       renderActiveChat();
       const maxTokens = opts.voice ? 8192 : REPLY_LENGTHS[replyLength()].tokens;
@@ -5977,7 +6138,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         if (choice.provider === 'deepseek') {
           const sys = coachSystemInstruction(ctx, opts.voice ? 'voice' : 'chat', { tools: false, modelName: chatModelDisplayName() });
           try { const r = await DeepSeek.chat({ messages: buildDeepSeekMessages(session, userMsg, sys), model: choice.model, temperature: 0.7, maxTokens: Math.min(8192, maxTokens), stream: true, onDelta: paintStreaming, signal }); reply = { text: r.text, provider: 'deepseek', model: r.model }; }
-          catch (e) { if (isStop(e)) throw e; errors.push(e); if (!state.apiKey) throw e; state.streamingText = ''; choice = { provider: 'gemini', model: COACH_MODEL }; reply = null; }
+          catch (e) { if (isStop(e)) throw e; errors.push(e); if (!state.apiKey) throw e; clearStream(); choice = { provider: 'gemini', model: COACH_MODEL }; reply = null; }
         }
         if (!reply) {
           const pending = findPendingCard(session); const lastLogged = findLastLoggedCard(session);
@@ -5997,7 +6158,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
               input.push(...r.steps);                       // the model's own steps (thoughts + signatures + calls) go back unchanged
               for (const fc of r.calls) { const res = await executeCoachFunction(fc, run); input.push({ type: 'function_result', call_id: fc.id, name: fc.name, result: JSON.stringify(res) }); }
               if (run.logged.length || run.applied.length || run.result.cards.length || run.touched) renderApp();
-              state.streamingText = ''; setThinkingLabel('سُعرة يكتب…');
+              clearStream(); setThinkingLabel('سُعرة يكتب…');
               if (run.result.question) { final = r; break; }   // a clarification question ends the turn: wait for the answer
               continue;
             }
@@ -6010,6 +6171,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         if (!text && run.result.question) text = run.result.question.question;
         if (!text && !run.result.cards.length && !run.result.nutrition) text = run.logged.length ? 'تمت الإضافة.' : 'معليش، ما وصلني رد واضح. ممكن تعيد صياغة سؤالك؟';
         if (!text && run.logged.length) text = 'تمت الإضافة.';
+        await StreamFx.drain();   // let the writing finish before the finished message replaces it
         const msg = { role: 'assistant', text, provider: reply.provider, model: reply.model, at: Date.now() };
         if (run.result.cards.length) msg.cards = run.result.cards;
         if (run.result.nutrition) msg.nutrition = run.result.nutrition;
@@ -8790,12 +8952,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         if (performance.now() - this.lastUserAt > 400) this.user *= .85;
         this.uS += (this.user - this.uS) * .25; this.aS += (this.ai - this.aS) * .18;
         c.clearRect(0, 0, W, H);
-        const R = W * .235;
+        const R = W * .2;   // = the SVG ring (72/200 of the 200px logo) on the 360px canvas
         c.lineCap = 'round';
-        // base rings (slow breathing)
-        const br = calm ? 0 : Math.sin(T * 1.3) * W * .006;
-        c.strokeStyle = `rgba(${col},.24)`; c.lineWidth = 1.2 * this.dpr; c.beginPath(); c.arc(cx, cy, R + br, 0, Math.PI * 2); c.stroke();
-        c.strokeStyle = `rgba(${col},.09)`; c.beginPath(); c.arc(cx, cy, R + W * .06 + br * 2, 0, Math.PI * 2); c.stroke();
+        const br = 0;
         // you speaking → ripples flowing outward
         if (!calm && this.uS > .05 && T - this.lastRipple > .2) { this.lastRipple = T; this.ripples.push({ r: R, a: Math.min(.6, .18 + this.uS * .8) }); }
         this.ripples = this.ripples.filter((p) => {
