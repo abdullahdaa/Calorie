@@ -248,6 +248,7 @@
     .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     /* .icon-btn / .btn-ghost set display and would otherwise beat Tailwind's .hidden: keep the two auth buttons truly hidden. */
     #hdr-signin.hidden, #hdr-avatar.hidden { display: none; }
+    #btn-sound-toggle.hidden, #nav-brand-img.hidden { display: none !important; }
     /* label tiers so «سُعرة» is never clipped: ≥400px full, 340–399px short, <340px shortest (aria-label is always the full text) */
     #hdr-signin .lbl-long, #hdr-signin .lbl-short { display: none; }
     @media (min-width: 340px) { #hdr-signin .lbl-short { display: inline; } #hdr-signin .lbl-xs { display: none; } }
@@ -422,8 +423,9 @@
     /* Splash: the lettering is written right-to-left, then the ضمّة drops into place */
     #splash .sw { position: relative; width: 230px; aspect-ratio: 690 / 287; }
     #splash .sw i { position: absolute; inset: 0; background: rgb(var(--text-rgb)); }
-    #splash .sw .b { -webkit-mask: url("brand/wm-body-ivory.png") center / contain no-repeat; mask: url("brand/wm-body-ivory.png") center / contain no-repeat; animation: swRev 1s cubic-bezier(.4,0,.2,1) both; }
-    #splash .sw .d { -webkit-mask: url("brand/wm-damma-ivory.png") center / contain no-repeat; mask: url("brand/wm-damma-ivory.png") center / contain no-repeat; transform-origin: 84.25% 21.79%; animation: swDrop 1s .8s cubic-bezier(.2,.8,.2,1) both; }
+    #splash:not(.go) .sw i { animation-play-state: paused !important; }
+    #splash .sw .b { -webkit-mask: url("brand/wm-body-ivory.png") center / contain no-repeat; mask: url("brand/wm-body-ivory.png") center / contain no-repeat; animation: swRev 2.2s cubic-bezier(.45,0,.25,1) both; }
+    #splash .sw .d { -webkit-mask: url("brand/wm-damma-ivory.png") center / contain no-repeat; mask: url("brand/wm-damma-ivory.png") center / contain no-repeat; transform-origin: 84.25% 21.79%; animation: swDrop 1s 2s cubic-bezier(.2,.8,.2,1) both; }
     #splash .glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, var(--glow), transparent 65%); animation: splashIn 1.2s var(--ease) both; pointer-events: none; }
     @keyframes swRev { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
     @keyframes swDrop { 0% { opacity: 0; transform: translateY(-28px) rotate(-14deg); } 45% { opacity: 1; } 70% { transform: translateY(2px) rotate(2deg); } 100% { opacity: 1; transform: none; } }
@@ -1055,6 +1057,53 @@
     .prog-badge.off .ring { border-color: rgb(var(--text-rgb) / .18); box-shadow: inset 0 0 0 5px rgb(var(--bg-rgb)), inset 0 0 0 6px rgb(var(--text-rgb) / .08); color: var(--text-faint); }
     .prog-badge p { margin: 0; font-size: 12px; color: var(--text); }
     .prog-badge.off p { color: var(--text-muted); }
+    /* first-open sound question */
+    .sound-ask { position: fixed; z-index: 90; left: 16px; right: 16px; bottom: calc(96px + var(--safe-b)); max-width: 26rem; margin: 0 auto; padding: 16px; border-radius: 22px;
+      background: rgb(var(--surface-2-rgb) / .97); border: 1px solid var(--border-strong); box-shadow: 0 18px 40px -18px rgb(0 0 0 / .7); animation: trayIn .3s var(--ease) both; }
+    .sound-ask .sa-t { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
+    .sound-ask .sa-s { margin: 4px 0 12px; font-size: 12px; color: var(--text-muted); }
+    .sound-ask .sa-b { display: flex; gap: 8px; } .sound-ask .sa-b button { flex: 1; min-height: 44px; border-radius: 14px; font-size: 14px; }
+    /* Identity: the logo's ضمّة sits above the active tab (the splash drops it there) */
+    .dock .mobile-nav-btn { position: relative; overflow: visible; }
+    .dock .mobile-nav-btn::after { content: ''; position: absolute; top: -27px; left: 50%; width: 12px; height: 19px; margin-left: -6px; background: rgb(var(--text-rgb));
+      -webkit-mask: url("brand/damma.png") center / contain no-repeat; mask: url("brand/damma.png") center / contain no-repeat;
+      opacity: 0; transform: translateY(-10px) rotate(-12deg); transition: opacity .25s var(--ease), transform .45s cubic-bezier(.3,1.5,.5,1); pointer-events: none; }
+    .dock .mobile-nav-btn.is-active::after { opacity: 1; transform: none; }
+    html.dm-wait .dock .mobile-nav-btn.is-active::after { opacity: 0; transition: none; }
+    .dm-fly { position: fixed; z-index: 101; background: rgb(var(--text-rgb)); -webkit-mask: url("brand/damma.png") center / contain no-repeat; mask: url("brand/damma.png") center / contain no-repeat; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { .dock .mobile-nav-btn::after { transition: none; } }
+    /* call screen: the logo lettering (no square), same colours as the app */
+    .call-wm { height: 40px; display: block; }
+    .call-logo-wm { display: flex; align-items: center; justify-content: center; background: transparent !important; border: 0 !important; }
+    .call-logo-wm .wm { width: 78%; }
+    /* archive days, prototype style: plain rows with a line between, number on the left */
+    .arch-list { gap: 0 !important; }
+    .arch-day { background: transparent !important; border-radius: 0 !important; border-bottom: 1px solid var(--border); }
+    .arch-day > summary { padding: 16px 2px !important; }
+    .arch-day .ad-name { font-size: 16px !important; font-weight: 500 !important; }
+    .arch-day .ad-kcal { font-size: 20px !important; font-weight: 300 !important; display: flex !important; align-items: baseline; gap: 5px; }
+    .arch-day .ad-kcal small { display: inline !important; font-size: 12px !important; }
+    .arch-day .ad-bar { height: 6px !important; border-radius: 6px !important; margin-top: 10px !important; background: rgb(var(--surface-3-rgb)) !important; }
+    .arch-day[open] { background: rgb(var(--surface-1-rgb) / .6) !important; border-radius: 16px !important; }
+    /* Home v16: logo + flame streak on top; small greeting with its icon, the name big; date + goal chip inside the ring card */
+    .brand { gap: 12px; }
+    .streak-flame { position: relative; width: 30px; height: 37px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .streak-flame svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgb(var(--primary-rgb) / .16); stroke: rgb(var(--primary-rgb)); stroke-width: .9; stroke-linejoin: round; }
+    .streak-flame span { position: relative; margin-top: 13px; font-size: 12px; font-weight: 600; color: var(--text); }
+    .greet-small { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-muted); margin: 0 0 2px !important; }
+    .greet-small .ico { color: rgb(var(--primary-rgb)); width: 18px; height: 18px; }
+    #dashboard-greeting-title { font-size: 2rem !important; font-weight: 600 !important; line-height: 1.2; }
+    .hero-date { font-size: 12px; color: var(--text-muted); }
+    /* «+»: the add sheet grows out of the button and fills the screen */
+    #modal-add-meal.flex.grow-in { animation: addGrow .5s cubic-bezier(.3,.7,.2,1) both; }
+    @keyframes addGrow { from { clip-path: circle(28px at var(--gx, 50%) var(--gy, 92%)); } to { clip-path: circle(150% at var(--gx, 50%) var(--gy, 92%)); } }
+    #modal-add-meal.flex.grow-in .glass-modal { animation: addRise .5s .08s cubic-bezier(.3,.7,.2,1) both; }
+    @keyframes addRise { from { transform: translateY(24px) scale(.97); opacity: .4; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #modal-add-meal.flex.grow-in, #modal-add-meal.flex.grow-in .glass-modal { animation: none; } }
+    .ui-hero-head { display: flex !important; padding: 0 2px; margin-bottom: 4px; }
+    .ui-hero-head #goal-badge-mode { background: transparent; border-color: rgb(var(--primary-rgb) / .35); font-weight: 500; }
+    .brand-copy { flex-direction: row !important; align-items: center; gap: 10px !important; }
+    .brand-copy .brand-sub { display: none; }
   </style>
   <script>
     /* UI v3 (display only): tapping a meal card opens / closes its details (ingredients, star, pencil, delete).
@@ -1141,12 +1190,41 @@
   </script>
 
   <!-- ================= SPLASH (simple fade-in, ≤ 1.2 s) ================= -->
-  <div id="splash" role="status" aria-label="جاري تحميل سُعرة" onclick="this.classList.add('hide')">
+  <div id="splash" role="status" aria-label="جاري تحميل سُعرة">
     <span class="glow" aria-hidden="true"></span>
     <div class="sw" aria-hidden="true"><i class="b"></i><i class="d"></i></div>
   </div>
-  <script>(function () { var s = document.getElementById('splash'); var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(function () { if (s) s.classList.add('hide'); }, still ? 700 : 2100); })();</script>
+  <script>(function () {
+    // The writing starts only once the page is really on screen (a phone shows its own launch screen first), lasts ~3 s,
+    // then the ضمّة leaves the logo and lands above the active tab.
+    var s = document.getElementById('splash'), still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.documentElement.classList.add('dm-wait');
+    var ended = false;
+    function end() {
+      if (ended || !s) return; ended = true;
+      var d = s.querySelector('.sw .d'), tab = document.querySelector('.dock .mobile-nav-btn.is-active');
+      var done = function () { document.documentElement.classList.remove('dm-wait'); };
+      try {
+        if (!still && d && tab && tab.offsetParent && d.animate) {
+          var a = d.getBoundingClientRect(), t = tab.getBoundingClientRect();
+          var f = document.createElement('i'), dw = a.width * 78 / 1337, dh = dw * 126 / 78;   // the ضمّة's box inside the 1337-wide logo
+          var sx = a.left + a.width * 1115 / 1337 - dw / 2, sy = a.top + a.height * 127 / 556 - dh / 2;
+          f.className = 'dm-fly'; f.style.cssText = 'left:' + sx + 'px;top:' + sy + 'px;width:' + dw + 'px;height:' + dh + 'px';
+          document.body.appendChild(f);
+          var tx = t.left + t.width / 2 - 6 - sx, ty = t.top - 27 - sy, k = 12 / dw;
+          f.style.transformOrigin = '0 0';
+          f.animate([{ transform: 'none' }, { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + k + ')' }], { duration: 650, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' })
+            .finished.then(function () { done(); setTimeout(function () { f.remove(); }, 60); }, function () { done(); f.remove(); });
+        } else done();
+      } catch (_) { done(); }
+      s.classList.add('hide');
+    }
+    window.__su3rahSplashEnd = end;
+    s.addEventListener('click', end);
+    function go() { if (s) s.classList.add('go'); setTimeout(end, still ? 700 : 3300); }
+    if (document.readyState === 'complete') requestAnimationFrame(go); else window.addEventListener('load', function () { requestAnimationFrame(go); }, { once: true });
+    setTimeout(end, 9000);   // never stays longer than this
+  })();</script>
 
   <!-- ================= ICON SPRITE (Lucide-style thin line, coloured by currentColor) ================= -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1247,9 +1325,10 @@
   <header id="main-global-header" class="app-header sticky top-0 z-40 px-4 pb-2">
     <div class="header-row max-w-6xl mx-auto">
       <div class="brand">
-        <img id="nav-brand-img" src="icon.png" alt="شعار سُعرة" class="brand-logo" />
+        <img id="nav-brand-img" src="icon.png" alt="" class="brand-logo hidden" />
         <div class="brand-copy">
           <h1 class="brand-name" id="brand-name"><span class="sr-only">سُعرة</span><span class="wm brand-wm" aria-hidden="true"></span></h1>
+          <span id="streak-badge" class="streak-flame" role="img" aria-label="أيام الالتزام"><svg viewBox="4 1.5 16 21.5" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span id="streak-text" class="num"></span></span>
           <p class="brand-sub" id="brand-sub">المتتبع الذكي للمغذيات والماكروز</p>
         </div>
       </div>
@@ -1262,7 +1341,7 @@
       </nav>
       <div class="header-actions" id="header-actions">
         <span id="offline-pill" class="hidden items-center gap-1 text-[10px] font-bold text-muted px-2 py-1 rounded-full border border-line/20"><svg class="ico"><use href="#i-wifi-off"/></svg>بدون اتصال</span>
-        <button onclick="toggleAudioMute()" id="btn-sound-toggle" class="icon-btn" aria-label="كتم أو تشغيل المؤثرات الصوتية" title="المؤثرات الصوتية"><svg class="ico ico-lg"><use href="#i-volume"/></svg></button>
+        <button onclick="toggleAudioMute()" id="btn-sound-toggle" class="icon-btn hidden" aria-label="كتم أو تشغيل المؤثرات الصوتية" title="المؤثرات الصوتية"><svg class="ico ico-lg"><use href="#i-volume"/></svg></button>
         <button id="btn-install-pwa" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 btn-gold px-3 py-2 rounded-xl text-xs" aria-label="تثبيت التطبيق">
           <svg class="ico"><use href="#i-install"/></svg><span class="hidden sm:inline">تثبيت</span>
         </button>
@@ -1283,14 +1362,10 @@
 
       <section class="flex items-end justify-between gap-3 px-1">
         <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <span id="streak-badge" class="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary font-bold"><svg class="ico"><use href="#i-flame"/></svg><span id="streak-text">1 يوم التزام</span></span>
-            <span id="dashboard-date-display" class="text-[11px] text-muted num"></span>
-          </div>
-          <p id="greeting-line" class="text-sm text-muted flex items-center gap-1.5 mb-2.5"><svg id="greeting-icon" class="ico text-primary"><use href="#i-sun"/></svg><span id="greeting-text">صباح الخير</span></p>
+          <p id="greeting-line" class="greet-small"><svg id="greeting-icon" class="ico text-primary"><use href="#i-sun"/></svg><span id="greeting-text">صباح الخير</span></p>
           <h2 class="text-[1.9rem] sm:text-4xl font-bold text-ink leading-tight" id="dashboard-greeting-title">أهلاً بك</h2>
           <button type="button" id="welcome-signin" onclick="openSignIn()" class="hidden text-[11px] text-primary font-bold mt-1 underline underline-offset-4">تسجيل الدخول</button>
-          <p class="text-xs sm:text-sm text-muted mt-1">كل سعرة محسوبة بعناية — هدفك: <strong id="banner-goal-name" class="text-primary font-bold">تنشيف</strong></p>
+          <p class="hidden" aria-hidden="true"><strong id="banner-goal-name">تنشيف</strong></p>
         </div>
         <button onclick="openMealModal()" class="hidden md:flex items-center gap-2 btn-gold px-5 py-3 rounded-2xl text-sm flex-shrink-0">
           <svg class="ico"><use href="#i-plus"/></svg><span>إضافة وجبة</span>
@@ -1301,7 +1376,7 @@
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-5 lux-card cal-hero ui-hero rounded-3xl p-5 overflow-hidden">
           <div class="flex justify-between items-center gap-2 relative ui-hero-head">
-            <div><p class="eyebrow">الميزان الطاقي</p><h3 class="text-base font-bold text-ink">سعرات اليوم</h3></div>
+            <span id="dashboard-date-display" class="hero-date num"></span>
             <span id="goal-badge-mode" class="text-[11px] px-3 py-1 rounded-full bg-bg/70 border border-primary/30 text-primary font-bold">تنشيف</span>
           </div>
           <div class="relative flex items-center justify-center ui-ring-wrap">
@@ -1609,13 +1684,11 @@
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">المزامنة</p>
           <div class="ui-set-card">
-            <button type="button" class="ui-set-row" data-set-open="set-sync"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="ui-set-name">حالة المزامنة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-            <button type="button" class="ui-set-row" data-set-open="set-sync" onclick="setTimeout(() => window.Su3rahSync && Su3rahSync.syncNow({ interactive: true }), 50)"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg></span><span class="ui-set-name">مزامنة الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" data-set-open="set-sync" onclick="setTimeout(() => window.Su3rahSync && Su3rahSync.syncNow({ interactive: true }), 50)"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="ui-set-name">المزامنة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">النسخ الاحتياطي</p>
           <div class="ui-set-card">
-            <button type="button" class="ui-set-row" data-set-open="set-backup"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></span><span class="ui-set-name">تصدير نسخة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-            <button type="button" class="ui-set-row" data-set-open="set-backup"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg></span><span class="ui-set-name">استرجاع نسخة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" data-set-open="set-backup"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></span><span class="ui-set-name">تصدير واسترجاع نسخة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">خطتي</p>
           <div class="ui-set-card">
@@ -1634,6 +1707,10 @@
           <div class="ui-set-duo">
             <button type="button" class="ui-set-tile" data-set-open="set-home"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="17" cy="17" r="15" stroke-width="1.2" stroke-dasharray="68 27"/><circle cx="17" cy="17" r="10" stroke-width="1" stroke-dasharray="40 23"/><circle cx="17" cy="17" r="5" stroke-width=".8"/></svg><span>شكل الرئيسية</span><span class="ui-set-tile-sub">حلقات أو أرقام</span></button>
             <button type="button" class="ui-set-tile" data-set-open="set-appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.5" cy="7" r="1.1"/></svg><span>المظهر والألوان</span><span class="ui-set-tile-sub">داكن أو بيج</span></button>
+          </div>
+          <p class="ui-group-title" role="heading" aria-level="2">الأصوات</p>
+          <div class="ui-set-card">
+            <label class="ui-set-row" for="sound-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg></span><span class="ui-set-name">المؤثرات الصوتية</span><span class="switch"><input type="checkbox" id="sound-toggle" onchange="setAudioOn(this.checked)" aria-label="المؤثرات الصوتية" /><span></span></span></label>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">متقدم</p>
           <div class="ui-set-card">
@@ -2498,7 +2575,7 @@
   <nav class="dock" aria-label="التنقل السفلي">
     <button onclick="switchTab('dashboard')" data-mobile-tab="dashboard" class="mobile-nav-btn is-active" aria-label="اللوحة"><svg class="ico"><use href="#i-home"/></svg><span>اللوحة</span></button>
     <button onclick="switchTab('history')" data-mobile-tab="history" class="mobile-nav-btn" aria-label="التقدم"><svg class="ico"><use href="#i-chart"/></svg><span>التقدم</span></button>
-    <button onclick="openMealModal()" class="dock-plus" aria-label="إضافة وجبة"><svg class="ico"><use href="#i-plus"/></svg></button>
+    <button onclick="openMealModal(this)" class="dock-plus" aria-label="إضافة وجبة"><svg class="ico"><use href="#i-plus"/></svg></button>
     <button onclick="switchTab('chat')" data-mobile-tab="chat" class="mobile-nav-btn" aria-label="المدرب"><svg class="ico"><use href="#i-chat"/></svg><span>المدرب</span></button>
     <button onclick="switchTab('settings')" data-mobile-tab="settings" class="mobile-nav-btn" aria-label="الإعدادات"><svg class="ico"><use href="#i-gear"/></svg><span>الإعدادات</span></button>
   </nav>
@@ -2506,12 +2583,12 @@
   <!-- ================= LIVE CALL (سُعرة) — logo in the centre, visualizer around it in the lettering colour ================= -->
   <div id="live-call-overlay" class="hidden fixed inset-0 z-[60] flex-col items-center justify-between text-center call-screen" role="dialog" aria-modal="true" aria-label="مكالمة صوتية مع سُعرة">
     <div class="flex flex-col items-center gap-1 pt-4">
-      <p class="call-name">سُعرة</p>
+      <p class="call-name"><span class="sr-only">سُعرة</span><span class="wm call-wm" aria-hidden="true"></span></p>
       <p id="live-call-status" class="text-sm text-muted" aria-live="polite">جاري الاتصال...</p>
     </div>
     <div class="call-stage" id="live-call-stage">
       <canvas id="live-call-viz" aria-hidden="true"></canvas>
-      <img src="icon.png" alt="سُعرة" class="call-logo" />
+      <span class="call-logo call-logo-wm" role="img" aria-label="سُعرة"><span class="wm"></span></span>
     </div>
     <div id="live-call-transcript" class="call-transcript space-y-2" aria-live="polite">
       <p id="live-call-you" class="call-line you"></p>
@@ -2894,6 +2971,26 @@
     function paintSoundButton() {
       const btn = $id('btn-sound-toggle');
       if (btn) { btn.innerHTML = ic(state.audioMuted ? 'mute' : 'volume', 'ico-lg'); btn.setAttribute('aria-pressed', state.audioMuted ? 'true' : 'false'); }
+    }
+    // Sounds: no header button any more. The first open asks once (yes / no); Settings → الأصوات changes it later. Same key su3rah_audio_muted.
+    const KEY_AUDIO_ASKED = 'su3rah_audio_asked_v1';
+    function setAudioOn(on) {
+      state.audioMuted = !on;
+      try { localStorage.setItem(KEY_AUDIO_MUTED, on ? '0' : '1'); localStorage.setItem(KEY_AUDIO_ASKED, '1'); } catch (_) {}
+      const t = $id('sound-toggle'); if (t) t.checked = !!on;
+      const box = $id('sound-ask'); if (box) box.remove();
+      try { paintSoundButton(); } catch (_) {}
+    }
+    function askAudioOnce() {
+      let asked = null; try { asked = localStorage.getItem(KEY_AUDIO_ASKED) || localStorage.getItem(KEY_AUDIO_MUTED); } catch (_) {}
+      const t = $id('sound-toggle'); if (t) t.checked = !state.audioMuted;
+      if (asked !== null || $id('sound-ask')) return;
+      const box = document.createElement('div');
+      box.id = 'sound-ask'; box.className = 'sound-ask'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'المؤثرات الصوتية');
+      box.innerHTML = `<p class="sa-t">تشغيل المؤثرات الصوتية؟</p><p class="sa-s">أصوات خفيفة عند تسجيل الوجبات. تقدر تغيّرها من الإعدادات.</p><div class="sa-b"><button type="button" class="btn-ghost" onclick="setAudioOn(false)">لا</button><button type="button" class="btn-gold" onclick="setAudioOn(true)">نعم</button></div>`;
+      document.body.appendChild(box);
+      try { localStorage.setItem(KEY_AUDIO_ASKED, '1'); } catch (_) {}   // asked once; it never comes back by itself
+      setTimeout(() => { const b = $id('sound-ask'); if (b) b.remove(); }, 15000);
     }
     function toggleAudioMute() {
       state.audioMuted = !state.audioMuted;
@@ -4351,10 +4448,10 @@
       const g = greetingFor(new Date().getHours());
       setElText('greeting-text', g.text);
       const gi = $id('greeting-icon'); if (gi && gi._g !== g.icon) { gi.innerHTML = `<use href="#i-${g.icon}"/>`; gi._g = g.icon; }
-      setElText('dashboard-greeting-title', `أهلاً ${state.userName}`);
+      setElText('dashboard-greeting-title', state.userName);
       setElText('coach-empty-name', state.userName);
       const count = calculateStreak();
-      setElText('streak-text', `${count} ${count > 1 ? 'أيام التزام متواصل' : 'يوم التزام'}`);
+      setElText('streak-text', String(count)); { const sb = $id('streak-badge'); if (sb) sb.setAttribute('aria-label', `${count} ${count > 1 ? 'أيام التزام متواصل' : 'يوم التزام'}`); }
 
       populateModelDropdowns();
       buildMacroCards();
@@ -4592,7 +4689,7 @@
               <span class="ad-name">${escapeHtml(name)}</span>
               <span class="ad-kcal num">${dayCal}<small>سعرة</small></span>
               <span class="ad-meta"><span class="num">${t.n}</span> ${t.n === 1 ? 'وجبة' : 'وجبات'} · <span class="text-protein num">${Math.round(t.p)}g</span> بروتين</span>
-              <span class="ad-bar"><i style="width:${pct}%;background:${dayCal > target * 1.03 ? 'var(--danger)' : 'rgb(var(--primary-rgb))'}"></i></span>
+              <span class="ad-bar"><i style="width:${pct}%;background:${dayCal > target * 1.03 ? '#EF8354' : 'rgb(var(--primary-rgb))'}"></i></span>
             </summary>
             ${open ? `<div class="arch-meals">
               ${meals.map((m) => { const ts = mealEatenTs(m); return `<button type="button" class="arch-meal" onclick="openEditMealModal('${safeId(m.id)}')"><span class="am-time num">${ts ? escapeHtml(fmtTimeFromTs(ts)) : ''}</span><span class="am-title">${escapeHtml(m.title || 'وجبة')}</span><span class="am-kcal num">${Math.round(num(m.calories))}</span></button>`; }).join('') || '<p class="text-xs text-muted px-2 py-2">لا وجبات مسجلة في هذا اليوم.</p>'}
@@ -4643,8 +4740,11 @@
     function showModal(id) { const m = $id(id); m.classList.remove('hidden'); m.classList.add('flex'); syncModalOpen(); }
     function hideModal(id) { const m = $id(id); m.classList.add('hidden'); m.classList.remove('flex'); syncModalOpen(); }
 
-    function openMealModal() {
+    function openMealModal(from) {
       state.isEditing = false; state.editingMealId = null;
+      { const m = $id('modal-add-meal'); if (m) { const b = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
+        m.style.setProperty('--gx', b ? (b.left + b.width / 2) + 'px' : '50%'); m.style.setProperty('--gy', b ? (b.top + b.height / 2) + 'px' : '92%');
+        m.classList.remove('grow-in'); void m.offsetWidth; m.classList.add('grow-in'); setTimeout(() => m.classList.remove('grow-in'), 650); } }
       $id('modal-header-title').innerText = 'ماذا أكلت؟';
       $id('modal-header-desc').innerText = 'أرقام موثوقة من USDA والباركود والملصق';
       $id('btn-save-manual-submit').innerText = 'حفظ الوجبة يدوياً';
@@ -6507,7 +6607,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       }, { passive: true });
       document.addEventListener('pointerleave', () => { reset(cur); cur = null; });
     }
-    function hideSplash() { const s = $id('splash'); if (s) s.classList.add('hide'); }
+    function hideSplash() { if (window.__su3rahSplashEnd) window.__su3rahSplashEnd(); else { const s = $id('splash'); if (s) s.classList.add('hide'); } }
     // First launch with no saved name: ask for it once (stored under the existing su3rah_username key, like Settings → الاسم الشخصي).
     function openNamePrompt() {
       if (state.hasSavedName) return;
@@ -6545,6 +6645,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     async function bootstrap() {
       const t0 = Date.now();
       state.audioMuted = localStorage.getItem(KEY_AUDIO_MUTED) === '1';
+      setTimeout(askAudioOnce, 2600);   // after the splash
       paintSoundButton(); paintOnline();
 
       await StorageEngine.init();
@@ -6629,7 +6730,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       state.booted = true;
       renderThemePicker(); renderCoachSettings();
       renderApp(); Diagnostics.render();
-      setTimeout(hideSplash, Math.max(0, (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 700 : 2100) - (Date.now() - t0)));   // let the lettering + ضمّة finish
+      // the splash ends itself after its writing (see the script right after #splash)
       // First run after the update: the full intro (su3rah_intro_v2). Returning users go straight to the dashboard.
       // The old one-field name prompt remains only as a fallback for a returning user whose name is missing.
       setTimeout(() => {

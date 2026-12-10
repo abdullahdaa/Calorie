@@ -613,7 +613,7 @@ const SCAN_COLORS = () => {
       return { body: cs(b).animationName, damma: cs(d).animationName, delay: cs(d).animationDelay, maskB: /wm-body-ivory\.png/.test(cs(b).webkitMaskImage || cs(b).maskImage), maskD: /wm-damma-ivory\.png/.test(cs(d).webkitMaskImage || cs(d).maskImage) }; });
     await p4.waitForFunction(() => document.getElementById('splash').classList.contains('hide'), null, { timeout: 5000 });
     const splashMs = Date.now() - t0;
-    ok('splash: «سُعرة» written right-to-left, then its ضمّة drops into place; hidden within ~2.4 s', splashMs <= 2600 && sp.body === 'swRev' && sp.damma === 'swDrop' && sp.delay === '0.8s' && sp.maskB && sp.maskD, `${splashMs} ms ${JSON.stringify(sp)}`);
+    ok('splash: «سُعرة» written right-to-left over ~3 s, then its ضمّة drops into place; gone within ~4 s', splashMs <= 4200 && sp.body === 'swRev' && sp.damma === 'swDrop' && sp.delay === '2s' && sp.maskB && sp.maskD, `${splashMs} ms ${JSON.stringify(sp)}`);
     await ctx4.close();
   }
 
@@ -1609,7 +1609,7 @@ const SCAN_COLORS = () => {
   // =============== 15. PWA: manifest + service worker + OFFLINE mode ===============
   {
     const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-    ok('manifest: name, start_url, id, scope, lang, dir, description, colours', man.name === 'سُعرة' && man.start_url === './index.html' && man.id && man.scope === './' && man.lang === 'ar' && man.dir === 'rtl' && man.description && man.theme_color === '#190C06' && man.background_color === '#190C06' && !/Gemini/.test(man.description));
+    ok('manifest: name, start_url, id, scope, lang, dir, description, colours', man.name === 'سُعرة' && man.start_url === './index.html' && man.id && man.scope === './' && man.lang === 'ar' && man.dir === 'rtl' && man.description && man.theme_color === '#050505' && man.background_color === '#050505' && !/Gemini/.test(man.description));
     ok('manifest: separate maskable icon entry', man.icons.some((i) => i.purpose === 'maskable' && fs.existsSync(path.join(ROOT, i.src))) && man.icons.every((i) => fs.existsSync(path.join(ROOT, i.src))));
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     ok('sw: versioned cache, skipWaiting + clients.claim, network-first index.html', /VERSION = 'v\d+\.\d+\.\d+'/.test(sw) && /skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw) && /networkFirst/.test(sw));
