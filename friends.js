@@ -471,6 +471,6 @@
   window.Su3rahFriends = {
     open: (q) => openFriends(q), close, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
     view: (id, date) => openView(id, date), challenge: challengeForm, challengeAnswer, challengeEnd,
-    _state: () => ({ me, data, view }),
+    _state: () => ({ me, data, view }), _auth: onAuth,
   };
 })();
