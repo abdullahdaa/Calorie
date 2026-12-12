@@ -2821,7 +2821,7 @@
   </div>
 
   <!-- سُعرة's own home-dish table (window.SU3RAH_HOME_FOODS). If it fails to load the app works as before. -->
-  <script src="foods/home-dishes.js?v=6" charset="utf-8"></script>
+  <script src="foods/home-dishes.js?v=7" charset="utf-8"></script>
   <!-- ================= CORE APPLICATION ================= -->
   <script>
     // ==========================================
@@ -5853,7 +5853,7 @@
           return `  - ${e.ar}: لكل 100 جم ${Math.round(p.kcal)} سعرة، بروتين ${r1(p.p)} جم، كارب ${r1(p.c)} جم، دهون ${r1(p.f)} جم؛ الحصة (${e.servingLabel || ''}) ${sv} جم = ${Math.round(p.kcal * k)} سعرة${e.piece ? `، والقطعة ${e.piece} جم = ${Math.round(p.kcal * e.piece / 100)} سعرة` : ''}${e.skewer ? `، والسيخ ${e.skewer} جم = ${Math.round(p.kcal * e.skewer / 100)} سعرة` : ''}؛ ${basis}${fat}.`;
         };
         return `- جدول «أكلات سُعرة المنزلية» (الشارة الخضراء «سُعرة» عند تسجيل الوجبة، نسخة التطبيق ${SU3RAH_APP_VERSION}): ${tb.length} أكلة (${counts}). قيمة كل أكلة محسوبة من وصفات منزلية منشورة كثيرة: حُسبت كل وصفة من مكوناتها بالجرامات مع أثر الطبخ، ثم أُخذ متوسط الوصفات الوسطى وقورن بقيم مخبرية منشورة حيث وُجدت. الأكلات المائية والمرقية مثل الجريش والهريس والصالونة، والباذنجان المقلي، مأخوذة من قياسات مخبرية منشورة. عند تسجيل أكلة فيها دهن مضاف يسأل التطبيق عن نوع الدهن (زيت زيتون، زيت نباتي، سمنة، زبدة) وكميته (قليل = نصف الكمية، عادي، كثير = مرة ونصف تقريباً) ويغيّر جزء الدهن فقط.
-- إذا سألك المستخدم عن أكلة من هذا الجدول فأجب من قيمها هنا لا من معلوماتك العامة: السعرات لكل 100 جم وللحصة، وعدد الوصفات والمدى أو أنها قيم مخبرية، ونوع الدهن وكميته وأثر تقليله. وعند استعمال الأدوات اكتب الأكلة مكوّناً واحداً واسمها في name_ar كما هو في الجدول.
+- إذا سألك المستخدم عن أكلة من هذا الجدول فأجب من قيمها هنا لا من معلوماتك العامة: السعرات لكل 100 جم وللحصة، وعدد الوصفات والمدى أو أنها قيم مخبرية، ونوع الدهن وكميته وأثر تقليله. وعند استعمال الأدوات اكتب الأكلة مكوّناً واحداً واسمها في name_ar كما هو في الجدول. واكتب أسماء الأكلات دائماً بإملائها الصحيح كما في الجدول (يبرق، دجاج، باذنجان، سجق، قاورما، مجدرة) حتى لو كتبها المستخدم بالعامية مثل «يبرء» أو «جاج».
 - آخر تحديثات الجدول:
 ${changes}
 - أكلات الجدول:
@@ -7618,7 +7618,26 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       return out;
     }
     function homeItem(out, e) {
-      return { ...out, per100: per100Of(e.v), source: 'home', sourceName: homeSourceName(e), verify: false, homeId: e.id, state: 'n/a' };
+      return { ...out, name_ar: e.ar, per100: per100Of(e.v), source: 'home', sourceName: homeSourceName(e), verify: false, homeId: e.id, state: 'n/a' };
+    }
+    // Shown names use the proper spelling; dialect spellings («يبرء»، «جاج»، «بتنجان») stay only for matching.
+    const AR_PROPER = new Map(Object.entries({
+      'جاج': 'دجاج', 'جاجة': 'دجاجة', 'جاجه': 'دجاجة', 'يبرء': 'يبرق', 'يبراق': 'يبرق', 'ورء': 'ورق',
+      'بتنجان': 'باذنجان', 'باتنجان': 'باذنجان', 'بيتنجان': 'باذنجان', 'بادنجان': 'باذنجان', 'بدنجان': 'باذنجان', 'بذنجان': 'باذنجان',
+      'صجق': 'سجق', 'سجوك': 'سجق', 'سوجوك': 'سجق', 'أورما': 'قاورما', 'اورما': 'قاورما', 'أورمة': 'قاورما', 'اورمه': 'قاورما', 'قورما': 'قاورما', 'قاورمه': 'قاورما',
+      'محدرة': 'مجدرة', 'محدره': 'مجدرة', 'بزاليا': 'بازلاء', 'بازيلا': 'بازلاء', 'باسترما': 'بسطرما', 'بسترما': 'بسطرما'
+    }));
+    function properAr(s) {
+      return String(s || '').replace(/[\u0600-\u06FF]+/g, (w) => {
+        if (AR_PROPER.has(w)) return AR_PROPER.get(w);
+        for (const pre of ['وبال', 'بال', 'وال', 'ال', 'وب', 'ب', 'و']) {
+          if (w.startsWith(pre) && AR_PROPER.has(w.slice(pre.length))) {
+            const r = AR_PROPER.get(w.slice(pre.length));
+            return pre.endsWith('ال') && r.startsWith('ال') ? pre.slice(0, -2) + r : pre + r;
+          }
+        }
+        return w;
+      });
     }
 
     // ---------- New IndexedDB database for the USDA cache (never touches Su3rahNativeDB_v12) ----------
@@ -7918,7 +7937,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     }
     let usdaErrorShown = false;
     async function resolveItem(it, opts = {}) {
-      const out = { ...it, candidates: it.candidates || [], verify: false };
+      const out = { ...it, name_ar: properAr(it.name_ar), candidates: it.candidates || [], verify: false };
       if (!opts.skipLocal) {
         const pm = matchProducts(it);
         if (pm.length) return applyProduct(out, pm[0], pm);
