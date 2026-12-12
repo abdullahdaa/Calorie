@@ -8092,13 +8092,15 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const qs = [];
       const hasQty = QTY_RE.test(`${desc} ${weight}`);
       if (!images.length && !hasQty) items.slice(0, 2).forEach((it, i) => { if (CAT(it) === 'oil') return; if (fromModel && num(it.confidence) >= 0.7) return; qs.push({ item: i, kind: 'grams', text: `كم كمية «${it.name_ar || it.name_en}» تقريباً؟`, options: gramChoices(it), local: true }); });
-      items.forEach((it, i) => { if (qs.length < 3 && ['rice', 'pasta', 'meat'].includes(CAT(it)) && it.state === 'n/a') qs.push({ item: i, kind: 'state', text: `وزن «${it.name_ar}» نيء أم مطبوخ؟`, options: ['نيء', 'مطبوخ'], local: true }); });
-      const cookedMeat = items.some((it) => CAT(it) === 'meat' && (it.state === 'fried' || /مقلي|محمر|قلي/.test(it.name_ar)));
+      items.forEach((it, i) => { if (qs.length < 3 && ['rice', 'pasta', 'meat'].includes(CAT(it)) && it.state === 'n/a' && !isHomeDish(it)) qs.push({ item: i, kind: 'state', text: `وزن «${it.name_ar}» نيء أم مطبوخ؟`, options: ['نيء', 'مطبوخ'], local: true }); });
+      const cookedMeat = items.some((it) => CAT(it) === 'meat' && !isHomeDish(it) && (it.state === 'fried' || /مقلي|محمر|قلي/.test(it.name_ar)));
       if (qs.length < 3 && cookedMeat && !items.some((it) => CAT(it) === 'oil')) qs.push({ item: null, kind: 'oil', text: 'كم زيت استُخدم في الطبخ؟', options: ['بدون زيت', 'ملعقة', 'ملعقتين'], local: true });
       return qs;
     }
-    function mergeQuestions(model, local) {
-      const out = (model || []).slice(0, 3);
+    // a dish from سُعرة's home table is a cooked dish with its own fat question, so raw/cooked and oil questions do not apply to it
+    const isHomeDish = (it) => { try { return !!(it && matchHome(it.name_ar || '')); } catch (_) { return false; } };
+    function mergeQuestions(model, local, items) {
+      const out = (model || []).filter((q) => !(items && q && (q.kind === 'state' || q.kind === 'oil') && q.item != null && isHomeDish(items[q.item]))).slice(0, 3);
       local.forEach((q) => { if (out.length < 3 && !out.some((x) => x.kind === q.kind && (x.item === q.item || x.item == null || q.item == null))) out.push(q); });
       return out.slice(0, 3);
     }
@@ -8181,7 +8183,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         const fullDesc = desc + (weight && !images.length && !/\d/.test(desc) ? ' ' + weight : '');
         const u = await understandMeal(fullDesc, images, extra);
         const lowConf = u.overall != null && u.overall < 0.7;
-        let questions = mergeQuestions(u.questions, localMealQuestions(desc, weight + ' ' + cooking, images, u.items, /^Gemini/.test(u.via || '')));
+        let questions = mergeQuestions(u.questions, localMealQuestions(desc, weight + ' ' + cooking, images, u.items, /^Gemini/.test(u.via || '')), u.items);
         if (!questions.length && lowConf) questions = u.items.slice(0, 2).map((it, i) => ({ item: i, kind: 'grams', text: `كم كمية «${it.name_ar}» تقريباً؟`, options: gramChoices(it) }));
         if (questions.length) {
           setAnalyzing(false);
