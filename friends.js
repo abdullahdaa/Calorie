@@ -207,6 +207,7 @@
     if (j.error) { notice(errText(j.error)); await load(true); render(); return; }
     if (data) data.prefs = { ...(data.prefs || {}), nudges: !!on };
     if (on) { try { localStorage.removeItem(DEVICE_KEY); } catch (_) {} await linkDevice(); await load(true); render(); }
+    else render();
     toast(on ? 'ستصلك تنبيهات الأصدقاء' : 'أوقفت تنبيهات الأصدقاء', { icon: on ? 'bell' : 'check' });
   }
   function shareSummary(s) {
