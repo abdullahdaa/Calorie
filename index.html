@@ -1561,7 +1561,7 @@
             </div>
           </div>
           <div class="ui-num-bar bar-track" aria-hidden="true"><div id="hero-bar-fill" class="bar-fill" style="width:0%;background:var(--primary)"></div></div>
-          <p class="ui-left-line text-center text-[13px] text-muted">باقي <span id="stat-remaining-calories" class="num text-ink font-bold">2000</span> سعرة<span class="ui-excess"> · تجاوز الهدف <span id="stat-excess-calories-wrap" class="text-xl font-black text-muted/50 num mt-0.5"><span id="stat-excess-calories">0</span></span> سعرة</span></p>
+          <p class="ui-left-line text-center text-[13px] text-muted">باقي <span id="stat-remaining-calories" class="num text-ink font-bold">2000</span> سعرة<span id="stat-exercise-bonus" class="hidden"></span><span class="ui-excess"> · تجاوز الهدف <span id="stat-excess-calories-wrap" class="text-xl font-black text-muted/50 num mt-0.5"><span id="stat-excess-calories">0</span></span> سعرة</span></p>
         </div>
 
         <div class="lg:col-span-7 grid grid-cols-3 gap-2.5 ui-macros" id="macro-cards">
@@ -4938,6 +4938,7 @@
       animateNumber('stat-consumed-calories', consumed.cal);
       setElText('stat-target-calories', T.bonus ? `من ${T.cal} سعرة · +${T.bonus} رياضة` : `من ${T.cal} سعرة`);
       setElText('stat-calorie-percent', `${pctCal}% من الهدف`);
+      { const eb = $id('stat-exercise-bonus'); if (eb) { eb.textContent = T.bonus ? ` · منها +${T.bonus} من الرياضة` : ''; eb.classList.toggle('hidden', !T.bonus); } }
       animateNumber('stat-remaining-calories', remainingCal);
       animateNumber('stat-excess-calories', excessCal);
       const excessWrap = $id('stat-excess-calories-wrap');
