@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0c">
+<title>تحديث سُعرة</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0b0b0c; color: #f3ece0; font: 16px/1.7 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; padding: 24px; }
+  .card { width: 100%; max-width: 420px; text-align: center; }
+  img { width: 72px; height: 72px; border-radius: 18px; opacity: .9; }
+  h1 { font-size: 22px; margin: 16px 0 6px; }
+  p { margin: 6px 0; color: #cfc6b8; }
+  ul { list-style: none; padding: 0; margin: 18px 0; text-align: right; font-size: 14px; }
+  li { padding: 8px 12px; border-bottom: 1px solid #242424; }
+  li b { color: #f3ece0; }
+  .btn { display: inline-block; margin-top: 18px; padding: 12px 28px; border-radius: 14px; background: #e9d3b0; color: #1a1408; font-weight: 700; text-decoration: none; border: 0; font-size: 16px; }
+  .muted { font-size: 13px; color: #8f877b; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="icon-512.png" alt="">
+  <h1 id="title">أحدّث سُعرة…</h1>
+  <p id="lead">لحظات، وبياناتك ووجباتك تبقى كما هي.</p>
+  <ul id="steps"></ul>
+  <a class="btn" id="open" href="./?updated=1" style="display:none">افتح سُعرة</a>
+  <p class="muted" id="foot"></p>
+</div>
+<script>
+// Unsticks an installed سُعرة that is stuck on an old version.
+// It removes ONLY the app's service worker and its own page caches (su3rah-shell-*, su3rah-runtime-*).
+// It never touches localStorage or IndexedDB, where meals and settings live.
+(async function () {
+  var steps = document.getElementById('steps');
+  function line(label, value) { var li = document.createElement('li'); li.innerHTML = '<b>' + label + ':</b> ' + value; steps.appendChild(li); }
+  var latest = '–';
+  try { var r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }); latest = (await r.json()).version || '–'; } catch (_) {}
+  line('آخر إصدار منشور', latest);
+  var removed = 0;
+  try {
+    if ('serviceWorker' in navigator) {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      for (var i = 0; i < regs.length; i++) { try { if (await regs[i].unregister()) removed++; } catch (_) {} }
+    }
+  } catch (_) {}
+  line('الخدمة القديمة', removed ? 'أُزيلت' : 'لا توجد خدمة قديمة');
+  var cleared = 0;
+  try {
+    if (window.caches) {
+      var keys = await caches.keys();
+      for (var j = 0; j < keys.length; j++) {
+        if (/^su3rah-(shell|runtime)-/.test(keys[j])) { try { if (await caches.delete(keys[j])) cleared++; } catch (_) {} }
+      }
+    }
+  } catch (_) {}
+  line('نسخ الصفحات القديمة', cleared ? 'حُذفت (' + cleared + ')' : 'لا توجد');
+  var keysCount = 0; try { keysCount = localStorage.length; } catch (_) {}
+  line('بياناتك على هذا الجهاز', keysCount ? 'محفوظة كما هي' : 'لم أجد بيانات في هذا المتصفح');
+  document.getElementById('title').textContent = 'جاهزة';
+  document.getElementById('lead').textContent = 'افتح سُعرة الآن، وسيظهر رقم الإصدار الجديد أسفل الإعدادات.';
+  document.getElementById('open').style.display = 'inline-block';
+  document.getElementById('foot').textContent = 'إذا كان التطبيق مفتوحاً، أغلقه من قائمة التطبيقات الأخيرة ثم افتحه.';
+})();
+</script>
+</body>
+</html>
