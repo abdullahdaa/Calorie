@@ -979,6 +979,8 @@
     .ui-set-ico { width: 34px; height: 34px; border-radius: 11px; background: rgb(var(--primary-rgb) / .1); display: flex; align-items: center; justify-content: center; color: var(--primary-ink); flex-shrink: 0; }
     .ui-set-ico .ico { width: 18px; height: 18px; stroke-width: 1.6; }
     .ui-set-name { flex: 1; min-width: 0; }
+    .ui-set-name > .ui-set-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .ui-set-row input:disabled + span { opacity: .45; }
     .ui-set-chev { color: var(--text-muted); font-size: 18px; line-height: 1; }
     .ui-set-row:focus-visible, .ui-set-tile:focus-visible, .ui-set-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 12px; }
     .ui-set-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -1384,6 +1386,7 @@
       <symbol id="i-banana" viewBox="0 0 24 24"><path stroke-width="1" d="M5.15 17.9c5.5-1.5 8.65-6.9 7-12C11.55 4 11.5 2 13 2c3.2 0 5 5.5 5 8 0 6.5-4.2 12-10.5 12C5.1 22 2 22 2 20c0-1.5 1.15-1.55 3.15-2.1Z"/><path stroke-width="1" d="M18.2 11.5c2.5 1.5 3.8 4.5 3.8 8.5-1.5-2.5-3.5-3.5-5.7-2.7"/><path stroke-width=".55" d="M6 19.6c6-.9 10.3-6.3 9.3-12.6-.2-1.4-.9-3-1.8-4.2M7.5 20.9c5.8-.4 10.2-5.4 10.1-11.4M12.6 3.9l1.8-.4M2.3 20.6l1.7-.5"/></symbol>
       <symbol id="i-scoop" viewBox="0 0 24 24"><path stroke-width="1" d="M8 2h8M9 2v2.8a4 4 0 0 1-.7 2.2l-.6 1A4 4 0 0 0 7 10.2V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.8a4 4 0 0 0-.7-2.2l-.6-1a4 4 0 0 1-.7-2.2V2"/><path stroke-width="1" d="M7 15.5a6.5 6.5 0 0 1 5 0 6.5 6.5 0 0 0 5 0"/><path stroke-width=".55" d="M9 3.6h6M8.2 7.6h7.6M7 10.4h10M7 19.5h10M14.6 12h2.4M15.6 13.2H17M14.6 17.6H17M10 2v1.6M12 2v1.6M14 2v1.6M8.6 11.5v2.6"/></symbol>
       <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
       <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
@@ -1807,6 +1810,12 @@
           <div class="ui-set-duo">
             <button type="button" class="ui-set-tile" data-set-open="set-home"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="17" cy="17" r="15" stroke-width="1.2" stroke-dasharray="68 27"/><circle cx="17" cy="17" r="10" stroke-width="1" stroke-dasharray="40 23"/><circle cx="17" cy="17" r="5" stroke-width=".8"/></svg><span>شكل الرئيسية</span><span class="ui-set-tile-sub">حلقات أو أرقام</span></button>
             <button type="button" class="ui-set-tile" data-set-open="set-appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.5" cy="7" r="1.1"/></svg><span>المظهر والألوان</span><span class="ui-set-tile-sub">داكن أو بيج</span></button>
+          </div>
+          <p class="ui-group-title" role="heading" aria-level="2">التذكيرات</p>
+          <div class="ui-set-card">
+            <label class="ui-set-row" for="push-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="ui-set-name">إشعارات سُعرة<span class="ui-set-sub" id="push-hint"></span></span><span class="switch"><input type="checkbox" id="push-toggle" onchange="setPushOn(this.checked)" aria-label="إشعارات سُعرة" /><span></span></span></label>
+            <label class="ui-set-row" for="push-night-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="ui-set-name">تذكير الساعة 11 مساءً</span><span class="switch"><input type="checkbox" id="push-night-toggle" onchange="setPushNight(this.checked)" aria-label="تذكير الساعة 11 مساءً" /><span></span></span></label>
+            <button type="button" class="ui-set-row" onclick="Push.test()"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span><span class="ui-set-name">جرّب إشعاراً الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">الأصوات</p>
           <div class="ui-set-card">
@@ -3126,7 +3135,7 @@
     function initNightReminder() {
       // Ask for notifications on the person's own tap (phones ignore or penalise a request that comes by itself a few seconds after opening).
       if ('Notification' in window && Notification.permission === 'default') {
-        const askOnce = () => { document.removeEventListener('pointerup', askOnce, true); try { Notification.requestPermission().catch(() => {}); } catch (_) {} };
+        const askOnce = () => { document.removeEventListener('pointerup', askOnce, true); try { Notification.requestPermission().then((p) => { if (p === 'granted' && localStorage.getItem(Push.KEY_ON) !== '0') Push.enable({ quiet: true }); }).catch(() => {}); } catch (_) {} };
         document.addEventListener('pointerup', askOnce, true);
       }
       function check11PM() {
@@ -3148,12 +3157,25 @@
     // service worker. So use registration.showNotification first; the constructor is only a desktop fallback.
     const NotifyClicks = new Map();
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
-      const d = e.data || {}; if (d.type !== 'su3rah-notif-click') return;
+      const d = e.data || {};
+      if (d.type === 'su3rah-open-add') { try { openMealModal(); } catch (_) {} return; }
+      if (d.type === 'su3rah-push') {
+        const m = d.msg || {};
+        // The app is on screen: a quiet toast instead of a system notification (once per reminder and day).
+        const mark = 'su3rah_push_seen_' + (m.key || '') + '_' + (m.day || '');
+        if (m.key && localStorage.getItem(mark)) return;
+        if (m.key) localStorage.setItem(mark, '1');
+        if (m.key === 'night') localStorage.setItem('last_11pm_reminder_day', m.day || getTodayDateString());
+        try { Sound.alertChime(); } catch (_) {}
+        showToast(m.body || m.title || '', { icon: m.key === 'night' ? 'moon' : (m.key === 'iftar' || m.key === 'suhoor') ? 'crescent' : 'info', action: m.action === 'add' ? { label: 'سجّل وجبة', fn: openMealModal } : undefined, ms: 9000 });
+        return;
+      }
+      if (d.type !== 'su3rah-notif-click') return;
       const fn = NotifyClicks.get(d.tag); if (fn) { NotifyClicks.delete(d.tag); try { fn(); } catch (_) {} }
     });
     async function notify(title, body, tag, onClick) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const opts = { body, icon: 'icon-512.png', badge: 'icon-512.png', tag, requireInteraction: !!onClick, data: { tag } };
+      const opts = { body, icon: 'icon-512.png', badge: 'badge-96.png', lang: 'ar', dir: 'rtl', vibrate: [70, 40, 70], tag, requireInteraction: !!onClick, data: { tag } };
       if (onClick && tag) NotifyClicks.set(tag, onClick);
       try {
         if ('serviceWorker' in navigator) {
@@ -3175,8 +3197,132 @@
       // (It no longer reads the message aloud at 11 PM, and no longer stacks a browser confirm box on top of the toast.)
       try { Sound.alertChime(); } catch (_) {}
       showToast(alertMsg, { icon: 'moon', action: { label: 'أضف وجبة', fn: openMealModal }, ms: 9000 });
-      if (document.hidden) notify('سُعرة — تذكير الساعة 11:00 م', alertMsg, 'su3rah-11pm', openMealModal);
+      // With server reminders on, the closed/background app gets the push instead (no double notification).
+      if (document.hidden && !Push.on()) notify('سُعرة — تذكير الساعة 11:00 م', alertMsg, 'su3rah-11pm', openMealModal);
     }
+
+    // ==========================================
+    // SERVER REMINDERS (Web Push) — arrive even when the app is closed.
+    // The app prepares today's and the next two days' reminder texts; the server only stores and sends them on time.
+    // ==========================================
+    const Push = {
+      KEY_ON: 'su3rah_push_on',        // '1' after this device subscribed, '0' if the person turned reminders off
+      KEY_NIGHT: 'su3rah_push_night',  // '0' turns the 11 PM reminder off
+      _t: null,
+      supported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https:$/.test(location.protocol); },
+      on() { return localStorage.getItem(this.KEY_ON) === '1'; },
+      nightOn() { return localStorage.getItem(this.KEY_NIGHT) !== '0'; },
+      isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
+      standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; },
+      tz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Riyadh'; } catch (_) { return 'Asia/Riyadh'; } },
+      b64uToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; },
+      async reg() { return withTimeout(navigator.serviceWorker.ready, 5000, null); },
+      plan() {
+        const out = [];
+        const T = (typeof targets === 'function') ? targets() : { cal: Math.round(state.goalConfig.targetCalories || 2000) };
+        const today = getTodayDateString();
+        for (let i = 0; i < 3; i++) {
+          const day = addDays(today, i);
+          if (this.nightOn()) {
+            const eaten = Math.round(state.meals.filter((m) => m.date === day).reduce((a, m) => a + Number(m.calories || 0), 0));
+            const rem = Math.round((T.cal || 2000) - eaten);
+            if (eaten === 0) out.push({ key: 'night', day, at: '23:00', action: 'add', title: 'سُعرة · قبل أن تنام', body: 'لم تسجّل أي وجبة اليوم. دقيقة واحدة تكفي لتسجيل ما أكلته.' });
+            else if (rem > 0) out.push({ key: 'night', day, at: '23:00', action: 'add', title: 'سُعرة · قبل أن تنام', body: `بقي ${rem} سعرة على هدف اليوم. هل أكلت شيئاً لم تسجّله؟` });
+          }
+          const r = (state.x && state.x.ramadan) || {};
+          if (r.on && r.remind !== false && typeof hm === 'function') {
+            const split = (r.split || 60) / 100;
+            const ift = hm(r.iftar), suh = (hm(r.suhoor) - 30 + 1440) % 1440;
+            const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+            out.push({ key: 'iftar', day, at: fmt(ift), action: 'add', title: 'سُعرة · وقت الإفطار', body: `تقبّل الله صيامك. هدف الإفطار ${Math.round((T.cal || 2000) * split)} سعرة، وابدأ بتمر وماء.` });
+            out.push({ key: 'suhoor', day: suh < ift ? addDays(day, 1) : day, at: fmt(suh), action: 'add', title: 'سُعرة · السحور', body: `بقيت 30 دقيقة على السحور. هدفك ${Math.round((T.cal || 2000) * (1 - split))} سعرة مع بروتين وماء.` });
+          }
+        }
+        return out;
+      },
+      async subscription() { const r = await this.reg(); return r && r.pushManager ? r.pushManager.getSubscription() : null; },
+      async enable({ quiet = false } = {}) {
+        if (!this.supported()) { if (!quiet) Ask.notice(this.isIOS() && !this.standalone() ? 'على آيفون تصل الإشعارات بعد إضافة سُعرة إلى الشاشة الرئيسية.\nمن زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح سُعرة من هناك وفعّل التذكيرات.' : 'هذا المتصفح لا يدعم الإشعارات.'); return false; }
+        let perm = Notification.permission;
+        if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (_) {} }
+        if (perm !== 'granted') { if (!quiet) Ask.notice('الإشعارات متوقفة لسُعرة.\nفعّلها من إعدادات المتصفح أو الهاتف لهذا الموقع، ثم حاول مرة أخرى.'); return false; }
+        try {
+          const r = await this.reg(); if (!r) throw new Error('no_sw');
+          let sub = await r.pushManager.getSubscription();
+          if (!sub) {
+            const kr = await fetch('/api/push/key', { cache: 'no-store' });
+            if (!kr.ok) throw new Error('key_' + kr.status);
+            const { publicKey } = await kr.json();
+            sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: this.b64uToBytes(publicKey) });
+          }
+          const res = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), tz: this.tz(), plan: this.plan() }) });
+          if (!res.ok) throw new Error('sub_' + res.status);
+          localStorage.setItem(this.KEY_ON, '1');
+          this.paint();
+          return true;
+        } catch (e) {
+          console.warn('[push] enable failed', e && e.message);
+          if (!quiet) Ask.notice('تعذّر تفعيل التذكيرات الآن.\nتأكد من الاتصال وحاول مرة أخرى بعد قليل.');
+          return false;
+        }
+      },
+      async disable() {
+        localStorage.setItem(this.KEY_ON, '0');
+        try {
+          const sub = await this.subscription();
+          if (sub) { const j = sub.toJSON(); fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys && j.keys.auth }) }).catch(() => {}); await sub.unsubscribe(); }
+        } catch (_) {}
+        this.paint();
+      },
+      // Debounced: called after meals, goals or Ramadan settings change, and when the app goes to the background.
+      schedule(now = false) {
+        if (!this.on() || !this.supported()) return;
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.sendPlan(), now ? 0 : 2500);
+      },
+      async sendPlan() {
+        try {
+          const sub = await this.subscription(); if (!sub) { if (Notification.permission === 'granted') this.enable({ quiet: true }); return; }
+          const j = sub.toJSON();
+          const res = await fetch('/api/push/plan', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys && j.keys.auth, tz: this.tz(), plan: this.plan() }) });
+          if (res.status === 404) this.enable({ quiet: true }); // the server forgot this device: subscribe again
+        } catch (_) {}
+      },
+      async test() {
+        if (!this.on()) { const ok = await this.enable(); if (!ok) return; }
+        try {
+          const sub = await this.subscription(); if (!sub) return;
+          const j = sub.toJSON();
+          const res = await fetch('/api/push/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys && j.keys.auth }) });
+          if (res.status === 429) showToast('أُرسل إشعار تجريبي قبل لحظات.', { icon: 'info' });
+          else if (!res.ok) showToast('تعذّر إرسال الإشعار التجريبي.', { icon: 'alert' });
+          else showToast('أرسلت إشعاراً تجريبياً. أغلق التطبيق لتراه كما سيصلك.', { icon: 'check', ms: 5000 });
+        } catch (_) { showToast('تعذّر إرسال الإشعار التجريبي.', { icon: 'alert' }); }
+      },
+      paint() {
+        const t = $id('push-toggle'); if (t) t.checked = this.on() && Notification.permission === 'granted';
+        const n = $id('push-night-toggle'); if (n) { n.checked = this.nightOn(); n.disabled = !this.on(); }
+        const h = $id('push-hint'); if (!h) return;
+        let msg = '';
+        if (!this.supported()) msg = this.isIOS() && !this.standalone() ? 'على آيفون: أضف سُعرة إلى الشاشة الرئيسية أولاً، ثم فعّل التذكيرات من هناك.' : 'هذا المتصفح لا يدعم الإشعارات.';
+        else if (Notification.permission === 'denied') msg = 'الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح.';
+        else if (this.on()) msg = 'تصلك حتى والتطبيق مغلق.';
+        else msg = 'تذكير هادئ الساعة 11 مساءً إن لم تسجّل وجباتك.';
+        h.textContent = msg;
+      },
+      init() {
+        if (!this.supported()) { this.paint(); return; }
+        // Already allowed notifications earlier and never turned reminders off: subscribe quietly.
+        if (Notification.permission === 'granted' && localStorage.getItem(this.KEY_ON) !== '0') {
+          if (this.on()) this.schedule(true); else this.enable({ quiet: true });
+        }
+        document.addEventListener('visibilitychange', () => { if (document.hidden) this.schedule(true); });
+        this.paint();
+      },
+    };
+    window.Push = Push;
+    async function setPushOn(on) { if (on) { const ok = await Push.enable(); if (!ok) Push.paint(); else showToast('فعّلت التذكيرات. ستصلك حتى والتطبيق مغلق.', { icon: 'check' }); } else { await Push.disable(); showToast('أوقفت التذكيرات.', { icon: 'info' }); } }
+    function setPushNight(on) { localStorage.setItem(Push.KEY_NIGHT, on ? '1' : '0'); Push.schedule(true); Push.paint(); }
 
     // ==========================================
     // HARDENED STORAGE ENGINE (IndexedDB primary + localStorage mirror)
@@ -3387,7 +3533,7 @@
       }
       return StorageEngine.set(key, getList());
     }
-    const persistMeals = () => persistCollection(KEY_MEALS, 'meals', () => state.meals, (l) => { state.meals = l; });
+    const persistMeals = () => persistCollection(KEY_MEALS, 'meals', () => state.meals, (l) => { state.meals = l; }).then((r) => { try { Push.schedule(); } catch (_) {} return r; });
     const persistChats = () => persistCollection(KEY_CHAT_SESSIONS, 'chats', () => state.chatSessions, (l) => { state.chatSessions = l; });
 
     // ==========================================
@@ -6975,6 +7121,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
       requestPersistence(false);
       initNightReminder();
+      try { Push.init(); } catch (e) { console.warn('[push] init', e); }
+      try { const q = new URLSearchParams(location.search); if (q.get('add') === '1') { history.replaceState(null, '', location.pathname); setTimeout(() => { try { openMealModal(); } catch (_) {} }, 400); } } catch (_) {}
       initTilt();
       if (typeof initGestures === 'function') initGestures();
       // A new day must start even if the app stays open on screen across midnight (it used to wait until the app was hidden and shown again).
@@ -8854,6 +9002,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // RAMADAN MODE (split targets iftar / suhoor + reminders)
     // =====================================================================
     function saveRamadan() {
+      setTimeout(() => { try { Push.schedule(); } catch (_) {} }, 0);
       const r = state.x.ramadan || (state.x.ramadan = {});
       r.on = $id('ramadan-toggle').checked; r.iftar = $id('ramadan-iftar').value || '18:00'; r.suhoor = $id('ramadan-suhoor').value || '03:30';
       r.split = num($id('ramadan-split').value) || 60; r.remind = $id('ramadan-remind').checked;

@@ -5,11 +5,11 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v16.4.0';
+const VERSION = 'v16.5.0';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
-const SHELL_FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-512.png', './icon-maskable.png', './sync-merge.js?v=14', './sync-client.js?v=15', './brand/wordmark-ivory.png', './brand/wm-body-ivory.png', './brand/wm-damma-ivory.png', './brand/damma.png'];
+const SHELL_FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-512.png', './icon-maskable.png', './sync-merge.js?v=14', './sync-client.js?v=15', './brand/wordmark-ivory.png', './brand/wm-body-ivory.png', './brand/wm-damma-ivory.png', './brand/damma.png', './badge-96.png'];
 // Cold start (first open / after a long idle): wait at most this long for the network, then open from the cache while the fetch finishes in the background.
 const SHELL_WAIT_MS = 2500;
 const TAILWIND_CDN = 'https://cdn.tailwindcss.com';
@@ -110,12 +110,58 @@ self.addEventListener('fetch', (event) => {
 // Notifications are shown through this worker (phones refuse `new Notification()` in the page).
 // Tapping one focuses the open app (or opens it) and tells the page which notification it was.
 self.addEventListener('notificationclick', (event) => {
-  const tag = (event.notification && event.notification.data && event.notification.data.tag) || event.notification.tag || '';
+  const data = (event.notification && event.notification.data) || {};
+  const tag = data.tag || event.notification.tag || '';
   event.notification.close();
+  if (event.action === 'later') return; // «لاحقاً»: just close it.
+  const wantsAdd = event.action === 'add' || (!event.action && data.action === 'add');
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const client = all.find((c) => 'focus' in c);
-    if (client) { await client.focus(); client.postMessage({ type: 'su3rah-notif-click', tag }); return; }
-    if (self.clients.openWindow) await self.clients.openWindow('./');
+    if (client) {
+      await client.focus();
+      client.postMessage({ type: 'su3rah-notif-click', tag });
+      if (wantsAdd) client.postMessage({ type: 'su3rah-open-add' });
+      return;
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(wantsAdd ? './?add=1' : './');
+  })());
+});
+
+// Reminders sent by the server (Web Push), so they arrive even when the app is closed.
+// When the app is open on screen, the page shows its own quiet toast instead of a system notification.
+self.addEventListener('push', (event) => {
+  let msg = {};
+  try { msg = event.data ? event.data.json() : {}; } catch (_) { msg = { body: event.data ? event.data.text() : '' }; }
+  const title = msg.title || 'سُعرة';
+  const body = msg.body || '';
+  const tag = msg.tag || 'su3rah-reminder';
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const visible = all.find((c) => c.visibilityState === 'visible');
+    if (visible) { visible.postMessage({ type: 'su3rah-push', msg: { ...msg, title, body, tag } }); return; }
+    const opts = {
+      body, tag, lang: 'ar', dir: 'rtl',
+      icon: './icon-512.png', badge: './badge-96.png',
+      vibrate: [70, 40, 70], renotify: false, timestamp: Date.now(),
+      data: { tag, action: msg.action || 'open', key: msg.key || '', day: msg.day || '' },
+    };
+    if (msg.action === 'add') opts.actions = [{ action: 'add', title: 'سجّل وجبة' }, { action: 'later', title: 'لاحقاً' }];
+    await self.registration.showNotification(title, opts);
+  })());
+});
+
+// The browser may replace an expired subscription: tell the server about the new one.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const keyRes = await fetch('/api/push/key', { cache: 'no-store' });
+      if (!keyRes.ok) return;
+      const { publicKey } = await keyRes.json();
+      const raw = atob(publicKey.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((publicKey.length + 3) % 4));
+      const appKey = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) appKey[i] = raw.charCodeAt(i);
+      const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+      await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, plan: [] }) });
+    } catch (_) {}
   })());
 });
