@@ -6306,7 +6306,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           if (meal) { state.meals = state.meals.filter((m) => m.id !== meal.id); await DataGuard.addTomb('meals', meal.id); persistMeals(); }
           card.status = 'pending'; delete card.mealId; persistChats(); renderApp(); showToast('تم التراجع — البطاقة جاهزة لو احتجتها', { icon: 'undo' });
         } else if (act === 'edit') {
-          await openConfirm({ title: card.title, items: card.items.map((it) => ({ ...it, candidates: [] })), origin: 'chat' });
+          await openConfirm({ title: properAr(card.title), items: card.items.map((it) => ({ ...it, candidates: [] })), origin: 'chat' });
           Confirm.chatCardId = card.id;
         } else if (act === 'save') {
           if (card.items.length === 1) openProductEditor(null, productPrefillFromItem(card.items[0]));
@@ -8299,7 +8299,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       await estimateMissing(resolved);
       setAnalyzing(false);
       const wasEditing = state.isEditing;
-      await openConfirm({ title: u.title || desc.slice(0, 40) || 'وجبة مصوّرة', items: resolved, origin: 'ai' });
+      await openConfirm({ title: properAr(u.title || desc.slice(0, 40)) || 'وجبة مصوّرة', items: resolved, origin: 'ai' });
       Object.assign(Confirm.answered, answered); renderConfirm();
       state.isEditing = wasEditing;
     }
