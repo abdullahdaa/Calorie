@@ -177,7 +177,7 @@
     const fol = (data.following || []).map((f) => f.status === 'pending'
       ? `<div class="fr-row">${av(f)}<div class="fr-main"><div class="fr-name">${esc(f.name)}</div>${handleLine(f.handle)}<div class="fr-small">بانتظار موافقته</div></div><button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.remove('${esc(f.id)}', 'cancel')">إلغاء الطلب</button></div>`
       : `<div class="fr-row tap" role="button" tabindex="0" onclick="Su3rahFriends.view('${esc(f.id)}')">${av(f)}<div class="fr-main"><div class="fr-name">${esc(f.name)}</div>${handleLine(f.handle)}
-          ${f.today ? `<div class="fr-small">اليوم: <b class="text-ink" dir="ltr">${n0(f.today.kcal)}</b> من <span dir="ltr">${n0(f.today.target)}</span> سعرة · ${f.today.meals ? f.today.meals + ' ' + (f.today.meals === 1 ? 'وجبة' : f.today.meals === 2 ? 'وجبتان' : 'وجبات') : 'لم يسجّل بعد'}</div><div class="fr-bar"><i class="${f.today.kcal > f.today.target * 1.05 ? 'over' : ''}" style="width:${pct(f.today.kcal, f.today.target)}%"></i></div>` : ''}
+          ${f.today ? `<div class="fr-small">اليوم: <b class="text-ink" dir="ltr">${n0(f.today.kcal)}</b> من <span dir="ltr">${n0(f.today.target)}</span> سعرة · ${f.today.meals ? (f.today.meals === 1 ? 'وجبة واحدة' : f.today.meals === 2 ? 'وجبتان' : f.today.meals + (f.today.meals <= 10 ? ' وجبات' : ' وجبة')) : 'لم يسجّل بعد'}</div><div class="fr-bar"><i class="${f.today.kcal > f.today.target * 1.05 ? 'over' : ''}" style="width:${pct(f.today.kcal, f.today.target)}%"></i></div>` : ''}
         </div><svg class="ico text-muted"><use href="#i-chev-l"/></svg></div>`).join('');
     const fws = (data.followers || []).map((f) => `<div class="fr-row">${av(f)}<div class="fr-main"><div class="fr-name">${esc(f.name)}</div>${handleLine(f.handle)}<div class="fr-small">يرى: ${esc(shareSummary(f.share))}</div></div>
       <button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.editShare('${esc(f.id)}')">ماذا يرى</button></div>`).join('');
@@ -326,21 +326,21 @@
   const DAY_NAMES = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
   const dayName = (d) => DAY_NAMES[new Date(d + 'T12:00:00').getDay()];
   const shift = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
-  async function openView(id, date) {
+  async function openView(id, date, end) {
     injectUi(); open('modal-friend-day');
     const f = (data && data.following || []).find((x) => x.id === id) || {};
     if (!view || view.id !== id) $('frd-body').innerHTML = `<div class="flex items-center gap-3 mb-2">${av(f)}<div><h3 class="font-bold text-lg text-ink">${esc(f.name || '')}</h3>${handleLine(f.handle)}</div></div><p class="fr-small mt-4">جارٍ التحميل…</p>`;
     const d = date || today();
-    const j = await api('/view?id=' + encodeURIComponent(id) + '&date=' + d);
+    const j = await api('/view?id=' + encodeURIComponent(id) + '&date=' + d + (end ? '&end=' + end : ''));
     if (j.error) { $('frd-body').innerHTML = `<p class="fr-empty mt-8">${esc(j.error === 'not_found' ? 'لم يعد يشارك يومه معك.' : errText(j.error))}</p>`; if (j.error === 'not_found') load(true).then(render); return; }
     view = { id, ...j }; paintView();
   }
   function paintView() {
-    const v = view, s = v.share, D = v.day, isToday = v.date === today();
+    const v = view, s = v.share, D = v.day, isToday = v.date === today(), end = v.end || v.date, endToday = end >= today();
     const maxDay = v.week.reduce((m, w) => Math.max(m, w.kcal, w.target), 1);
     const week = v.week.map((w) => {
       const h = Math.round(Math.min(1, w.kcal / maxDay) * 100);
-      return `<button type="button" class="fr-wd ${w.date === v.date ? 'sel' : ''}" onclick="Su3rahFriends.view('${esc(v.id)}', '${w.date}')" aria-label="${dayName(w.date)}: ${n0(w.kcal)} سعرة">
+      return `<button type="button" class="fr-wd ${w.date === v.date ? 'sel' : ''}" onclick="Su3rahFriends.view('${esc(v.id)}', '${w.date}', '${end}')" aria-label="${dayName(w.date)}: ${n0(w.kcal)} سعرة">
         <b>${dayName(w.date)}</b><span class="col"><i class="${w.kcal > w.target * 1.05 ? 'over' : ''}" style="height:${h}%"></i></span><small>${w.kcal ? n0(w.kcal) : '–'}</small></button>`;
     }).join('');
     const logged = v.week.filter((w) => w.meals);
@@ -356,9 +356,9 @@
     $('frd-body').innerHTML = `
       <div class="flex items-center gap-3 mb-1">${av(v.friend)}<div class="min-w-0"><h3 class="font-bold text-lg text-ink truncate">${esc(v.friend.name)}</h3>${handleLine(v.friend.handle)}</div></div>
       <div class="flex items-center justify-between mt-3">
-        <button type="button" class="icon-btn !w-9 !h-9" aria-label="الأسبوع السابق" onclick="Su3rahFriends.view('${esc(v.id)}', '${shift(v.date, -7)}')"><svg class="ico"><use href="#i-chev-r"/></svg></button>
-        <span class="fr-small font-bold">آخر 7 أيام حتى ${isToday ? 'اليوم' : dayName(v.date) + ' <span dir="ltr">' + v.date.slice(5).replace('-', '/') + '</span>'}</span>
-        <button type="button" class="icon-btn !w-9 !h-9" aria-label="الأسبوع التالي" ${isToday ? 'disabled style="opacity:.35"' : ''} onclick="Su3rahFriends.view('${esc(v.id)}', '${shift(v.date, 7) > today() ? today() : shift(v.date, 7)}')"><svg class="ico"><use href="#i-chev-l"/></svg></button>
+        <button type="button" class="icon-btn !w-9 !h-9" aria-label="الأسبوع السابق" onclick="Su3rahFriends.view('${esc(v.id)}', '${shift(end, -7)}')"><svg class="ico"><use href="#i-chev-r"/></svg></button>
+        <span class="fr-small font-bold">${endToday ? 'آخر 7 أيام' : '7 أيام حتى ' + dayName(end) + ' <span dir="ltr">' + end.slice(5).replace('-', '/') + '</span>'}</span>
+        <button type="button" class="icon-btn !w-9 !h-9" aria-label="الأسبوع التالي" ${endToday ? 'disabled style="opacity:.35"' : ''} onclick="Su3rahFriends.view('${esc(v.id)}', '${shift(end, 7) > today() ? today() : shift(end, 7)}')"><svg class="ico"><use href="#i-chev-l"/></svg></button>
       </div>
       <div class="fr-week">${week}</div>
       <p class="fr-small text-center mb-3">${logged.length ? `سجّل <b class="text-ink">${logged.length}</b> من 7 أيام · المتوسط <b class="text-ink" dir="ltr">${avg}</b> سعرة · قريب من هدفه في <b class="text-ink">${near}</b> ${near === 1 ? 'يوم' : 'أيام'}` : 'لم يسجّل شيئاً في هذه الأيام.'}</p>
@@ -470,7 +470,7 @@
 
   window.Su3rahFriends = {
     open: (q) => openFriends(q), close, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
-    view: (id, date) => openView(id, date), challenge: challengeForm, challengeAnswer, challengeEnd,
+    view: (id, date, end) => openView(id, date, end), challenge: challengeForm, challengeAnswer, challengeEnd,
     _state: () => ({ me, data, view }), _auth: onAuth,
   };
 })();

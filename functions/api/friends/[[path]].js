@@ -181,13 +181,16 @@ async function view(db, me, q) {
   const f = await activeFollow(db, me, q.get('id'));
   if (!f) return err('not_found', 404);
   const date = DAY_RE.test(q.get('date') || '') ? q.get('date') : todayOf(q);
-  const from = addDays(date, -6);
-  const D = await readDays(db, f.owner_sub, from, date);
+  // The 7-day strip ends on «end» (so picking a day inside it keeps the strip still); the picked day must sit inside it.
+  let end = DAY_RE.test(q.get('end') || '') ? q.get('end') : date;
+  if (date > end || date < addDays(end, -6)) end = date;
+  const from = addDays(end, -6);
+  const D = await readDays(db, f.owner_sub, from, end);
   const p = await getProfile(db, f.owner_sub);
   const meals = D.meals.filter((m) => m.date === date).map((m) => mealOut(m, f.share)).sort((a, b) => (a.at || 0) - (b.at || 0));
   const exercises = f.share.exercise ? D.exercises.filter((e) => e.date === date).map((e) => ({ kind: str(e.kind, 20), minutes: Math.round(Number(e.minutes) || 0), km: Number(e.km) || 0, steps: Math.round(Number(e.steps) || 0), kcal: Math.round(Number(e.kcal) || 0) })) : [];
   const week = Object.keys(D.days).sort().map((d) => ({ date: d, ...totalsOut(D.days[d], f.share) }));
-  return json({ friend: { id: f.id, ...who(p) }, share: f.share, date, day: { ...totalsOut(D.days[date], f.share), meals, exercises }, week });
+  return json({ friend: { id: f.id, ...who(p) }, share: f.share, date, end, day: { ...totalsOut(D.days[date], f.share), meals, exercises }, week });
 }
 
 async function photo(db, me, q) {
