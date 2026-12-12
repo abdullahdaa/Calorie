@@ -190,9 +190,24 @@
       ${sec('التحديات', 'trophy', chs)}
       ${sec('أتابعهم', 'eye', fol || `<p class="fr-empty">ابحث عن صديقك باسم حسابه واطلب متابعته. يرى طلبك، ويختار ما يشاركه معك.</p>`)}
       ${sec('يرون يومي', 'user', fws)}
+      ${(data.following || []).some((f) => f.status === 'active') ? nudgeHtml() : ''}
       <button type="button" class="btn-ghost w-full rounded-2xl py-3 font-bold mt-4 flex items-center justify-center gap-2" onclick="Su3rahFriends.invite()"><svg class="ico"><use href="#i-share"/></svg>أرسل اسم حسابي لصديق</button>
       <p class="fr-small mt-3 text-center">لا يرى أحد شيئاً من يومك إلا بعد أن تقبل طلبه، وتستطيع إيقاف المشاركة متى شئت.</p>`;
     if (q) { const i = $('fr-q'); i.value = q; search(q, true); }
+  }
+  function nudgeHtml() {
+    const p = data.prefs || { nudges: true, device: false };
+    const hint = p.nudges && !p.device
+      ? 'لتصلك، فعّل التذكيرات في الإعدادات على هذا الجهاز.'
+      : 'تصلك إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وأنت لم تكمل بعد. مرتين في اليوم على الأكثر، بين الظهر والتاسعة والنصف مساءً.';
+    return `<label class="fr-check mt-4"><input type="checkbox" ${p.nudges ? 'checked' : ''} onchange="Su3rahFriends.setNudges(this.checked)" /><span><b>تنبيهات ودّية من أصدقائي</b><small>${hint}</small></span></label>`;
+  }
+  async function setNudges(on) {
+    const j = await api('/prefs', { nudges: !!on });
+    if (j.error) { notice(errText(j.error)); await load(true); render(); return; }
+    if (data) data.prefs = { ...(data.prefs || {}), nudges: !!on };
+    if (on) { try { localStorage.removeItem(DEVICE_KEY); } catch (_) {} await linkDevice(); await load(true); render(); }
+    toast(on ? 'ستصلك تنبيهات الأصدقاء' : 'أوقفت تنبيهات الأصدقاء', { icon: on ? 'bell' : 'check' });
   }
   function shareSummary(s) {
     if (!s) return '';
@@ -451,10 +466,17 @@
       try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && c.sub === me.sub) data = c.data; } catch (_) {}
     }
     paintBadge();
-    load(true).then(() => { if (pendingQ) { const q = pendingQ; pendingQ = null; openFriends(q); } });
+    load(true).then(() => { if (pendingQ || openOnLoad) { const q = pendingQ; pendingQ = null; openOnLoad = false; openFriends(q || undefined); } });
     setTimeout(linkDevice, 4000);
   }
-  let pendingQ = null;
+  let pendingQ = null, openOnLoad = false;
+  try {
+    const sp = new URLSearchParams(location.search);
+    if (sp.get('friends') === '1') {
+      openOnLoad = true;
+      const url = new URL(location.href); url.searchParams.delete('friends'); history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+  } catch (_) {}
   try {
     const u = new URLSearchParams(location.search).get('u');
     if (u && /^@?[A-Za-z][A-Za-z0-9_.]{2,19}$/.test(u)) {
@@ -469,7 +491,7 @@
   setTimeout(() => { if (pendingQ && !me) { notice('صديقك أرسل لك اسم حسابه ' + pendingQ + ' في سُعرة.\nسجّل الدخول بجوجل، ثم أبحث لك عنه.'); try { window.openSignIn(); } catch (_) {} } }, 2500);
 
   window.Su3rahFriends = {
-    open: (q) => openFriends(q), close, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
+    open: (q) => openFriends(q), close, setNudges, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
     view: (id, date, end) => openView(id, date, end), challenge: challengeForm, challengeAnswer, challengeEnd,
     _state: () => ({ me, data, view }), _auth: onAuth,
   };

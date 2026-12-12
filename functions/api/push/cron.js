@@ -3,6 +3,7 @@
 // only on its own local day, and at most 90 minutes after its time.
 import { json, configured, ensureSchema } from './_common.js';
 import { sendPush, dueItems, localNow } from '../../_lib/webpush.js';
+import { runNudges } from '../../_lib/nudges.js';
 
 const MAX_SUBS = 2000;
 
@@ -35,7 +36,10 @@ async function run(env) {
     }
   }
   await env.DB.prepare('DELETE FROM push_subs WHERE fails >= 30').run();
-  return json({ ok: true, checked: (results || []).length, sent: sentCount, gone, failed });
+  // Friend nudges run after the reminders and can never break them.
+  let friends = null;
+  try { friends = await runNudges(env, now); } catch (e) { console.error('[push] nudges failed', e && e.message); friends = { error: true }; }
+  return json({ ok: true, checked: (results || []).length, sent: sentCount, gone, failed, friends });
 }
 export async function onRequestGet({ env }) {
   try { return await run(env); } catch (e) { console.error('[push] cron failed', e && e.message); return json({ error: 'push_unavailable' }, 500); }

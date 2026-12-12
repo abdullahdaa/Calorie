@@ -14,6 +14,7 @@
 //  POST /api/friends/challenge-respond { id, accept }
 //  POST /api/friends/challenge-end     { id }
 //  POST /api/friends/device    { endpoint, nudges } → link this device's push subscription to the account (friend nudges)
+//  POST /api/friends/prefs     { nudges }       → turn friendly friend nudges on or off for this account
 import { json } from '../../_lib/auth.js';
 import {
   requireFriendUser, readJson, cleanHandle, handleError, cleanName, getProfile, publicProfile, cleanShare, parseShare,
@@ -63,7 +64,9 @@ async function overview(db, me, q) {
   }
   const challenges = [];
   for (const c of chs || []) challenges.push(await challengeView(db, me, c, P, today));
-  return json({ profile: publicProfile(profile), following, followers, requests, challenges, today });
+  const pref = await db.prepare('SELECT nudges FROM friend_prefs WHERE google_sub = ?1').bind(me).first();
+  const dev = await db.prepare('SELECT 1 AS ok FROM push_accounts WHERE google_sub = ?1 LIMIT 1').bind(me).first();
+  return json({ profile: publicProfile(profile), following, followers, requests, challenges, today, prefs: { nudges: pref ? !!pref.nudges : true, device: !!dev } });
 }
 
 // ---------------- profile ----------------
@@ -270,6 +273,12 @@ async function device(db, me, b) {
   return json({ ok: true, nudges: b.nudges !== false });
 }
 
+async function prefs(db, me, b) {
+  const on = b.nudges !== false;
+  await db.prepare(`INSERT INTO friend_prefs (google_sub, nudges, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(google_sub) DO UPDATE SET nudges = excluded.nudges, updated_at = excluded.updated_at`).bind(me, on ? 1 : 0, Date.now()).run();
+  return json({ ok: true, nudges: on });
+}
+
 // ---------------- router ----------------
 export async function handle(request, env) {
   const url = new URL(request.url);
@@ -299,6 +308,7 @@ export async function handle(request, env) {
       case 'challenge-respond': return await challengeRespond(db, me, b, q);
       case 'challenge-end': return await challengeEnd(db, me, b);
       case 'device': return await device(db, me, b);
+      case 'prefs': return await prefs(db, me, b);
       default: return err('not_found', 404);
     }
   } catch (e) {

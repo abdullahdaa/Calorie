@@ -5,11 +5,11 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v17.4.1';
+const VERSION = 'v17.5.0';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
-const SHELL_FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-512.png', './icon-maskable.png', './foods/home-dishes.js?v=7', './sync-merge.js?v=14', './sync-client.js?v=15', './friends.js?v=2', './brand/wordmark-ivory.png', './brand/wm-body-ivory.png', './brand/wm-damma-ivory.png', './brand/damma.png', './badge-96.png'];
+const SHELL_FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-512.png', './icon-maskable.png', './foods/home-dishes.js?v=7', './sync-merge.js?v=14', './sync-client.js?v=15', './friends.js?v=3', './brand/wordmark-ivory.png', './brand/wm-body-ivory.png', './brand/wm-damma-ivory.png', './brand/damma.png', './badge-96.png'];
 // Cold start (first open / after a long idle): wait at most this long for the network, then open from the cache while the fetch finishes in the background.
 const SHELL_WAIT_MS = 2500;
 const TAILWIND_CDN = 'https://cdn.tailwindcss.com';
@@ -119,6 +119,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   if (event.action === 'later') return; // «لاحقاً»: just close it.
   const wantsAdd = event.action === 'add' || (!event.action && data.action === 'add');
+  const wantsFriends = !event.action && data.action === 'friends';
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const client = all.find((c) => 'focus' in c);
@@ -126,9 +127,10 @@ self.addEventListener('notificationclick', (event) => {
       await client.focus();
       client.postMessage({ type: 'su3rah-notif-click', tag });
       if (wantsAdd) client.postMessage({ type: 'su3rah-open-add' });
+      if (wantsFriends) client.postMessage({ type: 'su3rah-open-friends' });
       return;
     }
-    if (self.clients.openWindow) await self.clients.openWindow(wantsAdd ? './?add=1' : './');
+    if (self.clients.openWindow) await self.clients.openWindow(wantsAdd ? './?add=1' : wantsFriends ? './?friends=1' : './');
   })());
 });
 

@@ -22,6 +22,9 @@ export const FRIEND_SCHEMA = [
   // Which signed-in account a push subscription belongs to (for opt-in friend nudges). One row per device endpoint.
   `CREATE TABLE IF NOT EXISTS push_accounts (endpoint TEXT PRIMARY KEY, google_sub TEXT NOT NULL, nudges INTEGER NOT NULL DEFAULT 1, sent TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_push_accounts_sub ON push_accounts (google_sub)`,
+  // Per-account choice for friend nudges (no row = on), and which nudge was sent to whom on which day (at most once).
+  `CREATE TABLE IF NOT EXISTS friend_prefs (google_sub TEXT PRIMARY KEY, nudges INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS nudge_log (google_sub TEXT NOT NULL, day TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (google_sub, day, key))`,
 ];
 let ready = false;
 export async function ensureFriendSchema(db) {

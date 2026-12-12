@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.4.1';
+        const BUILD = '17.5.0';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2399,7 +2399,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.4.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.5.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -3252,6 +3252,7 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
       const d = e.data || {};
       if (d.type === 'su3rah-open-add') { try { openMealModal(); } catch (_) {} return; }
+      if (d.type === 'su3rah-open-friends') { try { window.Su3rahFriends.open(); } catch (_) {} return; }
       if (d.type === 'su3rah-push') {
         const m = d.msg || {};
         // The app is on screen: a quiet toast instead of a system notification (once per reminder and day).
@@ -3266,7 +3267,7 @@
         if (m.key) localStorage.setItem(mark, '1');
         if (m.key === 'night') localStorage.setItem('last_11pm_reminder_day', m.day || getTodayDateString());
         try { Sound.alertChime(); } catch (_) {}
-        showToast(m.body || m.title || '', { icon: m.key === 'night' ? 'moon' : (m.key === 'iftar' || m.key === 'suhoor') ? 'crescent' : 'info', action: m.action === 'add' ? { label: 'سجّل وجبة', fn: openMealModal } : undefined, ms: 9000 });
+        showToast(m.body || m.title || '', { icon: m.key === 'night' ? 'moon' : (m.key === 'iftar' || m.key === 'suhoor') ? 'crescent' : 'info', action: m.action === 'add' ? { label: 'سجّل وجبة', fn: openMealModal } : m.action === 'friends' ? { label: 'الأصدقاء', fn: () => { try { window.Su3rahFriends.open(); } catch (_) {} } } : undefined, ms: 9000 });
         return;
       }
       if (d.type !== 'su3rah-notif-click') return;
@@ -4073,7 +4074,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.4.1', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.5.0', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5837,6 +5838,16 @@
         if (!L.length) return `- الرياضة اليوم: لم يسجّل رياضة بعد (كل ما يحرقه يضاف لهدف ذلك اليوم).`;
         return `- الرياضة اليوم: ${L.map((e) => `${exerciseLabel(e)} (${Math.round(num(e.kcal))} سعرة)`).join('، ')}. حرق ${Math.round(exerciseBurned(today))} سعرة وأُضيف كله لهدف اليوم، والهدف أعلاه يشمل هذه الإضافة.`;
       } catch (_) { return ''; } })();
+      // ---- friends (v17.5): what the people he follows share with him today, and his weekly challenges (from the friends page cache) ----
+      const friendsLine = (() => { try {
+        const fd = window.Su3rahFriends && window.Su3rahFriends._state().data; if (!fd || !fd.profile) return '';
+        const fl = (fd.following || []).filter((f) => f.status === 'active' && f.today).slice(0, 6).map((f) => `${f.name} (@${f.handle}) ${Math.round(num(f.today.kcal))} من ${Math.round(num(f.today.target))} سعرة، ${f.today.meals || 0} وجبات`);
+        const ch = (fd.challenges || []).filter((c) => c.status === 'active' && c.me && c.other).slice(0, 3).map((c) => `تحدٍّ مع ${c.them.name}: نقاطه ${c.me.points} ونقاط صديقه ${c.other.points}`);
+        const parts = [`- حسابه في الأصدقاء: @${fd.profile.handle}، يتابع ${(fd.following || []).filter((f) => f.status === 'active').length} ويتابعه ${(fd.followers || []).length}.`];
+        if (fl.length) parts.push(`- أصدقاؤه اليوم (مما يشاركونه فقط): ${fl.join('؛ ')}.`);
+        if (ch.length) parts.push(`- تحديات الأسبوع: ${ch.join('؛ ')}.`);
+        return parts.join('\n');
+      } catch (_) { return ''; } })();
       const homeKnow = (() => { try {
         const tb = homeTable(); if (!tb.length) return '';
         const d = window.SU3RAH_HOME_FOODS || {};
@@ -5889,6 +5900,7 @@ ${search ? `- عند الحاجة لمعلومة حديثة أو مصدر أو �
 - الشريط السفلي: اللوحة · التقدم · زر «+» (ماذا أكلت) · المدرب · الإعدادات.
 - اللوحة: الحلقات والماكروز، بطاقة «رياضة اليوم» (زر «سجّل رياضة»: مشي، ركض، سباحة، حديد، دراجة، كرة قدم، تمارين منزلية، بالمدة والشدة أو المسافة أو الخطوات أو رقم ساعته؛ يُحسب الحرق من وزنه ويُضاف كل الحرق لهدف ذلك اليوم)، السناك السريع (أضف بضغطة)، ووجبات اليوم (اضغط الوجبة لعرض المكونات والتفاصيل).
 - التقدم: الملخص، السعرات هذا الأسبوع، الوزن، خريطة الالتزام، الإنجازات، التقرير الأسبوعي، الأرشيف.
+- الأصدقاء: أيقونة الشخص مع علامة + أعلى الشاشة بجانب صورة الحساب (تحتاج تسجيل الدخول بجوجل). يختار اسم حساب، ويبحث عن صديقه باسم حسابه ويطلب متابعته، أو يرسل له اسم حسابه. الصديق يوافق ويختار ما يشاركه: السعرات وهدف اليوم دائماً، والوجبات والماكروز والرياضة والصور باختياره، والملاحظات لا تُشارك أبداً. يضغط صديقه ليرى يومه وأسبوعه كاملاً. فيها تحديات أسبوعية (سعرات أو بروتين أو الاثنان) يُحسب فيها كل واحد على هدفه هو، وتنبيهات ودّية تصله إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وهو لم يكمل بعد، يشغّلها أو يوقفها من أسفل صفحة الأصدقاء (وتحتاج تفعيل التذكيرات على جهازه). اعتمد فقط على ما في بياناته أدناه عن أصدقائه، ولا تخترع أرقامهم.
 - زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض».
 - المدرب: هذه المحادثة، زر الموجة للمكالمة الصوتية، وأيقونة إعدادات المدرب أعلى اليمين، وسجل المحادثات أعلى اليسار.
 - الإعدادات (قائمة، وكل صف يفتح صفحته): الحساب · المزامنة · النسخ الاحتياطي · الأهداف والماكروز · وضع رمضان · اللغة · منتجاتي ووصفاتي · السناك السريع · الجدول العربي · شكل الرئيسية · المظهر والألوان · المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم.
@@ -5899,6 +5911,7 @@ ${tools ? `- أداة «propose_action» تجهّز بطاقة بزر يضغطه
 - أكل اليوم: ${Math.round(ctx.t.cal)} سعرة، بروتين ${Math.round(ctx.t.p)} جم، كارب ${Math.round(ctx.t.c)} جم، دهون ${Math.round(ctx.t.f)} جم.
 - المتبقي: ${ctx.remCal} سعرة، بروتين ${ctx.remP} جم، كارب ${ctx.remC} جم، دهون ${ctx.remF} جم.
 ${exLine}
+${friendsLine}
 - وجبات اليوم المسجلة (المعرّف بين القوسين):
 ${mealsList}
 - الأيام الأخيرة:
@@ -5940,7 +5953,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           items: { type: 'ARRAY', items: COACH_ITEM, description: 'مكونات الوصفة (add_recipe)' },
           calories: { type: 'NUMBER', description: 'السعرات اليومية الجديدة (set_goal)' }, protein_g: { type: 'NUMBER' }, carbs_g: { type: 'NUMBER' }, fat_g: { type: 'NUMBER' },
           plan: { type: 'STRING', enum: ['cut', 'maintain', 'bulk'] }, new_name: { type: 'STRING' },
-          screen: { type: 'STRING', enum: ['today', 'progress', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage'] } },
+          screen: { type: 'STRING', enum: ['today', 'progress', 'friends', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage'] } },
           required: ['type'] } }
     ];
 
@@ -6019,7 +6032,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // Everything below calls the app's EXISTING functions (saveProduct, saveRecipe, setGoalMode, updateCustomGoal, updateName, exportAllData, Su3rahSync.syncNow).
     // Never offered: restore, delete, keys, account, sign-out, sync interval.
     const COACH_SCREENS = {
-      today: ['الرئيسية', () => switchTab('dashboard')], progress: ['التقدم', () => switchTab('history')], add_meal: ['إضافة وجبة', () => openMealModal()],
+      today: ['الرئيسية', () => switchTab('dashboard')], progress: ['التقدم', () => switchTab('history')], friends: ['الأصدقاء', () => { try { window.Su3rahFriends.open(); } catch (_) {} }], add_meal: ['إضافة وجبة', () => openMealModal()],
       coach_settings: ['إعدادات المدرب', () => coachOpenSettings('set-coach')], settings: ['الإعدادات', () => switchTab('settings')],
       account: ['الحساب', () => coachOpenSettings('set-account')], sync: ['المزامنة', () => coachOpenSettings('set-sync')], backup: ['النسخ الاحتياطي', () => coachOpenSettings('set-backup')],
       goals: ['الأهداف والماكروز', () => coachOpenSettings('set-goals')], ramadan: ['وضع رمضان', () => coachOpenSettings('set-ramadan')], language: ['اللغة', () => coachOpenSettings('set-lang')],
@@ -7659,7 +7672,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.4.1';
+    const SU3RAH_APP_VERSION = '17.5.0';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
@@ -11411,6 +11424,6 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
   <script src="sync-merge.js?v=14"></script>
   <script src="sync-client.js?v=15"></script>
-  <script src="friends.js?v=2"></script>
+  <script src="friends.js?v=3"></script>
 </body>
 </html>
