@@ -5,7 +5,7 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v16.6';
+const VERSION = 'v16.6.1';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
@@ -65,7 +65,11 @@ async function networkFirst(event) {
   const request = event.request;
   const cache = await caches.open(SHELL_CACHE);
   const cached = (await cache.match('./index.html')) || (await cache.match('./'));
-  const net = fetch(request, { cache: 'no-store' }).then((fresh) => { if (fresh && fresh.ok) cache.put('./index.html', fresh.clone()).catch(() => {}); return fresh; });
+  // Only the app itself (/ or /index.html) is stored as the cached app page. Other pages (privacy, update) are never
+  // stored under that name and never replaced by the cached app page while the network is up.
+  const isApp = /\/(index\.html)?$/.test(new URL(request.url).pathname);
+  const net = fetch(request, { cache: 'no-store' }).then((fresh) => { if (isApp && fresh && fresh.ok) cache.put('./index.html', fresh.clone()).catch(() => {}); return fresh; });
+  if (!isApp) { try { return await net; } catch (err) { return cached || Response.error(); } }
   try { return await raceWithCache(event, net, cached); } catch (err) { return cached || Response.error(); }
 }
 
