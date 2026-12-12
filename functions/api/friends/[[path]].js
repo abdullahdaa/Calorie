@@ -1,0 +1,307 @@
+// /api/friends/*  (v17.3) — usernames, follow requests with the owner's consent, a friend's day and week, weekly challenges.
+// The signed-in user is ONLY the session's google_sub. Other people are addressed by follow / challenge ids and handles.
+//
+//  GET  /api/friends?today=YYYY-MM-DD           → { profile, following, followers, requests, challenges }
+//  POST /api/friends/profile   { handle, name, searchable }
+//  GET  /api/friends/search?q=                  → { results: [{ handle, name, state }] }  (searchable profiles, prefix of handle or name)
+//  POST /api/friends/request   { handle }       → ask to follow (pending until they accept)
+//  POST /api/friends/respond   { id, accept, share, follow_back }
+//  POST /api/friends/share     { id, share }    → owner changes what a follower sees
+//  POST /api/friends/remove    { id }           → either side ends it (or cancels a pending request)
+//  GET  /api/friends/view?id=&date=             → a followed friend's day (by what they share) + their 7-day week
+//  GET  /api/friends/photo?id=&photo=           → a meal photo of a followed friend who shares photos
+//  POST /api/friends/challenge { handle, kind } → invite to a 7-day challenge (each scored against their own goal)
+//  POST /api/friends/challenge-respond { id, accept }
+//  POST /api/friends/challenge-end     { id }
+//  POST /api/friends/device    { endpoint, nudges } → link this device's push subscription to the account (friend nudges)
+import { json } from '../../_lib/auth.js';
+import {
+  requireFriendUser, readJson, cleanHandle, handleError, cleanName, getProfile, publicProfile, cleanShare, parseShare,
+  newId, DAY_RE, addDays, riyadhToday, readDays, readGoal, targetsFor, CHALLENGE_KINDS, dayScore,
+} from '../../_lib/friends.js';
+import { validEndpoint } from '../../_lib/webpush.js';
+
+const MAX_FRIENDS = 200, MAX_PENDING_OUT = 50, CHALLENGE_DAYS = 7;
+const err = (code, status = 400) => json({ error: code }, status);
+const todayOf = (q) => { const t = q.get('today') || ''; return DAY_RE.test(t) ? t : riyadhToday(); };
+
+async function profilesFor(db, subs) {
+  const out = new Map(); const list = [...new Set(subs)].slice(0, 500);
+  for (let i = 0; i < list.length; i += 50) {
+    const part = list.slice(i, i + 50);
+    const { results } = await db.prepare(`SELECT google_sub, handle, name FROM profiles WHERE google_sub IN (${part.map((_, k) => '?' + (k + 1)).join(',')})`).bind(...part).all();
+    for (const r of results || []) out.set(r.google_sub, r);
+  }
+  return out;
+}
+const who = (p) => p ? { handle: p.handle, name: p.name || p.handle } : { handle: '', name: 'مستخدم' };
+
+// ---------------- overview ----------------
+async function overview(db, me, q) {
+  const today = todayOf(q);
+  const profile = await getProfile(db, me);
+  const { results: rows } = await db.prepare(
+    `SELECT id, owner_sub, viewer_sub, status, share, created_at, updated_at FROM follows WHERE (viewer_sub = ?1 AND status IN ('active','pending')) OR (owner_sub = ?1 AND status IN ('active','pending')) ORDER BY updated_at DESC LIMIT ${MAX_FRIENDS * 2}`
+  ).bind(me).all();
+  const { results: chs } = await db.prepare(
+    `SELECT * FROM challenges WHERE (a_sub = ?1 OR b_sub = ?1) AND status IN ('pending','active','ended') AND updated_at > ?2 ORDER BY created_at DESC LIMIT 20`
+  ).bind(me, Date.now() - 21 * 864e5).all();
+  const others = []; for (const r of rows || []) others.push(r.owner_sub === me ? r.viewer_sub : r.owner_sub);
+  for (const c of chs || []) others.push(c.a_sub === me ? c.b_sub : c.a_sub);
+  const P = await profilesFor(db, others);
+  const following = [], followers = [], requests = [];
+  for (const r of rows || []) {
+    if (r.viewer_sub === me) {
+      const share = r.status === 'active' ? parseShare(r.share) : null;
+      const f = { id: r.id, ...who(P.get(r.owner_sub)), status: r.status, share, since: r.updated_at };
+      if (r.status === 'active' && following.filter((x) => x.today).length < 30) {
+        try { const d = await readDays(db, r.owner_sub, today, today); const t = d.days[today]; f.today = { kcal: t.kcal, target: (share.exercise ? t.target : t.baseTarget).cal, meals: t.meals }; } catch (_) {}
+      }
+      following.push(f);
+    } else if (r.status === 'active') followers.push({ id: r.id, ...who(P.get(r.viewer_sub)), share: parseShare(r.share), since: r.updated_at });
+    else requests.push({ id: r.id, ...who(P.get(r.viewer_sub)), at: r.created_at });
+  }
+  const challenges = [];
+  for (const c of chs || []) challenges.push(await challengeView(db, me, c, P, today));
+  return json({ profile: publicProfile(profile), following, followers, requests, challenges, today });
+}
+
+// ---------------- profile ----------------
+async function saveProfile(db, me, b, sessionName) {
+  const cur = await getProfile(db, me);
+  const handle = b.handle === undefined && cur ? cur.handle : cleanHandle(b.handle);
+  const e = handleError(handle); if (e) return err(e);
+  const name = cleanName(b.name !== undefined ? b.name : (cur ? cur.name : sessionName)) || handle;
+  const searchable = b.searchable === undefined ? (cur ? cur.searchable : 1) : (b.searchable ? 1 : 0);
+  const taken = await db.prepare('SELECT google_sub FROM profiles WHERE handle = ?1').bind(handle).first();
+  if (taken && taken.google_sub !== me) return err('handle_taken', 409);
+  const now = Date.now();
+  await db.prepare(
+    'INSERT INTO profiles (google_sub, handle, name, searchable, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ' +
+    'ON CONFLICT(google_sub) DO UPDATE SET handle = excluded.handle, name = excluded.name, searchable = excluded.searchable, updated_at = excluded.updated_at'
+  ).bind(me, handle, name, searchable, now).run();
+  return json({ ok: true, profile: publicProfile({ handle, name, searchable }) });
+}
+
+// ---------------- search ----------------
+async function search(db, me, q) {
+  const raw = String(q.get('q') || '').trim().replace(/^@+/, '').slice(0, 40);
+  if (raw.length < 2) return json({ results: [] });
+  const h = raw.toLowerCase().replace(/[%_\\]/g, (c) => '\\' + c);
+  const nm = raw.replace(/[%_\\]/g, (c) => '\\' + c);
+  const { results } = await db.prepare(
+    `SELECT google_sub, handle, name, searchable FROM profiles WHERE google_sub != ?1 AND (handle = ?2 OR (searchable = 1 AND (handle LIKE ?3 ESCAPE '\\' OR name LIKE ?4 ESCAPE '\\'))) ORDER BY (handle = ?2) DESC, length(handle) LIMIT 12`
+  ).bind(me, raw.toLowerCase(), h + '%', '%' + nm + '%').all();
+  const list = results || [];
+  const states = new Map();
+  if (list.length) {
+    const subs = list.map((r) => r.google_sub);
+    const { results: fr } = await db.prepare(`SELECT owner_sub, status FROM follows WHERE viewer_sub = ?1 AND owner_sub IN (${subs.map((_, k) => '?' + (k + 2)).join(',')})`).bind(me, ...subs).all();
+    for (const r of fr || []) states.set(r.owner_sub, r.status);
+  }
+  return json({ results: list.map((r) => ({ handle: r.handle, name: r.name || r.handle, state: ['active', 'pending'].includes(states.get(r.google_sub)) ? states.get(r.google_sub) : 'none' })) });
+}
+
+// ---------------- follow requests ----------------
+async function request(db, me, b) {
+  if (!(await getProfile(db, me))) return err('profile_required', 409);
+  const handle = cleanHandle(b.handle);
+  const target = handle && await db.prepare('SELECT google_sub, handle, name FROM profiles WHERE handle = ?1').bind(handle).first();
+  if (!target) return err('not_found', 404);
+  if (target.google_sub === me) return err('self');
+  const pend = await db.prepare(`SELECT count(*) AS n FROM follows WHERE viewer_sub = ?1 AND status = 'pending'`).bind(me).first();
+  const row = await db.prepare('SELECT id, status, updated_at FROM follows WHERE owner_sub = ?1 AND viewer_sub = ?2').bind(target.google_sub, me).first();
+  if (row && (row.status === 'active' || row.status === 'pending')) return json({ ok: true, id: row.id, status: row.status });
+  if (row && row.status === 'declined' && Date.now() - row.updated_at < 864e5) return err('declined_recently', 429);
+  if (pend && pend.n >= MAX_PENDING_OUT) return err('too_many_pending', 429);
+  const now = Date.now();
+  if (row) { await db.prepare(`UPDATE follows SET status = 'pending', share = '{}', created_at = ?2, updated_at = ?2 WHERE id = ?1`).bind(row.id, now).run(); return json({ ok: true, id: row.id, status: 'pending' }); }
+  const id = newId('fl');
+  await db.prepare(`INSERT INTO follows (id, owner_sub, viewer_sub, status, share, created_at, updated_at) VALUES (?1, ?2, ?3, 'pending', '{}', ?4, ?4)`).bind(id, target.google_sub, me, now).run();
+  return json({ ok: true, id, status: 'pending' });
+}
+
+async function respond(db, me, b) {
+  const row = await db.prepare('SELECT * FROM follows WHERE id = ?1 AND owner_sub = ?2').bind(String(b.id || ''), me).first();
+  if (!row || row.status !== 'pending') return err('not_found', 404);
+  const now = Date.now();
+  if (!b.accept) { await db.prepare(`UPDATE follows SET status = 'declined', updated_at = ?2 WHERE id = ?1`).bind(row.id, now).run(); return json({ ok: true, status: 'declined' }); }
+  const share = cleanShare(b.share);
+  await db.prepare(`UPDATE follows SET status = 'active', share = ?2, updated_at = ?3 WHERE id = ?1`).bind(row.id, JSON.stringify(share), now).run();
+  let back = null;
+  if (b.follow_back) {
+    // Following them back is a REQUEST: it becomes active only when they accept and choose what to share.
+    const ex = await db.prepare('SELECT id, status FROM follows WHERE owner_sub = ?1 AND viewer_sub = ?2').bind(row.viewer_sub, me).first();
+    if (ex && (ex.status === 'active' || ex.status === 'pending')) back = ex.status;
+    else if (ex) { await db.prepare(`UPDATE follows SET status = 'pending', share = '{}', created_at = ?2, updated_at = ?2 WHERE id = ?1`).bind(ex.id, now).run(); back = 'pending'; }
+    else { await db.prepare(`INSERT INTO follows (id, owner_sub, viewer_sub, status, share, created_at, updated_at) VALUES (?1, ?2, ?3, 'pending', '{}', ?4, ?4)`).bind(newId('fl'), row.viewer_sub, me, now).run(); back = 'pending'; }
+  }
+  return json({ ok: true, status: 'active', share, follow_back: back });
+}
+
+async function setShare(db, me, b) {
+  const row = await db.prepare(`SELECT id FROM follows WHERE id = ?1 AND owner_sub = ?2 AND status = 'active'`).bind(String(b.id || ''), me).first();
+  if (!row) return err('not_found', 404);
+  const share = cleanShare(b.share);
+  await db.prepare('UPDATE follows SET share = ?2, updated_at = ?3 WHERE id = ?1').bind(row.id, JSON.stringify(share), Date.now()).run();
+  return json({ ok: true, share });
+}
+
+async function remove(db, me, b) {
+  const row = await db.prepare(`SELECT id FROM follows WHERE id = ?1 AND (owner_sub = ?2 OR viewer_sub = ?2) AND status IN ('active','pending')`).bind(String(b.id || ''), me).first();
+  if (!row) return err('not_found', 404);
+  await db.prepare(`UPDATE follows SET status = 'removed', updated_at = ?2 WHERE id = ?1`).bind(row.id, Date.now()).run();
+  return json({ ok: true });
+}
+
+// ---------------- a friend's day + week ----------------
+async function activeFollow(db, me, id) {
+  const row = await db.prepare(`SELECT id, owner_sub, share FROM follows WHERE id = ?1 AND viewer_sub = ?2 AND status = 'active'`).bind(String(id || ''), me).first();
+  return row ? { ...row, share: parseShare(row.share) } : null;
+}
+const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+function mealOut(m, share) {
+  const o = { calories: Math.round(Number(m.calories) || 0), time: str(m.time, 12), at: Number(m.eatenAt) || Number(m.createdAt) || 0 };
+  if (share.meals) {
+    o.title = str(m.title, 120) || 'وجبة';
+    if (Array.isArray(m.breakdown)) o.items = m.breakdown.slice(0, 20).map((x) => ({ name: str(x && (x.name || x.item || x.food), 80), grams: Math.round(Number(x && (x.grams || x.weight_g || x.weight)) || 0) || undefined, calories: Math.round(Number(x && (x.calories || x.kcal)) || 0) || undefined })).filter((x) => x.name);
+  }
+  if (share.macros) { o.protein = Math.round((Number(m.protein) || 0) * 10) / 10; o.carbs = Math.round((Number(m.carbs) || 0) * 10) / 10; o.fats = Math.round((Number(m.fats) || 0) * 10) / 10; }
+  if (share.photos && Array.isArray(m.photoIds)) o.photos = m.photoIds.filter((p) => /^ph_[A-Za-z0-9_-]{6,80}$/.test(p)).slice(0, 4);
+  return o;
+}
+function totalsOut(t, share) {
+  const T = share.exercise ? t.target : t.baseTarget;   // hidden exercise → the plain goal, so the burn cannot be worked out
+  const o = { kcal: t.kcal, meals: t.meals, target: T.cal };
+  if (share.macros) { o.p = t.p; o.c = t.c; o.f = t.f; o.tp = T.p; o.tc = T.c; o.tf = T.f; }
+  if (share.exercise) o.burn = t.burn;
+  return o;
+}
+async function view(db, me, q) {
+  const f = await activeFollow(db, me, q.get('id'));
+  if (!f) return err('not_found', 404);
+  const date = DAY_RE.test(q.get('date') || '') ? q.get('date') : todayOf(q);
+  const from = addDays(date, -6);
+  const D = await readDays(db, f.owner_sub, from, date);
+  const p = await getProfile(db, f.owner_sub);
+  const meals = D.meals.filter((m) => m.date === date).map((m) => mealOut(m, f.share)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const exercises = f.share.exercise ? D.exercises.filter((e) => e.date === date).map((e) => ({ kind: str(e.kind, 20), minutes: Math.round(Number(e.minutes) || 0), km: Number(e.km) || 0, steps: Math.round(Number(e.steps) || 0), kcal: Math.round(Number(e.kcal) || 0) })) : [];
+  const week = Object.keys(D.days).sort().map((d) => ({ date: d, ...totalsOut(D.days[d], f.share) }));
+  return json({ friend: { id: f.id, ...who(p) }, share: f.share, date, day: { ...totalsOut(D.days[date], f.share), meals, exercises }, week });
+}
+
+async function photo(db, me, q) {
+  const f = await activeFollow(db, me, q.get('id'));
+  const pid = String(q.get('photo') || '');
+  if (!f || !f.share.photos || !/^ph_[A-Za-z0-9_-]{6,80}$/.test(pid)) return err('not_found', 404);
+  // Only a photo of one of their (not deleted) meals.
+  const used = await db.prepare(`SELECT 1 AS ok FROM meals, json_each(meals.payload, '$.photoIds') AS j WHERE meals.google_sub = ?1 AND meals.deleted = 0 AND j.value = ?2 LIMIT 1`).bind(f.owner_sub, pid).first();
+  if (!used) return err('not_found', 404);
+  const row = await db.prepare('SELECT data, deleted FROM photos WHERE google_sub = ?1 AND id = ?2').bind(f.owner_sub, pid).first();
+  if (!row || row.deleted || !row.data) return err('not_found', 404);
+  return json({ id: pid, data: row.data }, 200, { 'cache-control': 'private, max-age=86400' });
+}
+
+// ---------------- challenges ----------------
+async function challengeView(db, me, c, P, today) {
+  const mine = c.a_sub === me, other = mine ? c.b_sub : c.a_sub;
+  const o = { id: c.id, kind: c.kind, status: c.status, start_day: c.start_day, days: c.days, incoming: c.status === 'pending' && !mine, them: who(P.get(other)) };
+  if (c.status === 'active' || c.status === 'ended') {
+    const end = addDays(c.start_day, c.days - 1);
+    const to = end < today ? end : today;
+    const score = async (sub) => {
+      if (to < c.start_day) return { points: 0, days: [] };
+      const D = await readDays(db, sub, c.start_day, to);
+      const days = Object.keys(D.days).sort().map((d) => ({ date: d, ...dayScore(c.kind, D.days[d]) }));
+      return { points: days.filter((x) => x.point).length, days };
+    };
+    o.me = await score(me); o.other = await score(other);
+    o.end_day = end;
+    if (c.status === 'active' && today > end) {
+      o.status = 'ended';
+      await db.prepare(`UPDATE challenges SET status = 'ended', updated_at = ?2 WHERE id = ?1`).bind(c.id, Date.now()).run();
+    }
+  }
+  return o;
+}
+async function connected(db, a, b) {
+  return db.prepare(`SELECT 1 AS ok FROM follows WHERE status = 'active' AND ((owner_sub = ?1 AND viewer_sub = ?2) OR (owner_sub = ?2 AND viewer_sub = ?1)) LIMIT 1`).bind(a, b).first();
+}
+async function challenge(db, me, b, q) {
+  const kind = CHALLENGE_KINDS.includes(b.kind) ? b.kind : 'calories';
+  const handle = cleanHandle(b.handle);
+  const t = handle && await db.prepare('SELECT google_sub FROM profiles WHERE handle = ?1').bind(handle).first();
+  if (!t || t.google_sub === me) return err('not_found', 404);
+  if (!(await connected(db, me, t.google_sub))) return err('not_friends', 403);
+  const open = await db.prepare(`SELECT id FROM challenges WHERE status IN ('pending','active') AND ((a_sub = ?1 AND b_sub = ?2) OR (a_sub = ?2 AND b_sub = ?1)) LIMIT 1`).bind(me, t.google_sub).first();
+  if (open) return err('challenge_open', 409);
+  const now = Date.now(), id = newId('ch');
+  await db.prepare(`INSERT INTO challenges (id, a_sub, b_sub, kind, start_day, days, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?7)`).bind(id, me, t.google_sub, kind, todayOf(q), CHALLENGE_DAYS, now).run();
+  return json({ ok: true, id, status: 'pending' });
+}
+async function challengeRespond(db, me, b, q) {
+  const c = await db.prepare(`SELECT id FROM challenges WHERE id = ?1 AND b_sub = ?2 AND status = 'pending'`).bind(String(b.id || ''), me).first();
+  if (!c) return err('not_found', 404);
+  // The week starts on the day it is accepted.
+  if (b.accept) await db.prepare(`UPDATE challenges SET status = 'active', start_day = ?2, updated_at = ?3 WHERE id = ?1`).bind(c.id, todayOf(q), Date.now()).run();
+  else await db.prepare(`UPDATE challenges SET status = 'declined', updated_at = ?2 WHERE id = ?1`).bind(c.id, Date.now()).run();
+  return json({ ok: true, status: b.accept ? 'active' : 'declined' });
+}
+async function challengeEnd(db, me, b) {
+  const c = await db.prepare(`SELECT id FROM challenges WHERE id = ?1 AND (a_sub = ?2 OR b_sub = ?2) AND status IN ('pending','active')`).bind(String(b.id || ''), me).first();
+  if (!c) return err('not_found', 404);
+  await db.prepare(`UPDATE challenges SET status = 'cancelled', updated_at = ?2 WHERE id = ?1`).bind(c.id, Date.now()).run();
+  return json({ ok: true });
+}
+
+// ---------------- device link for nudges ----------------
+async function device(db, me, b) {
+  const endpoint = String(b.endpoint || '');
+  if (!validEndpoint(endpoint)) return err('invalid_endpoint');
+  const now = Date.now();
+  if (b.remove) { await db.prepare('DELETE FROM push_accounts WHERE endpoint = ?1 AND google_sub = ?2').bind(endpoint, me).run(); return json({ ok: true }); }
+  await db.prepare(
+    `INSERT INTO push_accounts (endpoint, google_sub, nudges, sent, updated_at) VALUES (?1, ?2, ?3, '{}', ?4) ` +
+    `ON CONFLICT(endpoint) DO UPDATE SET google_sub = excluded.google_sub, nudges = excluded.nudges, updated_at = excluded.updated_at, sent = CASE WHEN push_accounts.google_sub = excluded.google_sub THEN push_accounts.sent ELSE '{}' END`
+  ).bind(endpoint, me, b.nudges === false ? 0 : 1, now).run();
+  return json({ ok: true, nudges: b.nudges !== false });
+}
+
+// ---------------- router ----------------
+export async function handle(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/^\/api\/friends\/?/, '').replace(/\/+$/, '');
+  const method = request.method;
+  const u = await requireFriendUser(request, env);
+  if (u.error) return u.error;
+  const db = env.DB, me = u.sub, q = url.searchParams;
+  try {
+    if (method === 'GET') {
+      if (path === '') return await overview(db, me, q);
+      if (path === 'search') return await search(db, me, q);
+      if (path === 'view') return await view(db, me, q);
+      if (path === 'photo') return await photo(db, me, q);
+      return err('not_found', 404);
+    }
+    if (method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { allow: 'GET, POST' });
+    const r = await readJson(request); if (r.error) return r.error;
+    const b = r.body;
+    switch (path) {
+      case 'profile': return await saveProfile(db, me, b, u.name);
+      case 'request': return await request_(db, me, b);
+      case 'respond': return await respond(db, me, b);
+      case 'share': return await setShare(db, me, b);
+      case 'remove': return await remove(db, me, b);
+      case 'challenge': return await challenge(db, me, b, q);
+      case 'challenge-respond': return await challengeRespond(db, me, b, q);
+      case 'challenge-end': return await challengeEnd(db, me, b);
+      case 'device': return await device(db, me, b);
+      default: return err('not_found', 404);
+    }
+  } catch (e) {
+    console.error('[friends]', path, e && e.message);
+    return json({ error: 'db_error' }, 500);
+  }
+}
+const request_ = request;
+export const onRequest = ({ request, env }) => handle(request, env);

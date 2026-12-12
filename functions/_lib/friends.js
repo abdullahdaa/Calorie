@@ -1,0 +1,138 @@
+// سُعرة — friends (v17.3). No route: this file exports no onRequest* handler.
+// Privacy model:
+//  - Every user is found by a unique @handle they choose. They may hide it from search (searchable = 0); a request by the exact
+//    handle still reaches them, and nothing is shown before they accept.
+//  - A follow is ONE direction: owner (whose food is shown) → viewer (who sees it). It is active only after the OWNER accepts,
+//    and the owner chooses what is shared (share JSON). Either side can end it at any time (status 'removed', never hard-deleted).
+//  - Ids of other people (google_sub) and their e-mail never leave the server. Clients only see follow ids, handles and names.
+//  - Tables live in the existing D1 database (binding DB) and are created here at runtime (additive, IF NOT EXISTS).
+import { json, readSession } from './auth.js';
+
+export const FRIEND_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS profiles (google_sub TEXT PRIMARY KEY, handle TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', searchable INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_handle ON profiles (handle)`,
+  `CREATE TABLE IF NOT EXISTS follows (id TEXT PRIMARY KEY, owner_sub TEXT NOT NULL, viewer_sub TEXT NOT NULL, status TEXT NOT NULL, share TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_follows_pair ON follows (owner_sub, viewer_sub)`,
+  `CREATE INDEX IF NOT EXISTS idx_follows_viewer ON follows (viewer_sub, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_follows_owner ON follows (owner_sub, status)`,
+  // Weekly challenges between two people: each is scored ONLY against their own goal, and only daily pass/fail is shared.
+  `CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, a_sub TEXT NOT NULL, b_sub TEXT NOT NULL, kind TEXT NOT NULL, start_day TEXT NOT NULL, days INTEGER NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_challenges_a ON challenges (a_sub, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_challenges_b ON challenges (b_sub, status)`,
+  // Which signed-in account a push subscription belongs to (for opt-in friend nudges). One row per device endpoint.
+  `CREATE TABLE IF NOT EXISTS push_accounts (endpoint TEXT PRIMARY KEY, google_sub TEXT NOT NULL, nudges INTEGER NOT NULL DEFAULT 1, sent TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_push_accounts_sub ON push_accounts (google_sub)`,
+];
+let ready = false;
+export async function ensureFriendSchema(db) {
+  if (ready) return;
+  await db.batch(FRIEND_SCHEMA.map((q) => db.prepare(q)));
+  ready = true;
+}
+
+export async function requireFriendUser(request, env) {
+  const u = await readSession(request, env.SESSION_SECRET);
+  if (!u) return { error: json({ error: 'unauthorized' }, 401) };
+  if (!env.DB) return { error: json({ error: 'db_not_configured' }, 500) };
+  try { await ensureFriendSchema(env.DB); } catch (e) { console.error('[friends] schema', e && e.message); return { error: json({ error: 'db_error' }, 500) }; }
+  return { sub: u.sub, name: u.name || '' };
+}
+
+export async function readJson(request, max = 16 * 1024) {
+  const text = await request.text();
+  if (text.length > max) return { error: json({ error: 'too_large' }, 413) };
+  try { const b = JSON.parse(text || '{}'); return b && typeof b === 'object' && !Array.isArray(b) ? { body: b } : { error: json({ error: 'invalid_json' }, 400) }; }
+  catch (_) { return { error: json({ error: 'invalid_json' }, 400) }; }
+}
+
+// ---- handles ----
+export const HANDLE_RE = /^[a-z][a-z0-9_.]{2,19}$/;
+const RESERVED = new Set(['admin', 'support', 'su3rah', 'soarah', 'suarah', 'official', 'help', 'api', 'root', 'system', 'claude', 'null', 'undefined']);
+export function cleanHandle(h) { return String(h || '').trim().replace(/^@+/, '').toLowerCase(); }
+export function handleError(h) {
+  if (!HANDLE_RE.test(h)) return 'handle_invalid';
+  if (/[_.]{2}/.test(h) || /[_.]$/.test(h)) return 'handle_invalid';
+  if (RESERVED.has(h)) return 'handle_reserved';
+  return '';
+}
+export function cleanName(n) { return String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); }
+
+export async function getProfile(db, sub) {
+  return db.prepare('SELECT google_sub, handle, name, searchable FROM profiles WHERE google_sub = ?1').bind(sub).first();
+}
+export const publicProfile = (p) => p ? { handle: p.handle, name: p.name || p.handle, searchable: !!p.searchable } : null;
+
+// ---- sharing ----
+// meals: meal names, times and items · macros: protein / carbs / fat · exercise · photos. Daily calories and goal are always shown.
+export const SHARE_KEYS = ['meals', 'macros', 'exercise', 'photos'];
+export function cleanShare(s) {
+  const o = {}; const src = s && typeof s === 'object' ? s : {};
+  for (const k of SHARE_KEYS) o[k] = src[k] === undefined ? (k !== 'photos') : !!src[k];
+  return o;
+}
+export function parseShare(text) { try { return cleanShare(JSON.parse(text || '{}')); } catch (_) { return cleanShare({}); } }
+
+export const newId = (p) => p + '_' + Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export function addDays(day, n) {
+  const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
+}
+export function riyadhToday(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+// ---- a person's days (their own data, read only by the server) ----
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const r1 = (v) => Math.round(num(v) * 10) / 10;
+
+export async function readGoal(db, sub) {
+  const row = await db.prepare('SELECT payload FROM settings WHERE google_sub = ?1').bind(sub).first();
+  let g = {}; try { g = (JSON.parse(row && row.payload || '{}') || {}).goal || {}; } catch (_) {}
+  const cal = Math.round(num(g.targetCalories)) || 2000;
+  const pr = num(g.proteinRatio) || 30, cr = num(g.carbsRatio) || 40, fr = num(g.fatsRatio) || 30;
+  return { cal, pr, cr, fr };
+}
+export function targetsFor(goal, bonus = 0) {
+  const tc = goal.cal + Math.round(bonus || 0);
+  return { cal: tc, base: goal.cal, bonus: Math.round(bonus || 0), p: Math.round(tc * goal.pr / 100 / 4), c: Math.round(tc * goal.cr / 100 / 4), f: Math.round(tc * goal.fr / 100 / 9) };
+}
+
+// Rows of `table` for sub whose payload.date is within [from, to] (inclusive), not deleted.
+async function rowsInRange(db, table, sub, from, to) {
+  const { results } = await db.prepare(
+    `SELECT id, payload FROM ${table} WHERE google_sub = ?1 AND deleted = 0 AND json_extract(payload, '$.date') BETWEEN ?2 AND ?3 LIMIT 2000`
+  ).bind(sub, from, to).all();
+  const out = [];
+  for (const r of results || []) { try { const p = JSON.parse(r.payload); if (p && DAY_RE.test(p.date)) out.push(p); } catch (_) {} }
+  return out;
+}
+const EX_TABLE_OK = async (db) => {
+  try { await db.prepare(`CREATE TABLE IF NOT EXISTS exercises (id TEXT NOT NULL, google_sub TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (google_sub, id))`).run(); } catch (_) {}
+};
+
+// Per-day totals + targets for [from, to]. Returns { goal, days: { 'YYYY-MM-DD': { kcal, p, c, f, meals, burn, target } }, meals, exercises }.
+export async function readDays(db, sub, from, to) {
+  await EX_TABLE_OK(db);
+  const [goal, meals, exercises] = await Promise.all([readGoal(db, sub), rowsInRange(db, 'meals', sub, from, to), rowsInRange(db, 'exercises', sub, from, to)]);
+  const days = {};
+  for (let d = from; d <= to; d = addDays(d, 1)) days[d] = { kcal: 0, p: 0, c: 0, f: 0, meals: 0, burn: 0 };
+  for (const m of meals) { const t = days[m.date]; if (!t) continue; t.kcal += num(m.calories); t.p += num(m.protein); t.c += num(m.carbs); t.f += num(m.fats); t.meals++; }
+  for (const e of exercises) { const t = days[e.date]; if (!t) continue; t.burn += Math.max(0, num(e.kcal)); }
+  for (const [d, t] of Object.entries(days)) {
+    t.kcal = Math.round(t.kcal); t.p = r1(t.p); t.c = r1(t.c); t.f = r1(t.f); t.burn = Math.round(t.burn);
+    t.target = targetsFor(goal, t.burn); t.baseTarget = targetsFor(goal, 0);
+    days[d] = t;
+  }
+  return { goal, days, meals, exercises };
+}
+
+// Daily challenge score, each person against THEIR OWN target only.
+export const CHALLENGE_KINDS = ['calories', 'protein', 'both'];
+export function dayScore(kind, t) {
+  if (!t || !t.meals) return { logged: false, cal: false, protein: false, point: false };
+  const T = t.target;
+  const cal = t.kcal >= T.cal * 0.85 && t.kcal <= T.cal * 1.05;   // stayed near the goal: not under-eating, not more than 5% over
+  const protein = T.p > 0 && t.p >= T.p * 0.95;
+  const point = kind === 'calories' ? cal : kind === 'protein' ? protein : (cal && protein);
+  return { logged: true, cal, protein, point };
+}
