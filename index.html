@@ -1065,7 +1065,7 @@
     .sound-ask .sa-b { display: flex; gap: 8px; } .sound-ask .sa-b button { flex: 1; min-height: 44px; border-radius: 14px; font-size: 14px; }
     /* Identity: the logo's ضمّة sits above the active tab (the splash drops it there) */
     .dock .mobile-nav-btn { position: relative; overflow: visible; }
-    .dock .mobile-nav-btn::after { content: ''; position: absolute; top: -27px; left: 50%; width: 12px; height: 19px; margin-left: -6px; background: rgb(var(--text-rgb));
+    .dock .mobile-nav-btn::after { content: ''; position: absolute; top: -21px; left: 50%; width: 8px; height: 13px; margin-left: -4px;   /* small, like a real ضمّة (a letter-sized mark read as «و») */ background: rgb(var(--text-rgb));
       -webkit-mask: url("brand/damma.png") center / contain no-repeat; mask: url("brand/damma.png") center / contain no-repeat;
       opacity: 0; transform: translateY(-10px) rotate(-12deg); transition: opacity .25s var(--ease), transform .45s cubic-bezier(.3,1.5,.5,1); pointer-events: none; }
     .dock .mobile-nav-btn.is-active::after { opacity: 1; transform: none; }
@@ -1305,7 +1305,7 @@
           var sx = a.left + a.width * 1115 / 1337 - dw / 2, sy = a.top + a.height * 127 / 556 - dh / 2;
           f.className = 'dm-fly'; f.style.cssText = 'left:' + sx + 'px;top:' + sy + 'px;width:' + dw + 'px;height:' + dh + 'px';
           document.body.appendChild(f);
-          var tx = t.left + t.width / 2 - 4.5 - sx, ty = t.top - 4 - sy, k = 9 / dw;
+          var tx = t.left + t.width / 2 - 4 - sx, ty = t.top - 21 - sy, k = 8 / dw;   // lands exactly on the tab's ضمّة (8px wide, 21px above)
           f.style.transformOrigin = '0 0';
           f.animate([{ transform: 'none' }, { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + k + ')' }], { duration: 650, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' })
             .finished.then(function () { done(); setTimeout(function () { f.remove(); }, 60); }, function () { done(); f.remove(); });
@@ -1495,7 +1495,7 @@
             <div class="absolute text-center flex flex-col items-center ui-ring-center">
               <span class="eyebrow ui-eaten-label">أكلت</span>
               <span id="stat-consumed-calories" class="text-5xl font-black text-ink num leading-none">0</span>
-              <span id="stat-calorie-percent" class="ui-pct num hidden">0%</span>
+              <span id="stat-calorie-percent" class="ui-pct num">0% من الهدف</span>
               <span id="stat-target-calories" class="ui-target text-xs text-muted">من 2000 سعرة</span>
             </div>
           </div>
@@ -2520,6 +2520,18 @@
   </div>
 
   <!-- ================= CONFIRMATION CARD ================= -->
+  <!-- In-app question sheet (replaces the browser's prompt(), which phones show as a bare system box) -->
+  <div id="modal-ask" class="hidden fixed inset-0 z-[70] items-end sm:items-center justify-center sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <form id="ask-form" class="glass-modal sheet w-full max-w-sm rounded-3xl p-5 sm:p-6 relative" onsubmit="event.preventDefault(); Ask.done(true)">
+      <h3 id="ask-title" class="font-bold text-lg text-ink mb-1"></h3>
+      <p id="ask-hint" class="text-xs text-muted mb-3"></p>
+      <input id="ask-input" class="field w-full mb-4" autocomplete="off" />
+      <div class="flex gap-2">
+        <button type="submit" class="btn-primary flex-1 rounded-2xl py-3 font-bold">موافق</button>
+        <button type="button" onclick="Ask.done(false)" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button>
+      </div>
+    </form>
+  </div>
   <div id="modal-confirm" class="hidden fixed inset-0 z-[55] items-end sm:items-center justify-center sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
     <div class="glass-modal sheet w-full max-w-lg rounded-3xl p-5 sm:p-6 relative max-h-[94vh] overflow-y-auto">
       <button type="button" onclick="closeConfirm()" class="icon-btn absolute top-5 left-5 !w-9 !h-9" aria-label="إغلاق"><svg class="ico"><use href="#i-x"/></svg></button>
@@ -4468,12 +4480,13 @@
     function animateNumber(id, to) {
       const el = $id(id); if (!el) return;
       to = Math.round(num(to));
-      const from = el.dataset.v !== undefined ? Number(el.dataset.v) : 0;
+      const fromV = el.dataset.v !== undefined ? Number(el.dataset.v) : 0; const from = Number.isFinite(fromV) ? fromV : 0;
       el.dataset.v = String(to);
       cancelAnimationFrame(el._raf);
       if (reduceMotion || from === to) { el.textContent = String(to); return; }
       const t0 = performance.now(), dur = 900;
-      const step = (t) => { const k = Math.min(1, (t - t0) / dur); const e = 1 - Math.pow(1 - k, 3); el.textContent = String(Math.round(from + (to - from) * e)); if (k < 1) el._raf = requestAnimationFrame(step); };
+      // The first frame's time can be a little before t0; clamp so the count never runs past either end (it showed −73 / −82).
+      const step = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)); const e = 1 - Math.pow(1 - k, 3); el.textContent = String(Math.round(from + (to - from) * e)); if (k < 1) el._raf = requestAnimationFrame(step); };
       el._raf = requestAnimationFrame(step);
     }
     function setRing(id, pct) {
@@ -4582,7 +4595,7 @@
 
       animateNumber('stat-consumed-calories', consumed.cal);
       setElText('stat-target-calories', `من ${T.cal} سعرة`);
-      setElText('stat-calorie-percent', `${pctCal}% مستهلك`);
+      setElText('stat-calorie-percent', `${pctCal}% من الهدف`);
       animateNumber('stat-remaining-calories', remainingCal);
       animateNumber('stat-excess-calories', excessCal);
       const excessWrap = $id('stat-excess-calories-wrap');
@@ -4657,7 +4670,9 @@
 
     // ✓ on a meal card: every ingredient from a known source (USDA / barcode / label / my products / recipes / table) or typed by hand — not an AI estimate.
     function mealSure(meal, kinds) {
-      if (kinds && kinds.length) return !kinds.includes('estimate');
+      // Numbers typed by hand are the user's own, not from a database
+      if ((meal.sourceKind || '') === 'manual' || (!meal.sourceKind && /إدخال يدوي/.test(String(meal.source || '')))) return false;
+      if (kinds && kinds.length) return !kinds.includes('estimate') && !(meal.breakdown || []).some((b) => b && b.source === 'usda' && b.verify);
       if (meal.confidence) return meal.confidence !== 'low';
       const k = meal.sourceKind || ''; if (k) return k !== 'estimate';
       return !/تقدير/.test(String(meal.source || ''));
@@ -4720,7 +4735,7 @@
                   <div class="meal-actions flex items-center gap-1">
                     <button onclick="toggleFavorite('${id}')" class="icon-btn !w-8 !h-8 ${fav ? 'fav-on' : ''}" aria-pressed="${fav}" aria-label="${fav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}" title="المفضلة">${ic('star')}</button>
                     <button onclick="openEditMealModal('${id}')" class="icon-btn !w-8 !h-8" aria-label="تعديل الوجبة" title="تعديل">${ic('pencil')}</button>
-                    <button onclick="deleteMeal('${id}')" class="icon-btn !w-8 !h-8 hover:!text-danger" aria-label="حذف الوجبة" title="حذف">${ic('x')}</button>
+                    <button onclick="deleteMeal('${id}')" class="icon-btn !w-8 !h-8 hover:!text-danger" aria-label="حذف الوجبة" title="حذف">${ic('trash')}</button>
                   </div>
                   <div class="meal-src">${srcPill}</div>
                   ${meal.notes ? `<p class="text-xs text-muted leading-relaxed tile p-3 rounded-2xl">${escapeHtml(stripEmoji(meal.notes))}</p>` : ''}
@@ -4868,7 +4883,7 @@
       { const mt = $id('manual-time'); if (mt) mt.value = hhmmOf(Date.now()); }
       removeSelectedImage();
       if (typeof MealAsk !== 'undefined') { MealAsk.ctx = null; renderMealAsk(); }
-      setEntryMode(['manual', 'barcode', 'label', 'recipe'].includes(state.entryMode) ? state.entryMode : 'ai');
+      setEntryMode(['manual', 'barcode', 'label', 'recipe'].includes(state.lastAddMode) ? state.lastAddMode : 'ai');
       showModal('modal-add-meal');
     }
     function openEditMealModal(mealId) {
@@ -4899,6 +4914,7 @@
       if (!ENTRY_MODES.includes(mode)) mode = 'ai';
       if (state.isEditing && mode !== 'manual' && mode !== 'ai') mode = 'manual';
       state.entryMode = mode;
+      if (!state.isEditing) state.lastAddMode = mode;   // an edit's manual form must not become the next «+»'s mode
       ENTRY_MODES.forEach((m) => { const b = $id('btn-mode-' + m); if (b) b.classList.toggle('is-active', m === mode); });
       $id('form-manual-entry').classList.toggle('hidden', mode !== 'manual');
       $id('form-ai-entry').classList.toggle('hidden', mode !== 'ai');
@@ -6605,22 +6621,36 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     function handleManualMealSubmit(e) {
       e.preventDefault();
       const title = $id('manual-title').value.trim() || 'وجبة مخصصة';
-      const p = parseFloat($id('manual-protein').value) || 0;
-      const c = parseFloat($id('manual-carbs').value) || 0;
-      const f = parseFloat($id('manual-fats').value) || 0;
+      let p = parseFloat($id('manual-protein').value) || 0;
+      let c = parseFloat($id('manual-carbs').value) || 0;
+      let f = parseFloat($id('manual-fats').value) || 0;
       let cal = parseFloat($id('manual-calories').value) || 0;
       const notes = $id('manual-notes').value.trim() || 'تم تسجيل القيم يدوياً.';
       if (cal === 0 && (p > 0 || c > 0 || f > 0)) cal = Math.round((p * 4) + (c * 4) + (f * 9));
       if (cal === 0 && p === 0 && c === 0 && f === 0) { alert('يرجى إدخال السعرات أو بعض الماكروز لحفظ الوجبة.'); return; }
       const wasEditing = state.isEditing;
       const editing = wasEditing ? state.meals.find((m) => m.id === state.editingMealId) : null;
-      const keepBreakdown = editing && Array.isArray(editing.breakdown) && Math.round(num(editing.calories)) === Math.round(cal) && r1(editing.protein) === r1(p);
+      // Editing: keep calories and macros in step. Only calories changed → macros follow by the same ratio;
+      // only macros changed → calories move by 4/4/9 per gram changed. Both changed → saved as typed.
+      let editNote = '';
+      if (editing) {
+        const oc = num(editing.calories), op = r1(editing.protein), occ = r1(editing.carbs), of = r1(editing.fats);
+        const calChanged = Math.round(oc) !== Math.round(cal), macChanged = op !== r1(p) || occ !== r1(c) || of !== r1(f);
+        if (calChanged && !macChanged && oc > 0 && (op || occ || of)) {
+          const k = cal / oc; p = r1(op * k); c = r1(occ * k); f = r1(of * k);
+          editNote = 'تم تحديث السعرات وتعديل الماكروز بالنسبة نفسها';
+        } else if (!calChanged && macChanged) {
+          cal = Math.max(0, Math.round(oc + (r1(p) - op) * 4 + (r1(c) - occ) * 4 + (r1(f) - of) * 9));
+          editNote = 'تم تحديث الماكروز وتعديل السعرات تبعاً لها';
+        }
+      }
+      const keepBreakdown = editing && Array.isArray(editing.breakdown) && Math.round(num(editing.calories)) === Math.round(cal) && r1(editing.protein) === r1(p) && r1(editing.carbs) === r1(c) && r1(editing.fats) === r1(f);
       const eatenAt = eatenAtFor(editing ? editing.date : state.selectedDate, ($id('manual-time') || {}).value);
       addNewMeal({ title, calories: Math.round(cal), protein_g: p, carbohydrates_g: c, fats_g: f, notes, eatenAt, source: keepBreakdown && editing.source ? editing.source : 'إدخال يدوي', sourceKind: keepBreakdown ? editing.sourceKind : 'manual',
         breakdown: keepBreakdown ? editing.breakdown : null, confidence: keepBreakdown ? editing.confidence : null });
       closeMealModal();
       Sound.mealAdded();
-      showToast(wasEditing ? 'تم تحديث الوجبة والماكروز' : 'تم حفظ الوجبة بنجاح', { icon: 'check' });
+      showToast(wasEditing ? (editNote || 'تم تحديث الوجبة') : 'تم حفظ الوجبة بنجاح', { icon: 'check' });
     }
 
     function addNewMeal(mealData) {
@@ -7154,31 +7184,56 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       return { kcal: r1(kcal), p: r1(p), c: r1(c), f: r1(f) };
     }
     const COOKED_RE = /cooked|roasted|boiled|grilled|baked|fried|braised|broiled|stewed|steamed|toasted|canned|drained|prepared/i;
+    // Words that mark a special or processed product (sticky rice, deli roll, breaded tenders, a restaurant dish…).
+    // Such an item is only a good match when the user said that word too.
+    const USDA_SPECIAL = ['glutinous', 'puffed', 'flour', 'roll', 'rolls', 'deli', 'lunchmeat', 'luncheon', 'sliced', 'prepackaged', 'breaded', 'battered', 'tenders', 'nuggets', 'patty', 'patties',
+      'strips', 'sandwich', 'salad', 'restaurant', 'fast food', 'fast foods', 'chinese', 'mix', 'flavored', 'seasoned', 'glazed', 'honey', 'bbq', 'mesquite', 'fat-free', 'gluten-free',
+      'added solution', 'frozen', 'instant', 'pre-gelatinized', 'smoked', 'cured', 'sweetened', 'microwaved', 'unprepared', 'dehydrated', 'powder', 'starch', 'bran', 'cereal', 'crackers', 'cakes'];
+    const USDA_SPECIAL_RE = USDA_SPECIAL.map((w) => [w, new RegExp('(^|[^a-z])' + w.replace(/[-]/g, '\\-') + '([^a-z]|$)')]);
     function scoreUsda(food, query, st) {
-      const d = String(food.description || '').toLowerCase();
-      const toks = String(query).toLowerCase().split(/[^a-z]+/).filter((t) => t.length > 2 && !['raw', 'cooked', 'grilled', 'roasted', 'boiled', 'fried'].includes(t));
+      const orig = String(food.description || ''); const d = orig.toLowerCase(); const ql = String(query).toLowerCase();
+      const toks = ql.split(/[^a-z]+/).filter((t) => t.length > 2 && !['raw', 'cooked', 'grilled', 'roasted', 'boiled', 'fried', 'and', 'with'].includes(t));
       let s = toks.reduce((a, t) => a + (d.includes(t) ? 10 : -4), 0);
       if (toks[0] && d.startsWith(toks[0])) s += 6;
+      // The first part of a USDA name is the food itself («Rice, …», «Chicken, …»). «Flour, rice» or «Lunchmeat, chicken» is another food.
+      const head = d.split(',')[0];
+      const headHit = toks.some((t) => head.includes(t));
+      s += headHit ? 6 : -10;
+      // Special / processed products the user did not ask for
+      let special = 0;
+      const dS = d.replace(/salad or cooking/g, '');   // «Oil, olive, salad or cooking» is plain oil
+      for (const [w, re] of USDA_SPECIAL_RE) if (re.test(dS) && !ql.includes(w)) special++;
+      if (/\b[A-Z][A-Z'&.]{3,}/.test(orig.replace(/\bUSDA\b|\bNFS\b/g, ''))) special++;   // brand or restaurant names (WENDY'S, McDONALD'S …)
+      s -= special * 14;
+      if (/meat and skin|with skin/.test(d) && !/skin/.test(ql)) s -= 6;
+      if (/parboiled/.test(d) && !/parboiled/.test(ql)) s -= 5;
+      // Plain, everyday versions
+      if (/meat only/.test(d) && !/skin/.test(ql)) s += 3;
+      if (/broilers? or fryers/.test(d)) s += 2;
+      if (/\bregular\b|long[- ]grain|medium[- ]grain/.test(d)) s += 2;
       const cooked = COOKED_RE.test(d), raw = /\braw\b|\bdry\b|uncooked/.test(d);
       if (st === 'raw') s += raw ? 14 : cooked ? -14 : 0;
       if (st === 'cooked' || st === 'fried') s += cooked ? 14 : raw ? -14 : 0;
       if (st === 'fried' && /fried/.test(d)) s += 4;
-      if (/grilled|roasted|broiled/.test(String(query).toLowerCase()) && /roasted|grilled|broiled/.test(d)) s += 4;
+      const method = (ql.match(/grilled|roasted|broiled|boiled|steamed|baked|stewed|fried/) || [])[0];
+      if (method) { if (d.includes(method)) s += 6; else if (/grilled|roasted|broiled/.test(method) && /roasted|grilled|broiled/.test(d)) s += 3; }
       if (food.dataType === 'Foundation') s += 2;
-      s -= d.length / 40;
+      s -= d.length / 60;
       if (/baby food|infant|formula|imitation|fast food/i.test(d)) s -= 20;
-      return s;
+      return { s, special, headHit };
     }
+    // A match is weak when USDA's best answer is a special product, or another food that only mentions the query word.
+    const usdaWeak = (f) => !!f && (f.special > 0 || !f.headHit);
     // USDA goes through the app's own server (/api/usda/search, server key) for every user — signed in or not.
     async function usdaSearch(query, st = 'n/a', { force = false } = {}) {
       const q = String(query || '').trim().toLowerCase().slice(0, 80); if (!q) return [];
-      const ck = 'search:' + q;
+      const ck = 'search25:' + q;   // v16.3: 25 results per search (old 5-result cache entries are simply no longer read)
       let foods = null;
       if (!force) { const c = await FoodCache.get(ck); if (c && Date.now() - c.at < 120 * 864e5) foods = c.v; }
       if (!foods) {
         if (navigator.onLine === false) throw new UsdaError('network', USDA_ERR.network);
         let r;
-        const url = `${USDA_PROXY}?query=${encodeURIComponent(q)}&dataType=Foundation,SR%20Legacy&pageSize=5`;
+        const url = `${USDA_PROXY}?query=${encodeURIComponent(q)}&dataType=Foundation,SR%20Legacy&pageSize=25`;
         try { r = await fetchWithTimeout(url, { cache: 'no-store' }, 20000); } catch (_) { throw new UsdaError('network', USDA_ERR.network); }
         const j = await r.json().catch(() => null);
         if (r.status === 429) throw new UsdaError('rate', USDA_ERR.rate);
@@ -7188,7 +7243,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         foods = (j.foods || []).map((f) => ({ fdcId: f.fdcId, description: f.description, dataType: f.dataType, per100: usdaNutrients(f) })).filter((f) => f.per100.kcal > 0 || f.per100.p > 0 || f.per100.f > 0 || f.per100.c > 0 || /water/i.test(f.description));
         FoodCache.put(ck, foods);
       }
-      return foods.map((f) => ({ ...f, score: scoreUsda(f, q, st) })).sort((a, b) => b.score - a.score);
+      return foods.map((f) => { const r = scoreUsda(f, q, st); return { ...f, score: r.s, special: r.special, headHit: r.headHit }; }).sort((a, b) => b.score - a.score);
     }
     async function testUsdaConnection() {
       KeyStatus.usda = { pending: true, text: 'جاري الاختبار مع USDA...' }; renderKeyStatuses();
@@ -7371,7 +7426,15 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         try {
           const q = String(it.name_en).replace(/\b(grilled|roasted|boiled|fried|cooked|raw)\b/gi, (w) => w).trim();
           const res = await usdaSearch(q, st);
-          if (res.length) { const best = res[0]; return { ...out, per100: best.per100, source: 'usda', sourceName: best.description, fdcId: best.fdcId, candidates: res.slice(0, 5) }; }
+          if (res.length) {
+            const best = res[0];
+            const cands = res.filter((f) => !usdaWeak(f)).concat(res.filter(usdaWeak)).slice(0, 5);
+            if (!usdaWeak(best)) return { ...out, per100: best.per100, source: 'usda', sourceName: best.description, fdcId: best.fdcId, candidates: cands };
+            // USDA only had a special product (sticky rice, deli roll…): the embedded reference is the safer number.
+            const rk0 = findRef(it.name_en, st);
+            if (rk0) { const r = USDA_REF[rk0]; return { ...out, per100: per100Of(r.v), source: 'usda', sourceName: `${r.d} (مرجع USDA مضمّن)`, refKey: rk0, candidates: cands }; }
+            return { ...out, per100: best.per100, source: 'usda', sourceName: best.description, fdcId: best.fdcId, candidates: cands, verify: true };
+          }
         } catch (e) {
           if (!usdaErrorShown && e.code !== 'nokey') { usdaErrorShown = true; showToast(e.message + ' — استُخدم المرجع المضمّن', { icon: 'alert' }); setTimeout(() => { usdaErrorShown = false; }, 30000); }
         }
@@ -7405,7 +7468,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       return items;
     }
     const itemTotals = (it) => { const k = num(it.grams) / 100, p = it.per100 || { kcal: 0, p: 0, c: 0, f: 0 }; return { kcal: p.kcal * k, p: p.p * k, c: p.c * k, f: p.f * k }; };
-    const isTrusted = (it) => ['usda', 'barcode', 'label', 'myfood', 'product'].includes(it.source) || (it.source === 'recipe' && it.trusted);
+    const isTrusted = (it) => (['usda', 'barcode', 'label', 'myfood', 'product'].includes(it.source) && !(it.source === 'usda' && it.verify)) || (it.source === 'recipe' && it.trusted);
 
     // =====================================================================
     // CONFIRMATION CARD
@@ -7550,7 +7613,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       catch (e) { showToast(e.message, { icon: 'alert' }); }
     }
     async function addConfirmItemPrompt() {
-      const t = prompt('اكتب المكوّن والكمية، مثال: 100 جرام خبز عربي'); if (!t) return;
+      const t = await Ask.text({ title: 'أضف مكوّناً', hint: 'اكتب المكوّن والكمية.', placeholder: 'مثال: 100 جرام خبز عربي' }); if (!t) return;
       const parsed = parseItemsLocally(t);
       for (const it of parsed.items) Confirm.items.push(await resolveItem(it));
       await estimateMissing(Confirm.items);
@@ -7912,11 +7975,24 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       openConfirm({ title: p.name, origin: 'barcode', myFood: { name_ar: p.name, brand: p.brand, per100: p.per100, barcode: code, origin: 'باركود', source: 'barcode', servingG: p.servingG },
         items: [{ name_ar: p.name, name_en: '', grams, state: 'n/a', per100: p.per100, source: 'barcode', sourceName: `Open Food Facts · ${code}${p.brand ? ' · ' + p.brand : ''}` }] });
     }
-    function askGrams(name, def) {
-      const v = prompt(`كم جرام أكلت من «${name}»؟`, String(Math.round(def)));
-      if (v === null) return Promise.resolve(null);
-      return Promise.resolve(Math.max(1, num(AR_NUM(v)) || def));
-    }
+    // In-app question sheet: Ask.text({title, hint, placeholder}) / Ask.number({...}) → Promise of the answer, or null when cancelled.
+    const Ask = {
+      _res: null,
+      open({ title, hint = '', placeholder = '', value = '', numeric = false }) {
+        if (this._res) this.done(false);
+        setElText('ask-title', title); setElText('ask-hint', hint);
+        const inp = $id('ask-input'); inp.value = value; inp.placeholder = placeholder;
+        inp.inputMode = numeric ? 'decimal' : 'text'; inp.dir = numeric ? 'ltr' : 'rtl'; inp.classList.toggle('num', numeric); inp.classList.toggle('text-center', numeric);
+        showModal('modal-ask'); setTimeout(() => { try { inp.focus(); } catch (_) {} }, 60);
+        return new Promise((res) => { this._res = res; });
+      },
+      done(ok) {
+        const res = this._res; this._res = null; hideModal('modal-ask');
+        if (res) res(ok ? $id('ask-input').value.trim() : null);
+      },
+      text(o) { return this.open(o); },
+      async number(o) { const v = await this.open({ ...o, numeric: true }); return v === null ? null : num(AR_NUM(v)); }
+    };
 
     // =====================================================================
     // NUTRITION LABEL PHOTO (Gemini reads printed numbers only)
@@ -7951,12 +8027,15 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         const img = await compressImageFile(file, 1400, 0.88);
         const L = await readNutritionLabel(img);
         let serving = L.serving;
-        if (L.perServing && !serving) { const sv = prompt('الأرقام مكتوبة للحصة الواحدة. كم وزن الحصة بالجرام؟ (مكتوب على الملصق)'); serving = num(AR_NUM(sv || '')); if (!serving) throw new Error('لا يمكن التحويل لكل 100 جم بدون وزن الحصة.'); }
+        if (L.perServing && !serving) {
+          $id('label-skeleton').classList.add('hidden');
+          serving = await Ask.number({ title: 'كم وزن الحصة؟', hint: 'الأرقام في الملصق مكتوبة للحصة الواحدة. اكتب وزن الحصة بالجرام كما هو مطبوع.', placeholder: 'مثال: 30' });
+          if (!serving) { showToast('لم يُحفظ شيء: نحتاج وزن الحصة لتحويل الأرقام لكل 100 جرام', { icon: 'alert' }); return; }
+        }
         const per100 = labelPer100(L, serving);
         bumpCounter('labelScans');
         const name = (pendingBarcode && pendingBarcode.name) || L.name || 'منتج من الملصق';
-        const grams = await askGrams(name, serving || 100);
-        if (grams === null) return;
+        const grams = serving || 100;   // the amount is set on the review card (field and slider), so the read is never lost
         openConfirm({ title: name, origin: 'label', myFood: { name_ar: name, brand: L.brand, per100, barcode: pendingBarcode ? pendingBarcode.code : null, origin: 'ملصق', source: 'label', servingG: serving, unit: L.unit, thumb: await compressImageFile(file, 160, 0.7).catch(() => null) },
           items: [{ name_ar: name, name_en: '', grams, unit: L.unit, state: 'n/a', per100, source: 'label', sourceName: `ملصق القيمة الغذائية${L.perServing ? ` (حصة ${serving} → لكل 100)` : ' (لكل 100)'}` }] });
         pendingBarcode = null;
@@ -8093,9 +8172,16 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const d = Snacks.defs[k]; const v = Snacks.values(k);
       const t = itemTotals(v);
       const item = { name_ar: d.title, name_en: d.q, grams: v.grams, unit: 'g', state: d.st, kcal: r1(t.kcal), p: r1(t.p), c: r1(t.c), f: r1(t.f), per100: v.per100, source: v.source, sourceName: v.sourceName, verify: !!v.verify, snack: k };
-      addNewMeal({ title: d.title, calories: Math.round(t.kcal), protein_g: t.p, carbohydrates_g: t.c, fats_g: t.f, notes: '', source: SOURCE_META[v.source].label, sourceKind: v.source, breakdown: [item], confidence: isTrusted(v) ? (v.verify ? 'medium' : 'high') : 'low', noImages: true, date: state.todayDate });
+      const added = addNewMeal({ title: d.title, calories: Math.round(t.kcal), protein_g: t.p, carbohydrates_g: t.c, fats_g: t.f, notes: '', source: SOURCE_META[v.source].label, sourceKind: v.source, breakdown: [item], confidence: isTrusted(v) ? (v.verify ? 'medium' : 'high') : 'low', noImages: true, date: state.todayDate });
       Sound.mealAdded();
-      showToast(`تمت إضافة ${d.title} (${Math.round(t.kcal)} سعرة)`, { icon: d.icon });
+      // One tap adds right away, so a mistaken tap can be taken back from the toast
+      showToast(`تمت إضافة ${d.title} (${Math.round(t.kcal)} سعرة)`, { icon: d.icon, action: added ? { label: 'تراجع', fn: () => {
+        if (!state.meals.some((m) => m.id === added.id)) return;
+        state.meals = state.meals.filter((m) => m.id !== added.id);
+        DataGuard.addTomb('meals', added.id);
+        persistMeals(); renderApp(); haptic(20);
+        showToast(`أُلغيت إضافة ${d.title}`, { icon: 'check' });
+      } } : null });
     }
     // Direct one-tap add with known numbers (kept for compatibility with earlier versions)
     function quickAddFood(name, cal, p, c, f) {
@@ -8268,7 +8354,10 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         const img = await compressImageFile(file, 1400, 0.88);
         const L = await readNutritionLabel(img);
         let serving = L.serving;
-        if (L.perServing && !serving) { const sv = prompt('الأرقام مكتوبة للحصة الواحدة. كم حجم الحصة (جم أو مل)؟'); serving = num(AR_NUM(sv || '')); if (!serving) throw new Error('لا يمكن التحويل لكل 100 بدون حجم الحصة.'); }
+        if (L.perServing && !serving) {
+          serving = await Ask.number({ title: 'كم حجم الحصة؟', hint: 'الأرقام في الملصق مكتوبة للحصة الواحدة. اكتب حجم الحصة بالجرام أو المل كما هو مطبوع.', placeholder: 'مثال: 30' });
+          if (!serving) throw new Error('لا يمكن التحويل لكل 100 بدون حجم الحصة.');
+        }
         const per100 = labelPer100(L, serving);
         const name = keep.name || L.name || '';
         fillProductForm({ ...keep, name, brand: keep.brand || L.brand, keywords: keep.keywords.length ? keep.keywords : suggestKeywords(name, keep.brand || L.brand), per100, basis: L.unit, serving: serving || keep.serving,
@@ -9709,7 +9798,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   };
 
   // ---------- strings (every string in both languages) ----------
-  C.GREETINGS = ['Welcome to سُعرة', 'أهلاً بك في سُعرة', 'Bienvenue à سُعرة', '欢迎来到 سُعرة'];
+  C.GREETINGS = ['مرحباً بك في سُعرة'];   // one formal Arabic greeting (no cycling through other languages)
   C.I18N = {
     ar: {
       skip_hint: 'اضغط للمتابعة', start: 'ابدأ', next: 'متابعة', back: 'رجوع', loading: 'لحظة…',
@@ -9845,14 +9934,12 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   R.welcome = function () {
     const r = reduced();
     const G = C.GREETINGS;
-    card().innerHTML = `<div class="onb-welcome" data-step="welcome" data-act="skip" role="button" tabindex="0" aria-label="${esc(tr('skip_hint'))}">
+    const wt = (k) => C.t(S.langSet ? S.lang : 'ar', k);   // before a language is chosen the welcome speaks Arabic, whatever the phone's language
+    card().innerHTML = `<div class="onb-welcome" data-step="welcome" data-act="skip" role="button" tabindex="0" aria-label="${esc(wt('skip_hint'))}">
       <div class="onb-glow" aria-hidden="true"><i></i><i></i></div>
       <svg class="onb-mark ${r ? 'static' : ''}" viewBox="0 0 320 120" role="img" aria-label="سُعرة"><text x="160" y="88" text-anchor="middle" class="onb-stroke">سُعرة</text></svg>
-      <p class="onb-greet" aria-live="off" dir="auto">${esc(G[r ? 1 : 0])}</p>
-      <p class="onb-hint">${esc(tr('skip_hint'))}</p><div class="onb-actions" style="position:relative">${btn('skip', tr('start'))}</div></div>`;
-    if (r) return;
-    let i = 0; const g = card().querySelector('.onb-greet'); const tok = S.tok;
-    const cyc = setInterval(() => { if (S.tok !== tok || S.step !== 'welcome') return clearInterval(cyc); i++; if (i >= G.length) return clearInterval(cyc); g.classList.add('out'); setTimeout(() => { if (S.tok !== tok) return; g.textContent = G[i]; g.classList.remove('out'); }, 180); }, 900);
+      <p class="onb-greet" aria-live="off" dir="rtl" lang="ar">${esc(G[0])}</p>
+      <p class="onb-hint" dir="rtl" lang="ar">${esc(wt('skip_hint'))}</p><div class="onb-actions" style="position:relative" dir="rtl">${btn('skip', wt('start'))}</div></div>`;
   };
   R.lang = function () {
     frame(`<h1 class="onb-h">${esc(tr('lang_title'))}</h1><p class="onb-sub">${esc(tr('lang_sub'))}</p>

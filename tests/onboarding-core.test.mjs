@@ -136,7 +136,7 @@ t('i18n: every error key returned by the validators exists', ['err_age', 'err_se
 t('i18n: English strings contain no Arabic letters (except the app name)', ek.every((k) => !/[؀-ۿ]/.test(C.I18N.en[k].replace(/سُعرة/g, ''))));
 t('i18n: Arabic strings contain no Latin sentences (except names)', ak.every((k) => !/[A-Za-z]{4,}\s+[A-Za-z]{3,}/.test(C.I18N.ar[k].replace(/Google AI Studio|Mifflin–St Jeor|Gemini/g, ''))));
 t('i18n: required Arabic texts', C.I18N.ar.signed_msg === 'أهلاً بك في سُعرة! انت مسجل دخولك بالفعل. تبغى تغيّر الإيميل، ولا تكمل؟' && C.I18N.ar.key_sub === 'مجاني من Google AI Studio، ويشغّل المدرب وخطتك.' && C.t('ar', 'name_saved', { name: 'عبدالله' }) === 'اسمك عبدالله، تبغى تغيّره؟');
-t('welcome: the four greetings', eq(C.GREETINGS, ['Welcome to سُعرة', 'أهلاً بك في سُعرة', 'Bienvenue à سُعرة', '欢迎来到 سُعرة']));
+t('welcome: one formal Arabic greeting', eq(C.GREETINGS, ['مرحباً بك في سُعرة']));
 t('language default: Arabic phone → ar, anything else → en', C.defaultLang('ar-SA') === 'ar' && C.defaultLang('ar') === 'ar' && C.defaultLang('en-US') === 'en' && C.defaultLang('fr-FR') === 'en' && C.defaultLang('') === 'en');
 
 console.log(`\nSUMMARY: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
