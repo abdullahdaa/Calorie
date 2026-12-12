@@ -27,9 +27,9 @@
     if (p === '/share') { const f = S.followers.find((x) => x.id === body.id); if (f) f.share = body.share; return wait({ ok: true }); }
     if (p === '/remove') { S.following = S.following.filter((x) => x.id !== body.id); S.followers = S.followers.filter((x) => x.id !== body.id); return wait({ ok: true }); }
     if (p === '/view') {
-      const d = q.get('date') || today; const w = week(d);
-      return wait({ friend: { id: q.get('id'), handle: 'khaled.s', name: 'خالد' }, share: { meals: true, macros: true, exercise: true, photos: true }, date: d, week: w,
-        day: { ...w[6], meals: [
+      const d = q.get('date') || today; const e = q.get('end') && d <= q.get('end') ? q.get('end') : d; const w = week(e); const di = Math.max(0, w.findIndex((x) => x.date === d));
+      return wait({ friend: { id: q.get('id'), handle: 'khaled.s', name: 'خالد' }, share: { meals: true, macros: true, exercise: true, photos: true }, date: d, end: e, week: w,
+        day: { ...w[di], meals: [
           { title: 'فول وبيض', time: '08:10', calories: 520, protein: 30, carbs: 45, fats: 22, items: [{ name: 'فول مدمس', grams: 200 }, { name: 'بيض مسلوق', grams: 100 }], photos: ['ph_demo000001'] },
           { title: 'كبسة دجاج', time: '14:00', calories: 900, protein: 60, carbs: 100, fats: 25 }],
           exercises: [{ kind: 'walk', minutes: 40, km: 3.2, kcal: 180 }] } });
