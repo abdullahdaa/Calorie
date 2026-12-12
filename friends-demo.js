@@ -3,7 +3,7 @@
   const today = new Date().toLocaleDateString('en-CA');
   const shift = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
   const S = {
-    profile: null,
+    profile: null, prefs: { nudges: true, device: false },
     following: [{ id: 'f1', handle: 'khaled.s', name: 'خالد', status: 'active', share: { meals: true, macros: true, exercise: true, photos: true }, today: { kcal: 1420, target: 2380, meals: 2 } },
                 { id: 'f2', handle: 'sami99', name: 'سامي', status: 'pending', share: null }],
     followers: [{ id: 'f3', handle: 'khaled.s', name: 'خالد', share: { meals: true, macros: false, exercise: true, photos: false } }],
@@ -19,7 +19,7 @@
   const wait = (v) => new Promise((r) => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 250));
   window.Su3rahFriendsDemo = async function (path, body) {
     const p = path.split('?')[0], q = new URLSearchParams(path.split('?')[1] || '');
-    if (p === '') return wait({ profile: S.profile, following: S.following, followers: S.followers, requests: S.requests, challenges: S.challenges, today });
+    if (p === '') return wait({ profile: S.profile, following: S.following, followers: S.followers, requests: S.requests, challenges: S.challenges, today, prefs: S.prefs });
     if (p === '/profile') { if (body.handle === 'taken') return { error: 'handle_taken' }; S.profile = { handle: body.handle, name: body.name || body.handle, searchable: !!body.searchable }; return wait({ ok: true, profile: S.profile }); }
     if (p === '/search') { const t = q.get('q').replace(/^@/, '').toLowerCase(); return wait({ results: people.filter((x) => x.handle.startsWith(t) || x.name.toLowerCase().includes(t)).map((x) => ({ ...x, state: x.handle === 'khaled.s' ? 'active' : x.handle === 'sami99' ? 'pending' : 'none' })) }); }
     if (p === '/request') { S.following.push({ id: 'f' + Date.now(), handle: body.handle, name: body.handle, status: 'pending', share: null }); return wait({ ok: true, status: 'pending' }); }
@@ -38,6 +38,7 @@
     if (p === '/challenge') return wait({ ok: true, id: 'c9', status: 'pending' });
     if (p === '/challenge-respond' || p === '/challenge-end') { S.challenges = S.challenges.filter((c) => c.id !== body.id); return wait({ ok: true }); }
     if (p === '/device') return wait({ ok: true });
+    if (p === '/prefs') { S.prefs.nudges = !!body.nudges; return wait({ ok: true, nudges: S.prefs.nudges }); }
     return { error: 'not_found' };
   };
   const go = () => { try { if (!window.Su3rahFriends._state().me) window.Su3rahFriends._auth({ sub: 'demo' }); } catch (_) {} };
