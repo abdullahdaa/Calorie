@@ -43,3 +43,9 @@
   const go = () => { try { if (!window.Su3rahFriends._state().me) window.Su3rahFriends._auth({ sub: 'demo' }); } catch (_) {} };
   setInterval(go, 1000);
 })();
+// Preview: show the friends sheets above the first-run screens, and open them at once.
+(function () {
+  const st = document.createElement('style'); st.textContent = '#modal-friends{z-index:9000!important}#modal-friend-day{z-index:9001!important}#modal-friend-form{z-index:9002!important}#modal-ask{z-index:9003!important}#modal-lightbox{z-index:9004!important}#toast-notice{z-index:9005!important}';
+  document.head.appendChild(st);
+  setTimeout(() => { try { window.Su3rahFriends.open(); } catch (_) {} }, 2500);
+})();
