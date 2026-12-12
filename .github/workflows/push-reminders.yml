@@ -1,9 +1,10 @@
 # Sends سُعرة reminders that are due (Web Push), so they arrive even when the app is closed.
+# Odd minutes avoid GitHub's busy top-of-hour slots, where scheduled runs get dropped.
 # The endpoint only sends what each device asked for, once; calling it more often is harmless.
 name: push-reminders
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
 permissions: {}
 jobs:
