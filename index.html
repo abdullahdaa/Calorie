@@ -972,6 +972,8 @@
     .ui-set-h1 { margin: 2px 4px 4px; font-size: 22px; font-weight: 600; }
     .ui-set-list .ui-group-title { margin: 10px 4px 0; font-size: 13px; font-weight: 500; color: var(--primary-ink); }
     .ui-set-card { background: rgb(var(--surface-1-rgb) / .88); border-radius: 18px; padding: 2px 14px; }
+    /* the main settings list is an open flat list: groups are separated by their titles and thin lines, not wrapped in boxes */
+    .ui-set-list > .ui-set-card { background: transparent; border-radius: 0; padding: 0 4px; }
     .ui-set-row { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); text-align: start; color: var(--text); font-size: 14px; }
     .ui-set-card > .ui-set-row:last-child { border-bottom: 0; }
     .ui-set-ico { width: 34px; height: 34px; border-radius: 11px; background: rgb(var(--primary-rgb) / .1); display: flex; align-items: center; justify-content: center; color: var(--primary-ink); flex-shrink: 0; }
@@ -1031,7 +1033,7 @@
     .prog-cards .tile { background: rgb(var(--surface-1-rgb) / .9) !important; border: 1px solid var(--border) !important; border-radius: 22px !important; padding: 18px 16px !important; }
     .prog-cards .tile p:first-child { font-size: 13px !important; color: var(--text-muted) !important; }
     .prog-cards .tile p:last-child { font-size: 30px !important; font-weight: 300 !important; margin-top: 6px !important; color: var(--text) !important; letter-spacing: .02em; }
-    .prog-cards .tile p.prog-word { font-size: 24px !important; font-weight: 500 !important; }
+    .prog-cards .tile p.prog-word { font-size: 24px !important; font-weight: 500 !important; letter-spacing: 0 !important; }
     .prog-cards .tile small { font-size: 13px; color: var(--text-faint); font-weight: 400; margin-inline-start: 4px; }
     .prog-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding: 0 2px; }
     .prog-sec-h h3 { font-size: 20px; font-weight: 600; margin: 0; color: var(--text); }
@@ -2323,7 +2325,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة V10 · بياناتك على جهازك فقط</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.4 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
       </div>
     </div>
   </main>
@@ -2524,11 +2526,11 @@
   <div id="modal-ask" class="hidden fixed inset-0 z-[70] items-end sm:items-center justify-center sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ask-title">
     <form id="ask-form" class="glass-modal sheet w-full max-w-sm rounded-3xl p-5 sm:p-6 relative" onsubmit="event.preventDefault(); Ask.done(true)">
       <h3 id="ask-title" class="font-bold text-lg text-ink mb-1"></h3>
-      <p id="ask-hint" class="text-xs text-muted mb-3"></p>
+      <p id="ask-hint" class="text-xs text-muted mb-3" style="white-space:pre-line"></p>
       <input id="ask-input" class="field w-full mb-4" autocomplete="off" />
       <div class="flex gap-2">
-        <button type="submit" class="btn-primary flex-1 rounded-2xl py-3 font-bold">موافق</button>
-        <button type="button" onclick="Ask.done(false)" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button>
+        <button type="submit" id="ask-ok" class="btn-primary flex-1 rounded-2xl py-3 font-bold">موافق</button>
+        <button type="button" id="ask-cancel" onclick="Ask.done(false)" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button>
       </div>
     </form>
   </div>
@@ -3122,8 +3124,10 @@
     // 11:00 PM REMINDER ENGINE (+ Ramadan reminders)
     // ==========================================
     function initNightReminder() {
+      // Ask for notifications on the person's own tap (phones ignore or penalise a request that comes by itself a few seconds after opening).
       if ('Notification' in window && Notification.permission === 'default') {
-        setTimeout(() => { Notification.requestPermission().catch(() => {}); }, 4000);
+        const askOnce = () => { document.removeEventListener('pointerup', askOnce, true); try { Notification.requestPermission().catch(() => {}); } catch (_) {} };
+        document.addEventListener('pointerup', askOnce, true);
       }
       function check11PM() {
         const now = new Date();
@@ -3149,7 +3153,7 @@
     });
     async function notify(title, body, tag, onClick) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const opts = { body, icon: 'icon.png', badge: 'icon.png', tag, requireInteraction: !!onClick, data: { tag } };
+      const opts = { body, icon: 'icon-512.png', badge: 'icon-512.png', tag, requireInteraction: !!onClick, data: { tag } };
       if (onClick && tag) NotifyClicks.set(tag, onClick);
       try {
         if ('serviceWorker' in navigator) {
@@ -3167,11 +3171,11 @@
       const rem = targetCal - consumedCal;
       if (rem <= 0) return; // Goal reached: stay silent.
       const alertMsg = `باقي لك ${rem} سعرة لتقفيل هدفك اليوم، هل ترغب في تسجيل وجبة خفيفة؟`;
+      // One quiet reminder: a chime, a toast with «أضف وجبة», and the system notification when the app is in the background.
+      // (It no longer reads the message aloud at 11 PM, and no longer stacks a browser confirm box on top of the toast.)
       try { Sound.alertChime(); } catch (_) {}
-      showToast(alertMsg, { icon: 'moon' });
-      setTimeout(() => { try { speakText(alertMsg); } catch (_) {} }, 700);
-      notify('سُعرة — تذكير الساعة 11:00 م', alertMsg, 'su3rah-11pm', openMealModal);
-      setTimeout(() => { if (confirm(`منبه سُعرة\n\n${alertMsg}`)) openMealModal(); }, 1200);
+      showToast(alertMsg, { icon: 'moon', action: { label: 'أضف وجبة', fn: openMealModal }, ms: 9000 });
+      if (document.hidden) notify('سُعرة — تذكير الساعة 11:00 م', alertMsg, 'su3rah-11pm', openMealModal);
     }
 
     // ==========================================
@@ -3734,7 +3738,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: 'v9', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '16.4', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5278,7 +5282,9 @@
     function deleteChatSession(id) {
       const s = state.chatSessions.find((x) => safeId(x.id) === id); if (!s) return;
       if (state.chatSessions.length <= 1) { alert('لا يمكن حذف المحادثة الوحيدة المتبقية.'); return; }
-      if (!confirm('حذف هذه المحادثة؟')) return;
+      Ask.yesno({ title: 'حذف هذه المحادثة؟', hint: 'لا يمكن التراجع عن الحذف.', ok: 'حذف' }).then((yes) => { if (yes) removeChatSession(s); });
+    }
+    function removeChatSession(s) {
       state.chatSessions = state.chatSessions.filter((x) => x.id !== s.id);
       DataGuard.addTomb('chats', s.id);
       if (state.activeChatId === s.id) state.activeChatId = state.chatSessions[0].id;
@@ -7978,21 +7984,35 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // In-app question sheet: Ask.text({title, hint, placeholder}) / Ask.number({...}) → Promise of the answer, or null when cancelled.
     const Ask = {
       _res: null,
-      open({ title, hint = '', placeholder = '', value = '', numeric = false }) {
+      open({ title, hint = '', placeholder = '', value = '', numeric = false, mode = 'text', ok = 'موافق', cancel = 'إلغاء' }) {
         if (this._res) this.done(false);
+        this._mode = mode;
         setElText('ask-title', title); setElText('ask-hint', hint);
-        const inp = $id('ask-input'); inp.value = value; inp.placeholder = placeholder;
+        $id('ask-hint').classList.toggle('hidden', !hint);
+        setElText('ask-ok', ok); setElText('ask-cancel', cancel);
+        $id('ask-cancel').classList.toggle('hidden', mode === 'notice');
+        const inp = $id('ask-input'); inp.classList.toggle('hidden', mode !== 'text');
+        if (mode !== 'text') { showModal('modal-ask'); setTimeout(() => { try { $id('ask-ok').focus(); } catch (_) {} }, 60); return new Promise((res) => { this._res = res; }); }
+        inp.value = value; inp.placeholder = placeholder;
         inp.inputMode = numeric ? 'decimal' : 'text'; inp.dir = numeric ? 'ltr' : 'rtl'; inp.classList.toggle('num', numeric); inp.classList.toggle('text-center', numeric);
         showModal('modal-ask'); setTimeout(() => { try { inp.focus(); } catch (_) {} }, 60);
         return new Promise((res) => { this._res = res; });
       },
       done(ok) {
         const res = this._res; this._res = null; hideModal('modal-ask');
-        if (res) res(ok ? $id('ask-input').value.trim() : null);
+        if (!res) return;
+        if (this._mode === 'text') res(ok ? $id('ask-input').value.trim() : null); else res(!!ok);
       },
       text(o) { return this.open(o); },
+      // A message with one «حسناً» button, in the app's own sheet (used in place of the browser's alert()).
+      notice(msg) { const t = String(msg || '').trim(); const i = t.indexOf('\n'); return this.open({ title: i > 0 ? t.slice(0, i).trim() : t, hint: i > 0 ? t.slice(i + 1).trim() : '', mode: 'notice', ok: 'حسناً' }); },
+      // Yes / no in the app's own sheet → Promise of true / false (used in place of the browser's confirm()).
+      yesno({ title, hint = '', ok = 'نعم', cancel = 'إلغاء' }) { return this.open({ title, hint, mode: 'yesno', ok, cancel }); },
       async number(o) { const v = await this.open({ ...o, numeric: true }); return v === null ? null : num(AR_NUM(v)); }
     };
+    // Every alert() in the app shows in the app's own sheet: phones draw the browser's box as a bare system dialog with the site's address.
+    // (alert's return value is never used, so a sheet that does not block is a drop-in replacement.)
+    try { window.alert = (msg) => { try { Ask.notice(msg); } catch (_) {} }; } catch (_) {}
 
     // =====================================================================
     // NUTRITION LABEL PHOTO (Gemini reads printed numbers only)
@@ -8696,7 +8716,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       for (let i = 6; i >= 0; i--) { const d = addDays(state.todayDate, -i); days.push({ d, ...dayTotals(d) }); }
       const logged = days.filter((x) => x.n);
       const avg = (k) => logged.length ? Math.round(logged.reduce((a, x) => a + x[k], 0) / logged.length) : 0;
-      const best = logged.slice().sort((a, b) => Math.abs(a.cal - T.cal) - Math.abs(b.cal - T.cal))[0] || null;
+      // «أفضل يوم» means something only with two logged days or more, and only for a day within 15% of the calorie goal.
+      const best = logged.length < 2 ? null : (logged.slice().sort((a, b) => Math.abs(a.cal - T.cal) - Math.abs(b.cal - T.cal)).find((d) => T.cal && Math.abs(d.cal - T.cal) <= T.cal * 0.15) || null);
       const proteinHit = logged.filter((x) => x.p >= T.p).length;
       return { days, logged: logged.length, avgCal: avg('cal'), avgP: avg('p'), avgC: avg('c'), avgF: avg('f'), best, proteinHit, T, weekKey: addDays(state.todayDate, -6) + '_' + state.todayDate };
     }
@@ -9117,7 +9138,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) { alert('متصفحك لا يدعم التعرف على الصوت. جرّب Chrome أو Safari.'); return; }
       LiveCall.on = true;
       openCallScreen();
-      const hi = `هلا ${state.userName}، أنا سُعرة مدربك. وش تبي نتكلم عنه اليوم؟`;
+      // The coach does not greet first; the call opens with the same question as a new chat.
+      const hi = `ماذا أكلت اليوم يا ${state.userName}؟`;
       lcTranscript('', hi); lcStatus('سُعرة يتحدث…', true, 'ai');
       speakText(hi, lcListen);
     }
