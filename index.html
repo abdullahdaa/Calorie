@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.2.2';
+        const BUILD = '17.3.1';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -1842,34 +1842,40 @@
         <!-- ===== UI v3: the settings list. Each row opens its own page below (same sections, ids and handlers, only moved). ===== -->
         <div class="ui-set-list" id="settings-list">
           <h2 class="ui-set-h1">الإعدادات</h2>
-          <p class="ui-group-title" role="heading" aria-level="2">حسابي وبياناتي</p>
-          <div class="ui-set-card">
-            <button type="button" class="ui-set-row" data-set-open="set-account"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span class="ui-set-name">الحساب</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-            <button type="button" class="ui-set-row" data-set-open="set-sync" onclick="setTimeout(() => window.Su3rahSync && Su3rahSync.syncNow({ interactive: true }), 50)"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="ui-set-name">المزامنة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-            <button type="button" class="ui-set-row" data-set-open="set-backup"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></span><span class="ui-set-name">تصدير واسترجاع نسخة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-          </div>
+          <!-- 17.3.0: settings tidied: plan first, then the coach, foods, reminders, look, account and sync, advanced last -->
           <p class="ui-group-title" role="heading" aria-level="2">خطتي</p>
           <div class="ui-set-card">
             <button type="button" class="ui-set-row" data-set-open="set-goals"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></span><span class="ui-set-name">الأهداف والماكروز</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-ramadan"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-crescent"/></svg></span><span class="ui-set-name">وضع رمضان</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-            <button type="button" class="ui-set-row" data-set-open="set-lang"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="ui-set-name">اللغة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+          </div>
+          <p class="ui-group-title" role="heading" aria-level="2">كابتن سُعرة</p>
+          <div class="ui-set-card">
+            <button type="button" class="ui-set-row" data-set-open="set-coach"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg></span><span class="ui-set-name">إعدادات المدرب</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">أطعمتي</p>
           <div class="ui-set-card">
-            <button type="button" class="ui-set-row" data-set-open="set-myfoods"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-package"/></svg></span><span class="ui-set-name">منتجاتي</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-            <button type="button" class="ui-set-row" data-set-open="set-myfoods"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-chef"/></svg></span><span class="ui-set-name">وصفاتي</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" data-set-open="set-myfoods"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-package"/></svg></span><span class="ui-set-name">منتجاتي ووصفاتي</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-snacks"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg></span><span class="ui-set-name">السناك السريع</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-table"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-db"/></svg></span><span class="ui-set-name">الجدول العربي</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-          </div>
-          <p class="ui-group-title" role="heading" aria-level="2">المظهر والألوان</p>
-          <div class="ui-set-duo">
-            <button type="button" class="ui-set-tile" data-set-open="set-home"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="17" cy="17" r="15" stroke-width="1.2" stroke-dasharray="68 27"/><circle cx="17" cy="17" r="10" stroke-width="1" stroke-dasharray="40 23"/><circle cx="17" cy="17" r="5" stroke-width=".8"/></svg><span>شكل الرئيسية</span><span class="ui-set-tile-sub">حلقات أو أرقام</span></button>
-            <button type="button" class="ui-set-tile" data-set-open="set-appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.5" cy="7" r="1.1"/></svg><span>المظهر والألوان</span><span class="ui-set-tile-sub">داكن أو بيج</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">الإشعارات والأصوات</p>
           <div class="ui-set-card">
             <button type="button" class="ui-set-row" data-set-open="set-notify"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="ui-set-name">الإشعارات<span class="ui-set-sub" id="push-summary"></span></span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <label class="ui-set-row" for="sound-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg></span><span class="ui-set-name">المؤثرات الصوتية</span><span class="switch"><input type="checkbox" id="sound-toggle" onchange="setAudioOn(this.checked)" aria-label="المؤثرات الصوتية" /><span></span></span></label>
+          </div>
+          <p class="ui-group-title" role="heading" aria-level="2">المظهر واللغة</p>
+          <div class="ui-set-duo">
+            <button type="button" class="ui-set-tile" data-set-open="set-home"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="17" cy="17" r="15" stroke-width="1.2" stroke-dasharray="68 27"/><circle cx="17" cy="17" r="10" stroke-width="1" stroke-dasharray="40 23"/><circle cx="17" cy="17" r="5" stroke-width=".8"/></svg><span>شكل الرئيسية</span><span class="ui-set-tile-sub">حلقات أو أرقام</span></button>
+            <button type="button" class="ui-set-tile" data-set-open="set-appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.5" cy="7" r="1.1"/></svg><span>المظهر والألوان</span><span class="ui-set-tile-sub">داكن أو بيج</span></button>
+          </div>
+          <div class="ui-set-card">
+            <button type="button" class="ui-set-row" data-set-open="set-lang"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="ui-set-name">اللغة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+          </div>
+          <p class="ui-group-title" role="heading" aria-level="2">الحساب والمزامنة</p>
+          <div class="ui-set-card">
+            <button type="button" class="ui-set-row" data-set-open="set-account"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span class="ui-set-name">الحساب</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" data-set-open="set-sync" onclick="setTimeout(() => window.Su3rahSync && Su3rahSync.syncNow({ interactive: true }), 50)"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="ui-set-name">المزامنة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" data-set-open="set-backup"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></span><span class="ui-set-name">تصدير واسترجاع نسخة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">متقدم</p>
           <div class="ui-set-card">
@@ -1877,13 +1883,6 @@
             <button type="button" class="ui-set-row" data-set-open="set-diag"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="ui-set-name">تشخيص الاتصال</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-usage"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="ui-set-name">استهلاك اليوم</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
-            <!-- ===== COMMAND CENTER (moved here from the bottom bar; same button) ===== -->
-            <section class="space-y-3" aria-label="مركز القيادة">
-              <div class="lux-card rounded-3xl p-2">
-                <button onclick="switchTab('command')" data-mobile-tab="command" class="mobile-nav-btn ui-row-btn" aria-label="مركز القيادة"><svg class="ico"><use href="#i-brain"/></svg><span class="ui-row-txt"><span>مركز القيادة</span><span class="ui-row-sub">الذاكرة، الأنماط، ونماذج المكالمة</span></span><span class="ui-row-chev" aria-hidden="true">‹</span></button>
-              </div>
-            </section>
-          <button type="button" class="ui-set-coach btn-gold" data-set-open="set-coach">إعدادات المدرب</button>
         </div>
 
         <section class="ui-set-page" id="set-account" aria-labelledby="set-account-t">
@@ -2398,7 +2397,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.2.2 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.3.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -4072,7 +4071,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.2.2', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.3.1', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -7531,7 +7530,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.2.2';
+    const SU3RAH_APP_VERSION = '17.3.1';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
