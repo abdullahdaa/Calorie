@@ -1,0 +1,15 @@
+# Sends سُعرة reminders that are due (Web Push), so they arrive even when the app is closed.
+# The endpoint only sends what each device asked for, once; calling it more often is harmless.
+name: push-reminders
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send due reminders
+        run: curl -fsS --max-time 60 -X POST https://calorie-2cj.pages.dev/api/push/cron
