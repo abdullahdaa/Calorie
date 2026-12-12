@@ -67,7 +67,36 @@
   <!-- Service Worker (never touches IndexedDB/localStorage) -->
   <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
-      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+      // Updates: an installed app is often resumed rather than reopened, so it looks for a new version each time it comes back
+      // on screen, and reloads into it as soon as the new worker takes over (never in the middle of an open sheet or typing).
+      (function () {
+        const hadController = !!navigator.serviceWorker.controller;
+        let reloading = false;
+        const busy = () => document.body && (document.body.classList.contains('modal-open') || document.body.classList.contains('chat-open') ||
+          (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)));
+        const reload = () => { if (reloading) return; reloading = true; location.reload(); };
+        const applyUpdate = () => {
+          if (!busy()) { reload(); return; }
+          window.__su3rahUpdateReady = true;
+          try { showToast('نسخة جديدة من سُعرة جاهزة.', { icon: 'sparkles', action: { label: 'حدّث الآن', fn: reload }, ms: 9000 }); } catch (_) {}
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) applyUpdate(); });
+        const check = () => navigator.serviceWorker.getRegistration().then((r) => (r ? r.update().then(() => r) : null)).catch(() => null);
+        window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {}); });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) return;
+          if (window.__su3rahUpdateReady && !busy()) { reload(); return; }
+          check();
+        });
+        document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('app-host'); if (h) h.textContent = location.hostname; });
+        // Settings footer: «تحقق من التحديث».
+        window.su3rahCheckUpdate = async () => {
+          try { showToast('أبحث عن نسخة أحدث…', { icon: 'info', ms: 2500 }); } catch (_) {}
+          const r = await check();
+          if (r && (r.installing || r.waiting)) { try { showToast('وجدت نسخة أحدث، وستفتح سُعرة بها خلال ثوانٍ.', { icon: 'sparkles', ms: 6000 }); } catch (_) {} if (r.waiting) setTimeout(reload, 4000); return; }
+          try { showToast('لديك أحدث نسخة من سُعرة.', { icon: 'check' }); } catch (_) {}
+        };
+      })();
     }
   </script>
 
@@ -2333,7 +2362,9 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.3 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.4 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
+        <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
     </div>
   </main>
@@ -3219,6 +3250,9 @@
       _t: null,
       supported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https:$/.test(location.protocol); },
       on() { return localStorage.getItem(this.KEY_ON) === '1'; },
+      // The app is still reachable at its old GitHub Pages address, which has no server: no reminders and no sync there.
+      oldAddress() { return /(^|\.)github\.io$/i.test(location.hostname); },
+      OLD_ADDRESS_MSG: 'تفتح سُعرة من عنوانها القديم.\nالإشعارات والمزامنة تعمل فقط في العنوان الجديد calorie-2cj.pages.dev، ولكل عنوان بياناته الخاصة.\nلتنتقل دون أن تفقد شيئاً: الإعدادات ← «تصدير واسترجاع نسخة» ← صدّر نسخة. ثم افتح العنوان الجديد في كروم، واستورد النسخة، وثبّت التطبيق من هناك.',
       nightOn() { return localStorage.getItem(this.KEY_NIGHT) !== '0'; },
       isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
       standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; },
@@ -3250,6 +3284,7 @@
       },
       async subscription() { const r = await this.reg(); return r && r.pushManager ? r.pushManager.getSubscription() : null; },
       async enable({ quiet = false } = {}) {
+        if (this.oldAddress()) { if (!quiet) Ask.notice(this.OLD_ADDRESS_MSG); return false; }
         if (!this.supported()) { if (!quiet) Ask.notice(this.isIOS() && !this.standalone() ? 'على آيفون تصل الإشعارات بعد إضافة سُعرة إلى الشاشة الرئيسية.\nمن زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح سُعرة من هناك وفعّل التذكيرات.' : 'هذا المتصفح لا يدعم الإشعارات.'); return false; }
         let perm = Notification.permission;
         if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (_) {} }
@@ -3299,6 +3334,7 @@
       // «جرّب إشعاراً الآن»: a step-by-step check that always ends with a sheet saying what happened, so nothing fails silently.
       // It sends two notifications: one drawn by the phone itself, then one through the server (the path real reminders take).
       async test() {
+        if (this.oldAddress()) { await Ask.notice(this.OLD_ADDRESS_MSG); return; }
         if (this._testing) return; this._testing = true;
         showToast('أفحص الإشعارات على هذا الجهاز…', { icon: 'info', ms: 4000 });
         const T = (p, ms, code) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error(code)), ms))]);
@@ -3362,7 +3398,8 @@
         const n = $id('push-night-toggle'); if (n) { n.checked = this.nightOn(); n.disabled = !this.on(); }
         const h = $id('push-hint'); if (!h) return;
         let msg = '';
-        if (!this.supported()) msg = this.isIOS() && !this.standalone() ? 'على آيفون: أضف سُعرة إلى الشاشة الرئيسية أولاً، ثم فعّل التذكيرات من هناك.' : 'هذا المتصفح لا يدعم الإشعارات.';
+        if (this.oldAddress()) msg = 'التذكيرات تعمل فقط في العنوان الجديد calorie-2cj.pages.dev.';
+        else if (!this.supported()) msg = this.isIOS() && !this.standalone() ? 'على آيفون: أضف سُعرة إلى الشاشة الرئيسية أولاً، ثم فعّل التذكيرات من هناك.' : 'هذا المتصفح لا يدعم الإشعارات.';
         else if (Notification.permission === 'denied') msg = 'الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح.';
         else if (this.on()) msg = 'تصلك حتى والتطبيق مغلق.';
         else msg = 'تذكير هادئ الساعة 11 مساءً إن لم تسجّل وجباتك.';
@@ -3942,7 +3979,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '16.5.3', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '16.5.4', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
