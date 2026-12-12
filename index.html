@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.1.1';
+        const BUILD = '17.2.0';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2396,7 +2396,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.1.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.2.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -2819,7 +2819,7 @@
   </div>
 
   <!-- سُعرة's own home-dish table (window.SU3RAH_HOME_FOODS). If it fails to load the app works as before. -->
-  <script src="foods/home-dishes.js?v=4" charset="utf-8"></script>
+  <script src="foods/home-dishes.js?v=5" charset="utf-8"></script>
   <!-- ================= CORE APPLICATION ================= -->
   <script>
     // ==========================================
@@ -4070,7 +4070,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.1.1', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.2.0', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5837,16 +5837,13 @@
       const homeKnow = (() => { try {
         const tb = homeTable(); if (!tb.length) return '';
         const d = window.SU3RAH_HOME_FOODS || {};
-        const REG = { aleppo: 'حلبية', syria: 'سورية', saudi: 'سعودية', arab: 'عربية' };
+        const REG = { aleppo: 'حلبية', syria: 'سورية', levant: 'شامية', saudi: 'سعودية', arab: 'عربية' };
         const groups = {}; tb.forEach((e) => { const r = REG[e.region] || REG.aleppo; (groups[r] = groups[r] || []).push(e.ar); });
         const counts = Object.entries(groups).map(([r, a]) => `${a.length} ${r}`).join('، ');
         const list = Object.entries(groups).map(([r, a]) => `  ${r}: ${a.join('، ')}`).join('\n');
         const changes = (d.changes || []).slice(0, 4).map((c) => `  ${c.version}: ${c.ar}`).join('\n');
         // dishes named in this message or the user's last few messages: longest name wins, shorter names inside it are dropped
-        const N = normAr([opts.userText || ''].concat(opts.recentUserTexts || []).join(' \n '));
-        let hits = [];
-        if (N) tb.forEach((e) => { let k = ''; e.keys.forEach((x) => { if (x.length > k.length && N.includes(x)) k = x; }); if (k) hits.push({ e, k }); });
-        hits = hits.filter((h) => !hits.some((o) => o !== h && o.k.length > h.k.length && o.k.includes(h.k))).sort((a, b) => b.k.length - a.k.length).slice(0, 8);
+        const hits = homeMentions([opts.userText || ''].concat(opts.recentUserTexts || []).join(' \n '), 8);
         const det = ({ e }) => {
           const p = e.per100, sv = num(e.serving) || 100, k = sv / 100;
           const basis = e.n ? `متوسط ${homeRecipesWord(e.n)}، بين ${e.range[0]} و${e.range[1]} سعرة لكل 100 جم` : `قيم مخبرية منشورة${e.range[0] !== e.range[1] ? `، بين ${e.range[0]} و${e.range[1]}` : ''}`;
@@ -7532,20 +7529,67 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.1.1';
+    const SU3RAH_APP_VERSION = '17.2.0';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
+    // Aleppo/Syrian/Gulf spellings of the same word map to one form, so «بتنجان»، «كبب»، «جاج»، «يبرء» find their dish.
+    // Applied the same way to the table's names and to what the user types (after normAr).
+    const HOME_CANON = (() => {
+      const g = {
+        'باذنجان': ['بادنجان', 'بتنجان', 'باتنجان', 'بيتنجان', 'بذنجان', 'بدنجان'], 'بندوره': ['بنادوره', 'طماطم', 'طماطه', 'بندورا', 'بندوري'],
+        'بطاطا': ['بطاطس', 'بطاطه'], 'كوسا': ['كوسه', 'كوسي', 'كوسايه'], 'فاصوليا': ['فاصولياء', 'فاصوليه', 'فصوليا', 'فاصولي', 'فاصوليي'],
+        'بازلاء': ['بازيلا', 'بزاليا', 'بسله', 'بازلا', 'بازيلاء', 'بزاليه', 'بزاليي'], 'ملوخيه': ['ملوخيا', 'ملوخي', 'ملوخيي'],
+        'باميه': ['باميا', 'بامي', 'باميي'], 'لحم': ['لحمه', 'لحمات', 'لحمي'], 'دجاج': ['جاج', 'فروج', 'فراريج', 'جاجه', 'دجاجه'],
+        'رز': ['ارز', 'روز'], 'كبه': ['كبب', 'كبات', 'كبيبه', 'كبي', 'كبتين', 'كبتان', 'كبايه'], 'مقلي': ['مقليه', 'مقليات', 'مقليين'], 'مشوي': ['مشويه', 'مشويات'], 'محشي': ['محاشي', 'محشيه', 'محشيات', 'محشيي', 'محشيين'],
+        'قاورما': ['قاورمه', 'قورما', 'قورمه', 'اورما', 'اورمه', 'قاوورما'], 'يبرق': ['يبرء', 'يبراق'], 'ورق': ['ورء'],
+        'شوربه': ['شوربا', 'شربه', 'شوربي'], 'فطاير': ['فطائر', 'فطيره', 'فطايره'], 'قرنبيط': ['زهره', 'قرنابيط'],
+        'مكدوس': ['مكادس', 'مكدوسه'], 'سجق': ['صجق', 'سجوق', 'سجوك', 'سوجوك'], 'كباب': ['كبابات'], 'مجدره': ['محدره'],
+        'شعيبيات': ['شعيبيه', 'شعيبيي', 'شعيبيتين', 'شعيبيتان'], 'معمول': ['معاميل', 'معموله'], 'قطايف': ['قطائف'], 'بقلاوه': ['بقلاوا', 'باقلاوه', 'بقلاوات'],
+        'برغل': ['برغول'], 'كفته': ['كفتا', 'كفتي'], 'شاورما': ['شاورمه', 'شورما'], 'منقوشه': ['مناقيش', 'منقوشات', 'مناقيشه'],
+        'سلطه': ['صلطه', 'سلاطه'], 'جبنه': ['جبن', 'جبنا'], 'سمنه': ['سمن'], 'تبوله': ['تبولي', 'تبولا'], 'شنكليش': ['شنقليش', 'شنغليش'],
+        'عثمليه': ['عصمليه', 'عثمانليه', 'عصمنليه'], 'يالنجي': ['يلنجي', 'يالانجي'], 'شيشبرك': ['ششبرك', 'شيشبرق', 'ششبرق'],
+        'بسبوسه': ['بسبوسا'], 'كنافه': ['كنافا', 'كنافي'], 'سفرجل': ['سفرجله'], 'مامونيه': ['مامونيي'], 'هريسه': ['هريسي'],
+        'لبنيه': ['لبنيي'], 'فتوش': ['فتوشي'], 'مسبحه': ['مسبحي'], 'متبل': ['متبله'], 'فليفله': ['فليفلي', 'فلفله'], 'بصل': ['بصله'],
+        'قشطه': ['قشطا', 'قشده', 'قشدا'], 'بسطرما': ['بسطرمه', 'باسطرما', 'باسترما', 'بسترما'], 'سمبوسك': ['سمبوسيك', 'سنبوسك']
+      };
+      const m = new Map(); Object.entries(g).forEach(([c, xs]) => { m.set(c, c); xs.forEach((x) => m.set(x, c)); });
+      return m;
+    })();
+    const HOME_PREFIX = ['وبال', 'بال', 'وال', 'لل', 'ال', 'وب', 'ب', 'و'];
+    function homeNorm(s) {
+      const n = normAr(s).replace(/شيش برك/g, 'شيشبرك').replace(/[،,.؛:!?؟()«»"'\-]/g, ' ');
+      return n.split(/\s+/).filter((t) => t && t !== 'مع').map((t) => {
+        if (HOME_CANON.has(t)) return HOME_CANON.get(t);
+        for (const p of HOME_PREFIX) if (t.startsWith(p) && t.length - p.length >= 2 && HOME_CANON.has(t.slice(p.length))) return HOME_CANON.get(t.slice(p.length));
+        if (t.length >= 5 && t.startsWith('بال')) return 'ب' + t.slice(3);
+        if (t.length >= 5 && t.startsWith('ال')) return t.slice(2);
+        return t;
+      }).join(' ');
+    }
+    // home dishes named in a text: longest name wins, shorter names inside it are dropped (used by the meal analysis and the coach)
+    function homeMentions(text, max = 8) {
+      const N = homeNorm(text); if (!N) return [];
+      const padded = ' ' + N + ' ';
+      let hits = [];
+      homeTable().forEach((e) => {
+        if (e.nots.some((x) => N.includes(x))) return;
+        let k = ''; e.keys.forEach((x) => { if (x.length > k.length && padded.includes(' ' + x + ' ')) k = x; });
+        if (k) hits.push({ e, k });
+      });
+      hits = hits.filter((h) => !hits.some((o) => o !== h && o.k.length > h.k.length && o.k.includes(h.k))).sort((a, b) => b.k.length - a.k.length);
+      return hits.slice(0, max);
+    }
     let homeCache = null;
     function homeTable() {
       if (homeCache) return homeCache;
       const d = (typeof window !== 'undefined' && window.SU3RAH_HOME_FOODS) || null;
       if (!d || !Array.isArray(d.items)) return (homeCache = []);
-      homeCache = d.items.filter((e) => e && e.ar && Array.isArray(e.v)).map((e) => ({ ...e, per100: per100Of(e.v), keys: (e.match || [e.ar]).concat(e.ar).map(normAr).filter(Boolean), nots: (e.not || []).map(normAr) }));
+      homeCache = d.items.filter((e) => e && e.ar && Array.isArray(e.v)).map((e) => ({ ...e, per100: per100Of(e.v), keys: [...new Set((e.match || [e.ar]).concat(e.ar).map(homeNorm).filter(Boolean))], nots: (e.not || []).map(homeNorm).filter(Boolean) }));
       return homeCache;
     }
     function matchHome(nameAr) {
-      const n = normAr(nameAr); if (!n) return null;
+      const n = homeNorm(nameAr); if (!n) return null;
       let best = null, len = 0;
       homeTable().forEach((e) => {
         if (e.nots.some((x) => n.includes(x))) return;
@@ -7761,6 +7805,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       [/برغل/, 'bulgur cooked', null, 'cooked'], [/حمص حب|حمص مسلوق/, 'chickpeas cooked', null, 'cooked']
     ];
     const AR_NUM = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
+    const HOME_DUAL = /(?<![\u0600-\u06FF])(?:صحنين|صحنان|قطعتين|قطعتان|حبتين|حبتان|سيخين|سيخان|قرصين|كبتين|كبتان|شعيبيتين)(?![\u0600-\u06FF])/;
+    const HOME_PIECE_WORD = /(?<![\u0600-\u06FF])(?:قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|حبة|حبه|حبات|حبتين|حبتان|صحنين|صحنان|كبتين|كبتان|شعيبيتين)(?![\u0600-\u06FF])/;
     function parseItemsLocally(text) {
       const src = AR_NUM(text || '').replace(/\s+/g, ' ').trim();
       const parts = src.split(/\s*[،,+\n]\s*|\s+مع\s+|\s+و(?=\s*\d)|\s+و(?=\s*(?:ملعق|ملاعق|حب|كوب|نص|نصف|ربع|رغيف|سكوب|شريح|قطع|بيض|زيت|خبز|صحن))/).map((s) => s.trim()).filter(Boolean)
@@ -7774,7 +7820,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         const nCount = part.match(/(\d+(?:\.\d+)?)/);
         if (/نص|نصف/.test(part)) mult = 0.5; if (/ربع/.test(part)) mult = 0.25;
         let st = /نيء|ني\b|نيئ|قبل الطبخ|غير مطبوخ/.test(part) ? 'raw' : /مقلي|مقلية/.test(part) ? 'fried' : /مطبوخ|مشوي|مسلوق|مطهو|محمر|مشويه|مشوية|مسلوقة|مطبوخة|فرن/.test(part) ? 'cooked' : 'n/a';
-        const name = part.replace(/(\d+(?:\.\d+)?)\s*(كيلو|كغ|كجم|kg|جرامات|جرام|غرامات|غرام|جم|غم|grams?|g|مل|ملي|ml)?(?![a-z\u0600-\u06FF])/gi, '').replace(/(?<![\u0600-\u06FF])(?:(?:ملعقة|ملاعق|ملعقه)\s*(?:كبيرة|كبيره|صغيرة|صغيره)?|حبات|حبة|حبه|اكواب|أكواب|كوب|كاسة|كاس|علبة|علبه|علب|عبوة|قارورة|رغيف|ارغفة|سكوب|نصف|نص|ربع|من|تقريباً|تقريبا)(?![\u0600-\u06FF])/g, ' ').replace(/\s+/g, ' ').trim();
+        const name = part.replace(/(\d+(?:\.\d+)?)\s*(كيلو|كغ|كجم|kg|جرامات|جرام|غرامات|غرام|جم|غم|grams?|g|مل|ملي|ml)?(?![a-z\u0600-\u06FF])/gi, '').replace(/(?<![\u0600-\u06FF])(?:(?:ملعقة|ملاعق|ملعقه)\s*(?:كبيرة|كبيره|صغيرة|صغيره)?|حبات|حبة|حبه|اكواب|أكواب|كوب|كاسة|كاس|علبة|علبه|علب|عبوة|قارورة|رغيف|ارغفة|سكوب|نصف|نص|ربع|من|تقريباً|تقريبا|صحن|صحون|صحنين|صحنان|طبق|قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|أسياخ|اسياخ|حبتين|حبتان)(?![\u0600-\u06FF])/g, ' ').replace(/\s+/g, ' ').trim();
         const table = matchArabic(name);
         const dict = AR_DICT.find(([re]) => re.test(name));
         const en = table ? table.en : dict ? dict[1] : name;
@@ -7784,8 +7830,15 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         else if (/ملعق|ملاعق/.test(part)) { const small = /صغير/.test(part); const isOil = /oil|ghee|زيت|سمن/.test(en + name); grams = (nCount ? num(nCount[1]) : 1) * (isOil ? (small ? 4.5 : 13.5) : (small ? 5 : 15)) * mult; }
         else if (/كوب|اكواب|أكواب|كاسة|كاس/.test(part)) { grams = (nCount ? num(nCount[1]) : 1) * (/rice/.test(en) ? 158 : cupMl()) * mult; if (!/rice/.test(en)) unit = 'ml'; }
         else if (/سكوب/.test(part)) grams = (nCount ? num(nCount[1]) : 1) * 30 * mult;
-        else if (!nCount && table && table.serving && table.keys) { grams = table.serving * mult; }
-        else { count = (nCount ? num(nCount[1]) : 1) * mult; const piece = (table && (table.piece || (table.keys && table.serving))) || (dict && dict[2]) || null; if (piece) grams = count * piece; }
+        else if (!nCount && table && table.serving && table.keys && !HOME_PIECE_WORD.test(part)) { grams = table.serving * mult; }
+        else {
+          // «صحن/طبق» means the dish's plate, «قطعة/قرص/سيخ/حبة» one piece; Arabic duals («قطعتين»، «صحنين») count as 2
+          const dual = HOME_DUAL.test(part);
+          count = (nCount ? num(nCount[1]) : dual ? 2 : 1) * mult;
+          const plate = /(?<![\u0600-\u06FF])(?:صحن|صحون|صحنين|صحنان|طبق|زبدية)(?![\u0600-\u06FF])/.test(part);
+          const piece = (table && table.keys && plate && table.serving) || (table && (table.piece || (table.keys && table.serving))) || (dict && dict[2]) || null;
+          if (piece) grams = count * piece;
+        }
         if (!grams) grams = 100;
         if (!name) continue;
         if (unit === 'g' && m && /مل|ml/i.test(m[2] || '')) unit = 'ml';
@@ -8125,6 +8178,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       if (state.apiKey && navigator.onLine !== false) {
         try {
           let user = `الوجبة: "${desc || 'صورة مرفقة'}"${extra}`;
+          // dishes from سُعرة's home table that the user named in their own spelling (Aleppo dialect, plurals): give the AI the table name
+          const hm = desc ? homeMentions(desc, 10) : [];
+          if (hm.length) user += `\nفي الوصف أطباق منزلية من جدول سُعرة بأسماء محلية؛ اكتب كل واحد منها مكوّناً واحداً بهذا الاسم، وإذا ذُكرت الكمية بالصحون أو القطع فاحسب الجرامات من هذه الأوزان: ${hm.map((h) => `${h.e.ar} (${h.e.servingLabel || 'الحصة'} = ${h.e.serving} جم${h.e.piece && h.e.piece !== h.e.serving ? `، القطعة ${h.e.piece} جم` : ''})`).join('، ')}.`;
           if (images.length > 1) user += `\nأُرفقت ${images.length} صور لنفس الوجبة — اجمع المكونات دون تكرار.`;
           const r = await geminiGenerate({ json: true, responseSchema: ITEMS_SCHEMA, maxTokens: 4096, images, model: state.selectedModel || ANALYSIS_MODEL, fallback: ANALYSIS_FALLBACK,
             messages: [{ role: 'system', content: UNDERSTAND_SYSTEM }, { role: 'user', content: user + '\nأعد JSON فقط.' }] });
