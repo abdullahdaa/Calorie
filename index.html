@@ -2333,7 +2333,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.2 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
       </div>
     </div>
   </main>
@@ -3165,7 +3165,12 @@
         const m = d.msg || {};
         // The app is on screen: a quiet toast instead of a system notification (once per reminder and day).
         const mark = 'su3rah_push_seen_' + (m.key || '') + '_' + (m.day || '');
-        if (m.key === 'test') return;   // the worker shows tests as system notifications
+        // A test must appear as a real system notification. An older worker (before 16.5.1) hands it to the page instead,
+        // so the page shows it through the worker registration itself.
+        if (m.key === 'test') {
+          if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => r.showNotification(m.title || 'سُعرة', { body: m.body || '', tag: 'su3rah-test', lang: 'ar', dir: 'rtl', icon: './icon-512.png', badge: './badge-96.png', vibrate: [70, 40, 70], data: { tag: 'su3rah-test', action: 'open' } })).catch(() => showToast(m.body || '', { icon: 'info' }));
+          return;
+        }
         if (m.key && localStorage.getItem(mark)) return;
         if (m.key) localStorage.setItem(mark, '1');
         if (m.key === 'night') localStorage.setItem('last_11pm_reminder_day', m.day || getTodayDateString());
@@ -3301,7 +3306,7 @@
           const res = await fetch('/api/push/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys && j.keys.auth }) });
           if (res.status === 429) showToast('أُرسل إشعار تجريبي قبل لحظات.', { icon: 'info' });
           else if (res.status === 404 || res.status === 410) { localStorage.removeItem(this.KEY_ON); const ok = await this.enable(); if (ok) showToast('جدّدت اشتراك الإشعارات. اضغط «جرّب إشعاراً الآن» مرة أخرى.', { icon: 'info', ms: 5000 }); }
-          else if (!res.ok) showToast('تعذّر إرسال الإشعار التجريبي.', { icon: 'alert' });
+          else if (!res.ok) { const e = await res.json().catch(() => ({})); showToast(`تعذّر إرسال الإشعار التجريبي (رمز ${e.status || res.status}).`, { icon: 'alert', ms: 6000 }); }
           else showToast('أرسلت إشعاراً تجريبياً، وسيظهر في أعلى الشاشة خلال ثوانٍ.', { icon: 'check', ms: 5000 });
         } catch (_) { showToast('تعذّر إرسال الإشعار التجريبي.', { icon: 'alert' }); }
       },
