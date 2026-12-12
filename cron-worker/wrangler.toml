@@ -1,0 +1,10 @@
+# سُعرة reminder sender: a tiny Cloudflare Worker that, every 5 minutes, asks the app to send
+# the reminders that are due (Web Push), so they arrive even when the app is closed.
+# It holds no keys and no data; the app's /api/push/cron decides what is due and sends each item once.
+name = "su3rah-reminders"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["*/5 * * * *"]
