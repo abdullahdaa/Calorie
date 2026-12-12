@@ -184,7 +184,7 @@
     body.innerHTML = `
       <div class="flex items-center flex-wrap gap-x-3 gap-y-1 mb-3 pl-12"><p class="fr-small">حسابك: <b class="text-ink" dir="ltr">@${esc(P.handle)}</b>${P.searchable ? '' : ' · مخفي من البحث'}</p>
         <button type="button" class="text-[11px] text-primary font-bold underline underline-offset-4" onclick="Su3rahFriends.editProfile()">تعديل</button></div>
-      <div class="fr-search"><svg class="ico"><use href="#i-search"/></svg><input id="fr-q" class="field w-full" type="search" dir="auto" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ابحث باسم الحساب، مثل @khaled" oninput="Su3rahFriends.search(this.value)" enterkeyhint="search" /></div>
+      <div class="fr-search"><svg class="ico"><use href="#i-search"/></svg><input id="fr-q" class="field w-full" type="search" dir="auto" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ابحث باسم حساب صديقك" oninput="Su3rahFriends.search(this.value)" enterkeyhint="search" /></div>
       <div id="fr-results"></div>
       ${sec('طلبات المتابعة', 'bell', reqs)}
       ${sec('التحديات', 'trophy', chs)}
