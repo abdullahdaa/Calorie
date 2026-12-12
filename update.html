@@ -23,11 +23,11 @@
 </head>
 <body>
 <div class="card">
-  <img src="icon-512.png" alt="">
+  <img src="/icon-512.png" alt="">
   <h1 id="title">أحدّث سُعرة…</h1>
   <p id="lead">لحظات، وبياناتك ووجباتك تبقى كما هي.</p>
   <ul id="steps"></ul>
-  <a class="btn" id="open" href="./?updated=1" style="display:none">افتح سُعرة</a>
+  <a class="btn" id="open" href="/?updated=1" style="display:none">افتح سُعرة</a>
   <p class="muted" id="foot"></p>
 </div>
 <script>
@@ -38,12 +38,19 @@
   var steps = document.getElementById('steps');
   function line(label, value) { var li = document.createElement('li'); li.innerHTML = '<b>' + label + ':</b> ' + value; steps.appendChild(li); }
   var latest = '–';
-  try { var r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }); latest = (await r.json()).version || '–'; } catch (_) {}
+  try { var r = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }); latest = (await r.json()).version || '–'; } catch (_) {}
   line('آخر إصدار منشور', latest);
   var removed = 0;
   try {
     if ('serviceWorker' in navigator) {
       var regs = await navigator.serviceWorker.getRegistrations();
+      var oldVer = '';
+      try {
+        for (var k = 0; k < regs.length; k++) { var w = regs[k].active || regs[k].waiting || regs[k].installing; if (w && w.scriptURL) oldVer = w.scriptURL.replace(location.origin, ''); }
+        var ks = window.caches ? await caches.keys() : []; var m = ks.map(function (x) { return (x.match(/su3rah-shell-v([\d.]+)/) || [])[1]; }).filter(Boolean);
+        if (m.length) oldVer = 'نسخة ' + m.join('، ');
+      } catch (_) {}
+      if (oldVer) line('ما كان على هذا الجهاز', oldVer);
       for (var i = 0; i < regs.length; i++) { try { if (await regs[i].unregister()) removed++; } catch (_) {} }
     }
   } catch (_) {}
@@ -64,6 +71,7 @@
   document.getElementById('lead').textContent = 'افتح سُعرة الآن، وسيظهر رقم الإصدار الجديد أسفل الإعدادات.';
   document.getElementById('open').style.display = 'inline-block';
   document.getElementById('foot').textContent = 'إذا كان التطبيق مفتوحاً، أغلقه من قائمة التطبيقات الأخيرة ثم افتحه.';
+  setTimeout(function () { location.replace('/?updated=' + Date.now()); }, 2500);
 })();
 </script>
 </body>
