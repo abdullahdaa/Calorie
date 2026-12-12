@@ -7,7 +7,7 @@
   if (typeof window === 'undefined' || typeof document === 'undefined' || !window.location) return;
   if (typeof window.su3rahCheckUpdate === 'function') return;
   var ver = '';
-  try { var ps = document.getElementsByTagName('p'); for (var i = 0; i < ps.length; i++) { var m = (ps[i].textContent || '').match(/سُعرة\s+(\d+(?:\.\d+){1,3})\s+·/); if (m) { ver = m[1]; break; } } } catch (_) { return; }
+  try { var ps = document.getElementsByTagName('p'); for (var i = 0; i < ps.length; i++) { var m = (ps[i].textContent || '').match(/\u0633\u064F?\u0639\u0631\u0629\s+(\d+(?:\.\d+){1,3})\s+\u00B7/); if (m) { ver = m[1]; break; } } } catch (_) { return; }
   if (!ver) return;
   var x = ver.split('.').map(Number), y = [16, 5, 4], older = false;
   for (var j = 0; j < 3; j++) { if ((x[j] || 0) !== y[j]) { older = (x[j] || 0) < y[j]; break; } }
