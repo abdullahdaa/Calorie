@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '16.6.2';
+        const BUILD = '16.6.3';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -1861,17 +1861,9 @@
             <button type="button" class="ui-set-tile" data-set-open="set-home"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="17" cy="17" r="15" stroke-width="1.2" stroke-dasharray="68 27"/><circle cx="17" cy="17" r="10" stroke-width="1" stroke-dasharray="40 23"/><circle cx="17" cy="17" r="5" stroke-width=".8"/></svg><span>شكل الرئيسية</span><span class="ui-set-tile-sub">حلقات أو أرقام</span></button>
             <button type="button" class="ui-set-tile" data-set-open="set-appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.5" cy="7" r="1.1"/></svg><span>المظهر والألوان</span><span class="ui-set-tile-sub">داكن أو بيج</span></button>
           </div>
-          <p class="ui-group-title" role="heading" aria-level="2">التذكيرات</p>
+          <p class="ui-group-title" role="heading" aria-level="2">الإشعارات والأصوات</p>
           <div class="ui-set-card">
-            <label class="ui-set-row" for="push-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="ui-set-name">إشعارات سُعرة<span class="ui-set-sub" id="push-hint"></span></span><span class="switch"><input type="checkbox" id="push-toggle" onchange="setPushOn(this.checked)" aria-label="إشعارات سُعرة" /><span></span></span></label>
-            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="ui-set-name">تذكير الفطور</span><input type="time" id="push-time-breakfast" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('breakfast', this.value)" aria-label="وقت تذكير الفطور" /><span class="switch"><input type="checkbox" id="push-on-breakfast" onchange="setPushSlot('breakfast', this.checked)" aria-label="تذكير الفطور" /><span></span></span></div>
-            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-utensils"/></svg></span><span class="ui-set-name">تذكير الغداء</span><input type="time" id="push-time-lunch" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('lunch', this.value)" aria-label="وقت تذكير الغداء" /><span class="switch"><input type="checkbox" id="push-on-lunch" onchange="setPushSlot('lunch', this.checked)" aria-label="تذكير الغداء" /><span></span></span></div>
-            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-sunset"/></svg></span><span class="ui-set-name">تذكير العشاء</span><input type="time" id="push-time-dinner" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('dinner', this.value)" aria-label="وقت تذكير العشاء" /><span class="switch"><input type="checkbox" id="push-on-dinner" onchange="setPushSlot('dinner', this.checked)" aria-label="تذكير العشاء" /><span></span></span></div>
-            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="ui-set-name">تذكير قبل النوم</span><input type="time" id="push-time-night" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('night', this.value)" aria-label="وقت تذكير قبل النوم" /><span class="switch"><input type="checkbox" id="push-on-night" onchange="setPushSlot('night', this.checked)" aria-label="تذكير قبل النوم" /><span></span></span></div>
-            <button type="button" class="ui-set-row" onclick="if (window.Push) Push.test(); else showToast('تعذّر تشغيل فحص الإشعارات. أعد فتح سُعرة.', { icon: 'alert' })"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span><span class="ui-set-name">جرّب إشعاراً الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-          </div>
-          <p class="ui-group-title" role="heading" aria-level="2">الأصوات</p>
-          <div class="ui-set-card">
+            <button type="button" class="ui-set-row" data-set-open="set-notify"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="ui-set-name">الإشعارات<span class="ui-set-sub" id="push-summary"></span></span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <label class="ui-set-row" for="sound-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg></span><span class="ui-set-name">المؤثرات الصوتية</span><span class="switch"><input type="checkbox" id="sound-toggle" onchange="setAudioOn(this.checked)" aria-label="المؤثرات الصوتية" /><span></span></span></label>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">متقدم</p>
@@ -2025,6 +2017,20 @@
                 </div>
               </div>
             </section>
+          </div>
+        </section>
+
+        <section class="ui-set-page" id="set-notify" aria-labelledby="set-notify-t">
+          <div class="ui-set-head"><button type="button" class="ui-set-back" data-set-back aria-label="رجوع">›</button><h2 id="set-notify-t" class="ui-set-title">الإشعارات</h2></div>
+          <div class="ui-set-body">
+            <div class="ui-set-card">
+            <label class="ui-set-row" for="push-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="ui-set-name">إشعارات سُعرة<span class="ui-set-sub" id="push-hint"></span></span><span class="switch"><input type="checkbox" id="push-toggle" onchange="setPushOn(this.checked)" aria-label="إشعارات سُعرة" /><span></span></span></label>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="ui-set-name">تذكير الفطور</span><input type="time" id="push-time-breakfast" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('breakfast', this.value)" aria-label="وقت تذكير الفطور" /><span class="switch"><input type="checkbox" id="push-on-breakfast" onchange="setPushSlot('breakfast', this.checked)" aria-label="تذكير الفطور" /><span></span></span></div>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-utensils"/></svg></span><span class="ui-set-name">تذكير الغداء</span><input type="time" id="push-time-lunch" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('lunch', this.value)" aria-label="وقت تذكير الغداء" /><span class="switch"><input type="checkbox" id="push-on-lunch" onchange="setPushSlot('lunch', this.checked)" aria-label="تذكير الغداء" /><span></span></span></div>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-sunset"/></svg></span><span class="ui-set-name">تذكير العشاء</span><input type="time" id="push-time-dinner" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('dinner', this.value)" aria-label="وقت تذكير العشاء" /><span class="switch"><input type="checkbox" id="push-on-dinner" onchange="setPushSlot('dinner', this.checked)" aria-label="تذكير العشاء" /><span></span></span></div>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="ui-set-name">تذكير قبل النوم</span><input type="time" id="push-time-night" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('night', this.value)" aria-label="وقت تذكير قبل النوم" /><span class="switch"><input type="checkbox" id="push-on-night" onchange="setPushSlot('night', this.checked)" aria-label="تذكير قبل النوم" /><span></span></span></div>
+            <button type="button" class="ui-set-row" onclick="if (window.Push) Push.test(); else showToast('تعذّر تشغيل فحص الإشعارات. أعد فتح سُعرة.', { icon: 'alert' })"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span><span class="ui-set-name">جرّب إشعاراً الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+          </div>
           </div>
         </section>
 
@@ -2387,7 +2393,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.6.2 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.6.3 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -3447,6 +3453,8 @@
       paint() {
         const t = $id('push-toggle'); if (t) t.checked = this.on() && Notification.permission === 'granted';
         for (const k of Object.keys(this.SLOTS)) { const c = $id('push-on-' + k), t = $id('push-time-' + k); if (c) { c.checked = this.slotOn(k); c.disabled = !this.on(); } if (t) { t.value = this.slotTime(k); t.disabled = !this.on() || !this.slotOn(k); } }
+        const sm = $id('push-summary');
+        if (sm) { const n = Object.keys(this.SLOTS).filter((k) => this.slotOn(k)).length; sm.textContent = this.oldAddress() ? 'لا تعمل في هذا العنوان' : (this.on() && this.supported() && Notification.permission === 'granted') ? 'مفعّلة · ' + n + (n === 1 ? ' تذكير' : n === 2 ? ' تذكيران' : ' تذكيرات') + ' في اليوم' : 'متوقفة'; }
         const h = $id('push-hint'); if (!h) return;
         let msg = '';
         if (this.oldAddress()) msg = 'التذكيرات تعمل فقط في العنوان الجديد calorie-2cj.pages.dev.';
@@ -4032,7 +4040,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '16.6.2', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '16.6.3', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
