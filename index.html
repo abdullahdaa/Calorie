@@ -2333,7 +2333,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
       </div>
     </div>
   </main>
@@ -3165,6 +3165,7 @@
         const m = d.msg || {};
         // The app is on screen: a quiet toast instead of a system notification (once per reminder and day).
         const mark = 'su3rah_push_seen_' + (m.key || '') + '_' + (m.day || '');
+        if (m.key === 'test') return;   // the worker shows tests as system notifications
         if (m.key && localStorage.getItem(mark)) return;
         if (m.key) localStorage.setItem(mark, '1');
         if (m.key === 'night') localStorage.setItem('last_11pm_reminder_day', m.day || getTodayDateString());
@@ -3293,12 +3294,15 @@
       async test() {
         if (!this.on()) { const ok = await this.enable(); if (!ok) return; }
         try {
-          const sub = await this.subscription(); if (!sub) return;
+          let sub = await this.subscription();
+          if (!sub) { localStorage.removeItem(this.KEY_ON); const ok = await this.enable(); if (!ok) return; sub = await this.subscription(); }
+          if (!sub) { showToast('تعذّر تفعيل الإشعارات على هذا الجهاز.', { icon: 'alert' }); return; }
           const j = sub.toJSON();
           const res = await fetch('/api/push/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys && j.keys.auth }) });
           if (res.status === 429) showToast('أُرسل إشعار تجريبي قبل لحظات.', { icon: 'info' });
+          else if (res.status === 404 || res.status === 410) { localStorage.removeItem(this.KEY_ON); const ok = await this.enable(); if (ok) showToast('جدّدت اشتراك الإشعارات. اضغط «جرّب إشعاراً الآن» مرة أخرى.', { icon: 'info', ms: 5000 }); }
           else if (!res.ok) showToast('تعذّر إرسال الإشعار التجريبي.', { icon: 'alert' });
-          else showToast('أرسلت إشعاراً تجريبياً. أغلق التطبيق لتراه كما سيصلك.', { icon: 'check', ms: 5000 });
+          else showToast('أرسلت إشعاراً تجريبياً، وسيظهر في أعلى الشاشة خلال ثوانٍ.', { icon: 'check', ms: 5000 });
         } catch (_) { showToast('تعذّر إرسال الإشعار التجريبي.', { icon: 'alert' }); }
       },
       paint() {

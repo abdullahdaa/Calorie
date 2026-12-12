@@ -5,7 +5,7 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v16.5.0';
+const VERSION = 'v16.5.1';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
@@ -139,7 +139,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const visible = all.find((c) => c.visibilityState === 'visible');
-    if (visible) { visible.postMessage({ type: 'su3rah-push', msg: { ...msg, title, body, tag } }); return; }
+    // A test notification is always shown as a real system notification, even with the app on screen.
+    if (visible && msg.key !== 'test') { visible.postMessage({ type: 'su3rah-push', msg: { ...msg, title, body, tag } }); return; }
     const opts = {
       body, tag, lang: 'ar', dir: 'rtl',
       icon: './icon-512.png', badge: './badge-96.png',
