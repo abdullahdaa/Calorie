@@ -2794,6 +2794,8 @@
     </div>
   </div>
 
+  <!-- سُعرة's own home-dish table (window.SU3RAH_HOME_FOODS). If it fails to load the app works as before. -->
+  <script src="foods/home-dishes.js?v=1"></script>
   <!-- ================= CORE APPLICATION ================= -->
   <script>
     // ==========================================
@@ -4820,7 +4822,7 @@
     // Source badges: USDA / barcode / label = green · My Products = caramel · Arabic table = sky blue · estimate = amber
     const SOURCE_META = {
       usda: { cls: 'pill-green', label: 'USDA', icon: 'db' }, barcode: { cls: 'pill-green', label: 'باركود', icon: 'barcode' }, label: { cls: 'pill-green', label: 'ملصق', icon: 'label' },
-      myfood: { cls: 'pill-caramel', label: 'أطعمتي', icon: 'star' }, product: { cls: 'pill-caramel', label: 'منتجاتي', icon: 'package' }, table: { cls: 'pill-sky', label: 'جدولي', icon: 'utensils' }, recipe: { cls: 'pill-sky', label: 'وصفة', icon: 'chef' },
+      myfood: { cls: 'pill-caramel', label: 'أطعمتي', icon: 'star' }, product: { cls: 'pill-caramel', label: 'منتجاتي', icon: 'package' }, table: { cls: 'pill-sky', label: 'جدولي', icon: 'utensils' }, home: { cls: 'pill-green', label: 'سُعرة', icon: 'chef' }, recipe: { cls: 'pill-sky', label: 'وصفة', icon: 'chef' },
       estimate: { cls: 'pill-amber', label: 'تقديري', icon: 'wand' }, manual: { cls: 'pill-neutral', label: 'يدوي', icon: 'pencil' }
     };
     const pill = (kind, title = '') => { if (kind === 'usda' || kind === 'product') return `<span class="pill pill-green src-badge" data-src="${kind}" title="${escapeHtml(title)}"${kind === 'usda' ? ' dir="ltr"' : ''}>${kind === 'usda' ? `${ic('check')}USDA` : `${ic('check')}منتجاتي`}</span>`; const m = SOURCE_META[kind] || { cls: 'pill-neutral', label: kind || 'سُعرة', icon: 'sparkles' }; return `<span class="pill ${m.cls}" data-src="${escapeHtml(kind || '')}" title="${escapeHtml(title)}">${ic(m.icon)}${escapeHtml(m.label)}</span>`; };
@@ -4831,7 +4833,7 @@
       if (/يدوي/.test(s)) return pill('manual');
       if (/تقدير/.test(s)) return pill('estimate');
       if (/USDA/i.test(s)) return pill('usda'); if (/باركود|barcode/i.test(s)) return pill('barcode'); if (/ملصق/.test(s)) return pill('label');
-      if (/منتجاتي/.test(s)) return pill('product'); if (/جدول/.test(s)) return pill('table');
+      if (/منتجاتي/.test(s)) return pill('product'); if (/جدول/.test(s)) return pill('table'); if (/وصفة منزلية|وصفات منزلية/.test(s)) return pill('home');
       if (/gemini|deepseek|gemma|ذكاء|ذكي/i.test(s)) return pill('estimate', s);
       return `<span class="pill pill-neutral" dir="auto" title="${escapeHtml(s)}">${escapeHtml(stripEmoji(s).slice(0, 26) || 'سُعرة')}</span>`;
     }
@@ -7437,7 +7439,50 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     const normAr = (s) => String(s || '').replace(/[ً-ٰٟ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
     function matchArabic(nameAr) {
       const n = normAr(nameAr); if (!n) return null;
-      return arabicTable().find((e) => (e.match || [e.ar]).some((m) => n.includes(normAr(m))) && !(e.not || []).some((x) => n.includes(normAr(x)))) || null;
+      const tb = arabicTable().find((e) => (e.match || [e.ar]).some((m) => n.includes(normAr(m))) && !(e.not || []).some((x) => n.includes(normAr(x)))) || null;
+      if (tb && tb.edited) return tb;   // the user's own edit of a table entry always wins
+      return matchHome(nameAr) || tb;
+    }
+
+    // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
+    // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
+    const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
+      ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
+    const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
+    let homeCache = null;
+    function homeTable() {
+      if (homeCache) return homeCache;
+      const d = (typeof window !== 'undefined' && window.SU3RAH_HOME_FOODS) || null;
+      if (!d || !Array.isArray(d.items)) return (homeCache = []);
+      homeCache = d.items.filter((e) => e && e.ar && Array.isArray(e.v)).map((e) => ({ ...e, per100: per100Of(e.v), keys: (e.match || [e.ar]).concat(e.ar).map(normAr).filter(Boolean), nots: (e.not || []).map(normAr) }));
+      return homeCache;
+    }
+    function matchHome(nameAr) {
+      const n = normAr(nameAr); if (!n) return null;
+      let best = null, len = 0;
+      homeTable().forEach((e) => {
+        if (e.nots.some((x) => n.includes(x))) return;
+        e.keys.forEach((k) => { if (k.length > len && n.includes(k)) { best = e; len = k.length; } });
+      });
+      return best;
+    }
+    const homeById = (id) => homeTable().find((e) => e.id === id) || null;
+    function homeSourceName(e) {
+      const basis = e.n ? `متوسط ${e.n} ${e.n === 1 ? 'وصفة منزلية' : 'وصفات منزلية'}` : 'قيم مخبرية منشورة';
+      return `${e.ar} — سُعرة: ${basis}، بين ${e.range[0]} و${e.range[1]} سعرة لكل 100 جم`;
+    }
+    // Per-100 g values after the user says which fat was used and how much (only the added-fat part changes).
+    function homePer100(e, kind, amt) {
+      const base = per100Of(e.v); const fat = e.fat;
+      if (!fat || !(fat.per100 > 0)) return base;
+      const g0 = fat.per100, d0 = HOME_FAT[fat.kind] || HOME_FAT.veg_oil;
+      const g1 = g0 * ((HOME_AMT[amt] || HOME_AMT.normal).k), d1 = HOME_FAT[kind] || d0;
+      const out = { ...base };
+      ['kcal', 'p', 'c', 'f'].forEach((k) => { out[k] = r1(Math.max(0, base[k] - d0[k] * g0 + d1[k] * g1)); });
+      return out;
+    }
+    function homeItem(out, e) {
+      return { ...out, per100: per100Of(e.v), source: 'home', sourceName: homeSourceName(e), verify: false, homeId: e.id, state: 'n/a' };
     }
 
     // ---------- New IndexedDB database for the USDA cache (never touches Su3rahNativeDB_v12) ----------
@@ -7591,6 +7636,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 - إذا ذكر المستخدم الأوزان فاستخدمها كما هي حرفياً. ملعقة كبيرة زيت = 13.5 جم، ملعقة صغيرة زيت = 4.5 جم، بيضة متوسطة = 50 جم، رغيف عربي = 60 جم.
 - state: "cooked" للمطبوخ/المشوي/المسلوق، "raw" للنيء أو الوزن قبل الطبخ أو الفواكه الطازجة، "fried" للمقلي، "n/a" للزيوت والصلصات والمشروبات.
 - الأطباق السعودية المركبة (كبسة، مندي، مقلوبة، جريش، مطازيز، شاورما) اكتبها مكوّناً واحداً باسم الطبق.
+- وكذلك الأطباق الحلبية والسورية المنزلية اكتب كل طبق منها مكوّناً واحداً باسمه كما هو (لا تفصل مكوناته)${homeTable().length ? '، ومنها: ' + homeTable().map((e) => e.ar).join('، ') : ''}. الخبز أو الرز إن أُكل معها يُكتب مكوّناً منفصلاً.
 - مع الصور: قدّر وزن الكمية الظاهرة بالجرام وافصل مكونات الطبق، ولا تكرر نفس الطبق من زوايا مختلفة.
 - السوائل (حليب، لبن، عصير...): اكتب الكمية بالمل في grams و unit = "ml". الكوب = 240 مل.
 - count: عدد الحبات أو العلب إذا ذكرها المستخدم بدون وزن (مثل "علبة لبن")، وإلا null.
@@ -7646,7 +7692,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         else if (/ملعق|ملاعق/.test(part)) { const small = /صغير/.test(part); const isOil = /oil|ghee|زيت|سمن/.test(en + name); grams = (nCount ? num(nCount[1]) : 1) * (isOil ? (small ? 4.5 : 13.5) : (small ? 5 : 15)) * mult; }
         else if (/كوب|اكواب|أكواب|كاسة|كاس/.test(part)) { grams = (nCount ? num(nCount[1]) : 1) * (/rice/.test(en) ? 158 : cupMl()) * mult; if (!/rice/.test(en)) unit = 'ml'; }
         else if (/سكوب/.test(part)) grams = (nCount ? num(nCount[1]) : 1) * 30 * mult;
-        else { count = (nCount ? num(nCount[1]) : 1) * mult; const piece = (table && table.piece) || (dict && dict[2]) || null; if (piece) grams = count * piece; }
+        else if (!nCount && table && table.serving && table.keys) { grams = table.serving * mult; }
+        else { count = (nCount ? num(nCount[1]) : 1) * mult; const piece = (table && (table.piece || (table.keys && table.serving))) || (dict && dict[2]) || null; if (piece) grams = count * piece; }
         if (!grams) grams = 100;
         if (!name) continue;
         if (unit === 'g' && m && /مل|ml/i.test(m[2] || '')) unit = 'ml';
@@ -7730,6 +7777,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         const mf = matchMyFood(it);
         if (mf) return { ...out, ...mf };
         const tb = matchArabic(it.name_ar);
+        if (tb && tb.v && tb.keys) return homeItem(out, tb);
         if (tb) return { ...out, per100: tb.per100, source: 'table', sourceName: `${tb.ar} — ${tb.src}`, verify: !!tb.verify, tableId: tb.id, state: 'n/a' };
       }
       const st = it.state;
@@ -7797,7 +7845,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const t = itemTotals(it);
       const max = Math.max(500, Math.ceil(num(it.grams) * 3 / 50) * 50);
       const cat = CAT(it);
-      const showState = NEEDS_STATE.includes(cat) && !['table', 'recipe', 'myfood', 'product', 'barcode', 'label'].includes(it.source);
+      const showState = NEEDS_STATE.includes(cat) && !['table', 'home', 'recipe', 'myfood', 'product', 'barcode', 'label'].includes(it.source);
       const mismatch = it.per100 && it.per100.kcal > 20 && Math.abs(it.per100.kcal - (it.per100.p * 4 + it.per100.c * 4 + it.per100.f * 9)) / it.per100.kcal > 0.15;
       return `
         <div class="tile rounded-2xl p-3" data-ci="${i}">
@@ -7857,14 +7905,33 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     function renderConfirmQuestions() {
       const qs = [];
       Confirm.items.forEach((it, i) => {
-        if (NEEDS_STATE.includes(CAT(it)) && it.state === 'n/a' && !Confirm.answered['st' + i] && !['table', 'recipe', 'myfood', 'product', 'barcode', 'label'].includes(it.source))
+        if (NEEDS_STATE.includes(CAT(it)) && it.state === 'n/a' && !Confirm.answered['st' + i] && !['table', 'home', 'recipe', 'myfood', 'product', 'barcode', 'label'].includes(it.source))
           qs.push(`<div class="rounded-2xl p-3 border border-primary/30 bg-primary/5"><p class="text-xs font-bold text-ink mb-2">وزن «${escapeHtml(it.name_ar)}» نيء أم مطبوخ؟</p><div class="flex gap-2"><button class="chip" onclick="answerState(${i},'raw')">نيء (قبل الطبخ)</button><button class="chip" onclick="answerState(${i},'cooked')">مطبوخ</button></div></div>`);
       });
+      Confirm.items.forEach((it, i) => {
+        const e = it.source === 'home' && homeById(it.homeId);
+        if (!e || !e.fat || !(e.fat.per100 >= 3) || Confirm.answered['hf' + i]) return;
+        const kind = it.fatKind || e.fat.kind, amt = it.fatAmt || 'normal';
+        const chip = (on, label, call) => `<button type="button" class="chip${on ? ' is-active' : ''}" onclick="${call}">${label}</button>`;
+        qs.push(`<div class="rounded-2xl p-3 border border-primary/30 bg-primary/5" data-homefat="${i}"><p class="text-xs font-bold text-ink mb-2">«${escapeHtml(it.name_ar)}» طُبخت بأي دهن؟</p>
+          <div class="flex flex-wrap gap-2">${Object.entries(HOME_FAT).map(([k, d]) => chip(it.fatKind === k, d.ar, `setHomeFat(${i}, '${k}', null)`)).join('')}</div>
+          ${e.fat.deep ? '' : `<p class="text-xs font-bold text-ink mt-3 mb-2">كمية الدهن</p><div class="flex flex-wrap gap-2">${Object.entries(HOME_AMT).map(([k, d]) => chip(it.fatAmt === k, d.ar, `setHomeFat(${i}, null, '${k}')`)).join('')}</div>`}
+          <p class="text-[10px] text-muted mt-2">القيمة الحالية محسوبة على ${escapeHtml((HOME_FAT[kind] || {}).ar || '')}${e.fat.deep ? ' (قلي)' : ' بكمية ' + HOME_AMT[amt].ar}. اختر ما يناسب طبختك.</p></div>`);
+      });
       const hasFat = Confirm.items.some((it) => CAT(it) === 'oil');
-      const cookedFood = Confirm.items.some((it) => (it.state === 'fried' || it.state === 'cooked') && !['rice', 'pasta', 'oats', 'oil'].includes(CAT(it)) && !['table', 'recipe', 'barcode', 'label', 'product'].includes(it.source));
+      const cookedFood = Confirm.items.some((it) => (it.state === 'fried' || it.state === 'cooked') && !['rice', 'pasta', 'oats', 'oil'].includes(CAT(it)) && !['table', 'home', 'recipe', 'barcode', 'label', 'product'].includes(it.source));
       if (!hasFat && cookedFood && !Confirm.answered.oil && Confirm.origin === 'ai')
         qs.push(`<div class="rounded-2xl p-3 border border-primary/30 bg-primary/5"><p class="text-xs font-bold text-ink mb-2">كم ملعقة زيت استُخدمت في الطبخ أو القلي؟</p><div class="flex flex-wrap gap-2">${[0, 0.5, 1, 2, 3].map((n) => `<button class="chip" onclick="answerOil(${n})">${n === 0 ? 'بدون زيت' : n === 0.5 ? 'نص ملعقة' : n + ' ملعقة'}</button>`).join('')}</div></div>`);
       $id('confirm-questions').innerHTML = qs.join('');
+    }
+    function setHomeFat(i, kind, amt) {
+      const it = Confirm.items[i]; const e = it && homeById(it.homeId); if (!e || !e.fat) return;
+      if (kind) it.fatKind = kind; if (amt) it.fatAmt = amt;
+      const k = it.fatKind || e.fat.kind, a = it.fatAmt || 'normal';
+      it.per100 = homePer100(e, k, a);
+      it.sourceName = `${homeSourceName(e)} · ${(HOME_FAT[k] || {}).ar || ''}${e.fat.deep ? '' : '، كمية ' + HOME_AMT[a].ar}`;
+      if (it.fatKind && (it.fatAmt || e.fat.deep)) Confirm.answered['hf' + i] = true;
+      renderConfirm();
     }
     async function answerState(i, st) { Confirm.answered['st' + i] = true; await setConfirmState(i, st); }
     async function answerOil(n) {
