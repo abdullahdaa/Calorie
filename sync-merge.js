@@ -1,3 +1,25 @@
+/* Self-heal for installed apps stuck on a version older than 16.5.4 (those pages cannot update themselves).
+ * Runs only in a browser page that has no update code (window.su3rahCheckUpdate missing) AND whose settings footer names
+ * a version below 16.5.4. It removes the app's service worker and its own page caches (su3rah-shell-*, su3rah-runtime-*),
+ * then reloads once from the network. It never touches localStorage data or IndexedDB (meals, settings, photos).
+ * At most once every 2 minutes, so it can never loop. */
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !window.location) return;
+  if (typeof window.su3rahCheckUpdate === 'function') return;
+  var ver = '';
+  try { var ps = document.getElementsByTagName('p'); for (var i = 0; i < ps.length; i++) { var m = (ps[i].textContent || '').match(/سُعرة\s+(\d+(?:\.\d+){1,3})\s+·/); if (m) { ver = m[1]; break; } } } catch (_) { return; }
+  if (!ver) return;
+  var x = ver.split('.').map(Number), y = [16, 5, 4], older = false;
+  for (var j = 0; j < 3; j++) { if ((x[j] || 0) !== y[j]) { older = (x[j] || 0) < y[j]; break; } }
+  if (!older) return;
+  try { var K = 'su3rah_selfheal_at', last = Number(localStorage.getItem(K) || 0); if (Date.now() - last < 120000) return; localStorage.setItem(K, String(Date.now())); } catch (_) { return; }
+  (async function () {
+    try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { var regs = await navigator.serviceWorker.getRegistrations(); for (var a = 0; a < regs.length; a++) { try { await regs[a].unregister(); } catch (_) {} } } } catch (_) {}
+    try { if (window.caches) { var keys = await caches.keys(); for (var b = 0; b < keys.length; b++) { if (/^su3rah-(shell|runtime)-/.test(keys[b])) { try { await caches.delete(keys[b]); } catch (_) {} } } } } catch (_) {}
+    try { window.location.replace('/?updated=' + Date.now()); } catch (_) {}
+  })();
+})();
+
 /* سُعرة — cloud sync merge (pure, no I/O). Loaded by index.html (window.Su3rahSyncMerge) and by node tests (require).
  *
  * A sync record: { id: string, updated_at: number (ms), deleted: 0|1, payload: object }
