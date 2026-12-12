@@ -914,6 +914,11 @@
     .ui-photo-card { order: 1; } #btn-mode-barcode { order: 2; } #btn-mode-manual { order: 3; border-color: var(--primary) !important; }
     .ui-mode-long, .ui-mode-back { display: none; }
     #btn-mode-manual .ui-mode-name { display: none; } #btn-mode-manual .ui-mode-long { display: inline; }
+    #recent-meals .rm-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    #recent-meals .rm-row::-webkit-scrollbar { display: none; }
+    #recent-meals .rm-chip { flex: 0 0 auto; max-width: 168px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border, rgba(127,127,127,.25)); background: transparent; text-align: right; }
+    #recent-meals .rm-chip b { font-size: 12px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #recent-meals .rm-chip span { font-size: 11px; opacity: .7; }
     #modal-add-meal .seg > #btn-mode-label, #modal-add-meal .seg > #btn-mode-recipe, #modal-add-meal .seg > .ui-gallery-link { order: 4; grid-column: span 2; height: auto; min-height: 44px; flex-direction: row; gap: 6px; background: transparent; border: 0; border-radius: 12px; color: var(--text-muted); font-size: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     #modal-add-meal .seg > #btn-mode-label .ico, #modal-add-meal .seg > #btn-mode-recipe .ico { width: 16px; height: 16px; stroke-width: 1.4; }
     #modal-add-meal .seg > #btn-mode-ai { display: none; }
@@ -1599,7 +1604,7 @@
       <div class="prog">
         <div class="prog-head">
           <h2 class="prog-title">التقدّم</h2>
-          <span class="prog-pill">آخر ٧ أيام</span>
+          <span class="prog-pill">آخر 7 أيام</span>
         </div>
 
         <!-- v15.4: the prototype layout — open sections, the archive and the weekly report stay folded until tapped. Same ids. -->
@@ -1626,7 +1631,7 @@
         </section>
 
         <section class="prog-sec">
-          <div class="prog-sec-h"><h3>خريطة الالتزام</h3><span class="prog-note">١٢ أسبوعاً</span></div>
+          <div class="prog-sec-h"><h3>خريطة الالتزام</h3><span class="prog-note">12 أسبوعاً</span></div>
           <div class="overflow-x-auto no-scrollbar"><div id="heatmap" class="heat prog-heat min-w-[300px]"></div></div>
           <div class="flex items-center justify-end gap-1.5 mt-2 text-[10px] text-muted">أبعد<span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.15)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.5)"></span><span class="w-3 h-3 rounded-[3px]" style="background:rgb(var(--primary-rgb)/.95)"></span>أقرب للهدف</div>
         </section>
@@ -1781,16 +1786,10 @@
         <!-- ===== UI v3: the settings list. Each row opens its own page below (same sections, ids and handlers, only moved). ===== -->
         <div class="ui-set-list" id="settings-list">
           <h2 class="ui-set-h1">الإعدادات</h2>
-          <p class="ui-group-title" role="heading" aria-level="2">حسابي</p>
+          <p class="ui-group-title" role="heading" aria-level="2">حسابي وبياناتي</p>
           <div class="ui-set-card">
             <button type="button" class="ui-set-row" data-set-open="set-account"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span class="ui-set-name">الحساب</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-          </div>
-          <p class="ui-group-title" role="heading" aria-level="2">المزامنة</p>
-          <div class="ui-set-card">
             <button type="button" class="ui-set-row" data-set-open="set-sync" onclick="setTimeout(() => window.Su3rahSync && Su3rahSync.syncNow({ interactive: true }), 50)"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="ui-set-name">المزامنة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
-          </div>
-          <p class="ui-group-title" role="heading" aria-level="2">النسخ الاحتياطي</p>
-          <div class="ui-set-card">
             <button type="button" class="ui-set-row" data-set-open="set-backup"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></span><span class="ui-set-name">تصدير واسترجاع نسخة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">خطتي</p>
@@ -2334,7 +2333,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.4 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
       </div>
     </div>
   </main>
@@ -2360,6 +2359,9 @@
         <button type="button" id="btn-mode-manual" onclick="setEntryMode('manual')"><svg class="ico"><use href="#i-pencil"/></svg><span class="ui-mode-name">يدوي</span><span class="ui-mode-long">إدخال يدوي</span></button>
         <label for="meal-gallery-input" class="ui-gallery-link" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">من المعرض</label>
       </div>
+
+      <!-- Recent meals: one tap re-adds a meal eaten before -->
+      <div id="recent-meals" class="hidden mb-4" aria-label="أكلت مؤخراً"></div>
 
       <!-- Images (AI mode) -->
       <div id="images-block" class="mb-4">
@@ -2819,7 +2821,7 @@
     function getTodayDateString() { return getFormattedDate(new Date()); }
     function getFormattedDate(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function addDays(dateStr, n) { const d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + n); return getFormattedDate(d); }
-    function prettyDate(d, opts = { weekday: 'long', day: 'numeric', month: 'long' }) { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', opts); } catch (_) { return d; } }
+    function prettyDate(d, opts = { weekday: 'long', day: 'numeric', month: 'long' }) { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn', opts); } catch (_) { return d; } }
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -3117,7 +3119,7 @@
       if (asked !== null || $id('sound-ask')) return;
       const box = document.createElement('div');
       box.id = 'sound-ask'; box.className = 'sound-ask'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'المؤثرات الصوتية');
-      box.innerHTML = `<p class="sa-t">تشغيل المؤثرات الصوتية؟</p><p class="sa-s">أصوات خفيفة عند تسجيل الوجبات. تقدر تغيّرها من الإعدادات.</p><div class="sa-b"><button type="button" class="btn-ghost" onclick="setAudioOn(false)">لا</button><button type="button" class="btn-gold" onclick="setAudioOn(true)">نعم</button></div>`;
+      box.innerHTML = `<p class="sa-t">تشغيل المؤثرات الصوتية؟</p><p class="sa-s">أصوات خفيفة عند تسجيل الوجبات، ويمكنك تغييرها من الإعدادات.</p><div class="sa-b"><button type="button" class="btn-ghost" onclick="setAudioOn(false)">لا</button><button type="button" class="btn-gold" onclick="setAudioOn(true)">نعم</button></div>`;
       document.body.appendChild(box);
       try { localStorage.setItem(KEY_AUDIO_ASKED, '1'); } catch (_) {}   // asked once; it never comes back by itself
       setTimeout(() => { const b = $id('sound-ask'); if (b) b.remove(); }, 15000);
@@ -3547,7 +3549,7 @@
       const d = new Date(dateStr + 'T12:00:00'); d.setHours(Number(t[1]), Number(t[2]), 0, 0); return isNaN(d) ? null : d.getTime();
     }
     const mealEatenTs = (m) => { const e = Number(m && m.eatenAt); if (e > 1e11) return e; const c = Number(m && (m.createdAt || m.timestamp)); return c > 1e11 ? c : null; };
-    function fmtTimeFromTs(ts) { try { return new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } }
+    function fmtTimeFromTs(ts) { try { return new Date(ts).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } }
 
     function normalizeMealRecord(r, origin) {
       if (!r || typeof r !== 'object') return null;
@@ -3729,7 +3731,7 @@
 
     function renderRescueReport(rep) {
       const el = $id('rescue-report'); if (!el || !rep) return;
-      const when = new Date(rep.at).toLocaleString('ar-EG');
+      const when = new Date(rep.at).toLocaleString('ar-EG-u-nu-latn');
       const srcs = (rep.sources || []).filter((s) => s.meals || s.chats);
       el.innerHTML = `آخر فحص: <span class="num">${escapeHtml(when)}</span> — ${srcs.length ? srcs.map((s) => `<span class="font-mono" dir="ltr">${escapeHtml(s.name)}</span> (${s.meals} وجبة، ${s.chats} محادثة)`).join('، ') : 'لا توجد نسخ سابقة على هذا الجهاز'}${rep.addedMeals || rep.addedChats ? ` · <strong class="text-ok">أُضيف ${rep.addedMeals} وجبة و${rep.addedChats} محادثة</strong>` : ''}`;
     }
@@ -3830,7 +3832,7 @@
       if (!s || s.undone) { info.textContent = s && s.undone ? 'تم التراجع عن آخر عملية.' : 'لا توجد لقطة محفوظة.'; btn.disabled = true; return; }
       const o = s.ops || {};
       const xCount = Object.values(o.extras || {}).reduce((a, e) => a + (e.added || []).length + (e.replaced || []).length, 0);
-      info.innerHTML = `لقطة قبل «${escapeHtml(SNAP_REASON[s.reason] || s.reason)}» — <span class="num">${escapeHtml(new Date(s.at).toLocaleString('ar-EG'))}</span><br>أضافت العملية ${(o.addedMeals || []).length} وجبة، حدّثت ${(o.replacedMeals || []).length}، وأضافت ${(o.addedChats || []).length} محادثة${xCount ? ` و${xCount} عنصر آخر (وزن/ماء/مفضلة/وصفات)` : ''}.`;
+      info.innerHTML = `لقطة قبل «${escapeHtml(SNAP_REASON[s.reason] || s.reason)}» — <span class="num">${escapeHtml(new Date(s.at).toLocaleString('ar-EG-u-nu-latn'))}</span><br>أضافت العملية ${(o.addedMeals || []).length} وجبة، حدّثت ${(o.replacedMeals || []).length}، وأضافت ${(o.addedChats || []).length} محادثة${xCount ? ` و${xCount} عنصر آخر (وزن/ماء/مفضلة/وصفات)` : ''}.`;
       btn.disabled = false;
     }
 
@@ -3838,7 +3840,7 @@
       const s = await Snapshot.get(); if (!s || s.undone) return;
       if (s.pending) { showToast('العملية ما زالت جارية — انتظر لحظة ثم أعد المحاولة', { icon: 'clock' }); return; }
       const o = s.ops || {};
-      if (!confirm(`التراجع عن «${SNAP_REASON[s.reason] || s.reason}»؟\nستُزال ${(o.addedMeals || []).length} وجبة و${(o.addedChats || []).length} محادثة أضافتها العملية، وتعود العناصر المحدّثة لنسختها السابقة.\nما أضفته بنفسك بعد ذلك لن يتأثر.`)) return;
+      if (!(await askYes(`التراجع عن «${SNAP_REASON[s.reason] || s.reason}»؟\nستُزال ${(o.addedMeals || []).length} وجبة و${(o.addedChats || []).length} محادثة أضافتها العملية، وتعود العناصر المحدّثة لنسختها السابقة.\nما أضفته بنفسك بعد ذلك لن يتأثر.`, 'تراجع'))) return;
       const addedM = new Set((o.addedMeals || []).map(String)), replacedM = new Set((o.replacedMeals || []).map(String));
       const addedC = new Set((o.addedChats || []).map(String)), replacedC = new Set((o.replacedChats || []).map(String));
       const snapMeals = new Map((s.meals || []).map((m) => [String(m.id), m]));
@@ -3884,7 +3886,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '16.4', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '16.5', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -3950,9 +3952,9 @@
       const extras = d && !Array.isArray(d) && d.extras && typeof d.extras === 'object' ? d.extras : null;
       const hasSettings = d && !Array.isArray(d) && (d.goal || d.userName);
       if (!meals.length && !chats.length && !hasSettings && !extras) { if (interactive) alert('لم يُعثر على بيانات سُعرة في هذا الملف.'); return null; }
-      const applySettings = hasSettings && (!interactive || confirm('هل تريد أيضاً استيراد الأهداف والاسم والسمة والإعدادات من الملف؟\n(موافق = نعم، إلغاء = الإبقاء على الحالية)'));
+      const applySettings = hasSettings && (!interactive || await askYes('هل تستورد أيضاً الأهداف والاسم والمظهر والإعدادات من الملف؟\nإن اخترت «لا» تبقى إعداداتك الحالية كما هي.', 'نعم، استوردها', 'لا'));
       const keys = obj && obj.keys;
-      const applyKeys = keys && (keys.gemini || keys.deepseek) && (!interactive || confirm('الملف يحتوي مفاتيح API. هل تريد استخدامها على هذا الجهاز؟'));
+      const applyKeys = keys && (keys.gemini || keys.deepseek) && (!interactive || await askYes('الملف يحتوي مفاتيح API.\nهل تستخدمها على هذا الجهاز؟', 'استخدمها', 'لا'));
 
       await Snapshot.take('import');
       const byId = new Map(state.meals.map((m) => [String(m.id), m]));
@@ -4043,10 +4045,10 @@
     // ==========================================
     function calculateStreak() {
       const dates = new Set(state.meals.map((m) => m.date));
-      if (dates.size === 0) return 1;
+      // Real count of consecutive days with at least one meal (today counts once a meal is logged; 0 before the first meal).
       let d = state.todayDate; if (!dates.has(d)) d = addDays(d, -1);
       let streak = 0; while (dates.has(d)) { streak++; d = addDays(d, -1); }
-      return Math.max(1, streak);
+      return streak;
     }
     function dayTotals(date) {
       return state.meals.filter((m) => m.date === date).reduce((a, m) => { a.cal += num(m.calories); a.p += num(m.protein); a.c += num(m.carbs); a.f += num(m.fats); a.n++; return a; }, { cal: 0, p: 0, c: 0, f: 0, n: 0 });
@@ -4704,7 +4706,7 @@
                 <div class="text-left num whitespace-nowrap" dir="ltr"><span id="macro-consumed-${m.k}" class="text-xl font-black text-${m.k}">0</span><span id="macro-target-${m.k}" class="text-xs text-muted"> / 0g</span></div>
               </div>
               <div class="bar-track mt-2.5"><div id="bar-${m.k}" class="bar-fill" style="width:0%;background:var(--${m.k})"></div></div>
-              <div class="flex justify-between text-[11px] text-muted mt-1.5 font-semibold"><span id="macro-ratio-${m.k}">النسبة: 0%</span><span>متبقي: <span id="macro-remaining-${m.k}" class="text-${m.k} num">0</span>g</span></div>
+              <div class="flex justify-between text-[11px] text-muted mt-1.5 font-semibold"><span id="macro-ratio-${m.k}">النسبة: 0%</span><span>متبقي: <span id="macro-remaining-${m.k}" class="text-${m.k} num">0</span> جم</span></div>
             </div>
           </div>
         </div>`).join('');
@@ -4721,7 +4723,7 @@
       setElText('dashboard-greeting-title', state.userName);
       setElText('coach-empty-name', state.userName);
       const count = calculateStreak();
-      setElText('streak-text', String(count)); { const sb = $id('streak-badge'); if (sb) sb.setAttribute('aria-label', `${count} ${count > 1 ? 'أيام التزام متواصل' : 'يوم التزام'}`); }
+      setElText('streak-text', String(count)); { const sb = $id('streak-badge'); if (sb) sb.setAttribute('aria-label', count ? `${count} ${count > 1 ? 'أيام التزام متواصل' : 'يوم التزام'}` : 'لم تبدأ أيام الالتزام بعد'); }
 
       populateModelDropdowns();
       buildMacroCards();
@@ -4758,7 +4760,7 @@
         const val = consumed[m.tk], tgt = T[m.tk];
         const pct = Math.min(100, (val / (tgt || 1)) * 100);
         animateNumber(`macro-consumed-${m.k}`, Math.round(val));
-        setElText(`macro-target-${m.k}`, ` / ${tgt}g`);
+        setElText(`macro-target-${m.k}`, ` / ${tgt} جم`);
         setElText(`macro-ratio-${m.k}`, `النسبة: ${state.goalConfig[m.ratio]}%`);
         setElText(`macro-remaining-${m.k}`, Math.max(0, tgt - Math.round(val)));
         setElWidth(`bar-${m.k}`, pct + '%');
@@ -4871,7 +4873,7 @@
             <div class="p-4 flex-1 flex flex-col gap-3 meal-body">
               <div class="meal-main min-w-0">
                 <h4 class="font-bold text-ink text-base leading-snug">${escapeHtml(meal.title)}</h4>
-                <div class="meal-meta"><span class="text-[11px] text-muted num">${escapeHtml(meal.time || '')}</span></div>
+                <div class="meal-meta"><span class="text-[11px] text-muted num">${escapeHtml(String(meal.time || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))}</span></div>
               </div>
               <div class="meal-nums">
                 <div class="meal-kcal"><span class="text-2xl font-black gold-text num">${Math.round(num(meal.calories))}</span><span class="text-[10px] text-muted mr-1">سعرة</span>${mealSure(meal, srcKinds) ? `<span class="meal-sure" role="img" aria-label="أرقام موثوقة" title="أرقام موثوقة">${ic('check')}</span>` : ''}</div>
@@ -4968,7 +4970,7 @@
             <summary>
               <span class="ad-name">${escapeHtml(name)}</span>
               <span class="ad-kcal num">${dayCal}<small>سعرة</small></span>
-              <span class="ad-meta"><span class="num">${t.n}</span> ${t.n === 1 ? 'وجبة' : 'وجبات'} · <span class="text-protein num">${Math.round(t.p)}g</span> بروتين</span>
+              <span class="ad-meta"><span class="num">${t.n}</span> ${t.n === 1 ? 'وجبة' : 'وجبات'} · <span class="text-protein num">${Math.round(t.p)} جم</span> بروتين</span>
               <span class="ad-bar"><i style="width:${pct}%;background:${dayCal > target * 1.03 ? '#EF8354' : 'rgb(var(--primary-rgb))'}"></i></span>
             </summary>
             ${open ? `<div class="arch-meals">
@@ -5072,6 +5074,7 @@
       $id('form-label-entry').classList.toggle('hidden', mode !== 'label');
       $id('form-recipe-entry').classList.toggle('hidden', mode !== 'recipe');
       $id('images-block').classList.toggle('hidden', !(mode === 'ai' || mode === 'manual'));
+      if (typeof renderRecentMeals === 'function') renderRecentMeals();
       $id('modal-icon-badge').innerHTML = ic(MODE_ICON[mode], 'ico-lg');
       if (mode !== 'barcode' && typeof stopBarcodeScan === 'function') stopBarcodeScan();
       if (mode === 'barcode' && !Scanner.stream && navigator.mediaDevices && window.isSecureContext && !$id('modal-add-meal').classList.contains('hidden')) startBarcodeScan();
@@ -5838,7 +5841,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       return { targetCalories: tc, proteinRatio: out.p, carbsRatio: out.c, fatsRatio: out.f };
     }
     function goalRows(from, to) {
-      const rows = [['السعرات', from.cal, to.cal, 'سعرة'], ['البروتين', from.p, to.p, 'غ'], ['الكارب', from.c, to.c, 'غ'], ['الدهون', from.f, to.f, 'غ']];
+      const rows = [['السعرات', from.cal, to.cal, 'سعرة'], ['البروتين', from.p, to.p, 'جم'], ['الكارب', from.c, to.c, 'جم'], ['الدهون', from.f, to.f, 'جم']];
       return rows.filter((r) => r[1] !== r[2]).map((r) => ({ label: r[0], from: r[1], to: r[2], unit: r[3] }));
     }
     async function proposeCoachAction(args, run) {
@@ -5889,7 +5892,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const arrow = (r) => `<div class="flex items-center justify-between gap-2 text-[13px]"><span class="text-muted">${escapeHtml(r.label)}</span><span class="num font-bold" dir="ltr"><span class="text-muted">${Math.round(r.from)}</span> ← <span class="text-ink">${Math.round(r.to)}</span> <span class="text-[11px] text-muted">${r.unit}</span></span></div>`;
       let body = '';
       if (a === 'add_product') {
-        body = `<p class="text-[12px] text-muted mt-1">${d.brand ? escapeHtml(d.brand) + ' · ' : ''}لكل 100 ${d.basis === 'ml' ? 'مل' : 'غ'}${d.serving ? ` · الحصة ${r1(d.serving)}` : ''}</p>
+        body = `<p class="text-[12px] text-muted mt-1">${d.brand ? escapeHtml(d.brand) + ' · ' : ''}لكل 100 ${d.basis === 'ml' ? 'مل' : 'جم'}${d.serving ? ` · الحصة ${r1(d.serving)}` : ''}</p>
           <div class="text-left mt-1"><span class="num text-xl font-black text-ink">${Math.round(d.per100.kcal)}</span> <span class="text-[11px] text-muted">سعرة</span></div>${macroLine({ p: d.per100.p, c: d.per100.c, f: d.per100.f })}`;
       } else if (a === 'add_recipe') {
         const T = totalsOf(card.items || []);
@@ -6396,9 +6399,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const show = !el.classList.contains('shown'); el.classList.toggle('shown', show);
       if (btn) btn.setAttribute('aria-pressed', show ? 'true' : 'false');
     }
-    function saveApiKeyFromSettings() {
+    async function saveApiKeyFromSettings() {
       const val = $id('settings-api-key-input').value.trim();
-      if (!val && state.apiKey && !confirm('سيُحذف مفتاح Gemini من هذا الجهاز. متابعة؟')) return;
+      if (!val && state.apiKey && !(await askYes('حذف مفتاح Gemini من هذا الجهاز؟', 'حذف'))) return;
       state.apiKey = val; KeyStatus.gemini = null; Gem.listed = null; Gem.mode = {};
       StorageEngine.set(KEY_API_KEY, val);
       renderApp();
@@ -6407,8 +6410,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     }
     async function saveDeepseekKeyFromSettings() {
       const val = $id('settings-deepseek-key-input').value.trim();
-      if (!val && state.deepseekKey && !confirm('سيُحذف مفتاح DeepSeek من هذا الجهاز ويختفي من قائمة المدرب. متابعة؟')) return;
-      if (val && !/^sk-/.test(val) && !confirm('مفاتيح DeepSeek تبدأ عادةً بـ sk-. هل تريد حفظه على أي حال؟')) return;
+      if (!val && state.deepseekKey && !(await askYes('حذف مفتاح DeepSeek من هذا الجهاز؟\nسيختفي من قائمة المدرب.', 'حذف'))) return;
+      if (val && !/^sk-/.test(val) && !(await askYes('هل تحفظ هذا المفتاح؟\nمفاتيح DeepSeek تبدأ عادةً بـ sk-.', 'احفظه'))) return;
       state.deepseekKey = val; KeyStatus.deepseek = null;
       DeepSeek.verifiedTag = null; await StorageEngine.remove(KEY_DS_VERIFIED);
       await StorageEngine.set(KEY_DEEPSEEK_KEY, val);
@@ -6440,8 +6443,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       }
       renderApp();
     }
-    function resetQuotasAndCooldowns() {
-      if (!confirm('سيتم مسح عدّاد طلبات اليوم وإعادة جلب قائمة النماذج المتاحة لمفتاحك. بياناتك ووجباتك لن تتأثر. متابعة؟')) return;
+    async function resetQuotasAndCooldowns() {
+      if (!(await askYes('إعادة ضبط عدّاد اليوم؟\nسيُمسح عدّاد طلبات اليوم وتُجلب قائمة النماذج من جديد. وجباتك وبياناتك لا تتأثر.', 'أعد الضبط'))) return;
       try { localStorage.removeItem('su3rah-usage'); localStorage.removeItem(GEM_LS_MODELS); } catch (_) {}
       Gem.listed = null; Gem.mode = {};
       Gem.refreshModels(true).then(() => { populateModelDropdowns(); renderUsage(); });
@@ -6543,7 +6546,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       },
       report() {
         const k = (state.apiKey || '').trim();
-        return [`تقرير تشخيص سُعرة — ${new Date(this.at || Date.now()).toLocaleString('ar-EG')}`, `المفتاح: …${k.slice(-4)} · البحث في الإنترنت: ${webSearchOn() ? 'مفعّل' : 'مغلق'}${searchBlockedKey() ? ' (محجوب لهذا المفتاح)' : ''} · المتصفح: ${navigator.userAgent}`, '',
+        return [`تقرير تشخيص سُعرة — ${new Date(this.at || Date.now()).toLocaleString('ar-EG-u-nu-latn')}`, `المفتاح: …${k.slice(-4)} · البحث في الإنترنت: ${webSearchOn() ? 'مفعّل' : 'مغلق'}${searchBlockedKey() ? ' (محجوب لهذا المفتاح)' : ''} · المتصفح: ${navigator.userAgent}`, '',
           ...this.rows.map((r) => `${r.ok ? '✓' : '✗'} ${r.model} · ${DIAG_MODES[r.mode]} · ${r.api} (${r.ms}ms)\n   ${r.verdict}${r.json ? '\n   ' + (typeof r.json === 'string' ? r.json : JSON.stringify(r.json)) : ''}`)].join('\n');
       },
       async copy() {
@@ -6835,7 +6838,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const newMeal = {
         id: 'meal_' + now.getTime(),
         date: mealData.date || state.selectedDate,
-        time: Number(mealData.eatenAt) > 1e11 ? fmtTimeFromTs(mealData.eatenAt) : now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        time: Number(mealData.eatenAt) > 1e11 ? fmtTimeFromTs(mealData.eatenAt) : now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }),
         createdAt: now.getTime(),
         ...(Number(mealData.eatenAt) > 1e11 ? { eatenAt: Number(mealData.eatenAt) } : {}),
         title: mealData.title || 'وجبة جديدة',
@@ -6928,12 +6931,12 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         ctx.strokeStyle = P.t + '1a'; ctx.lineWidth = 1; rrect(ctx, x - 70, y - 70, 140, 160, 16); ctx.stroke();
         ctx.strokeStyle = color + '2e'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y - 6, r - 8, 0, Math.PI * 2); ctx.stroke();
         if (p > 0) { ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y - 6, r - 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke(); }
-        ctx.fillStyle = P.t; ctx.font = '800 20px Tajawal, sans-serif'; ctx.fillText(`${Math.round(v)}g`, x, y + 1);
+        ctx.fillStyle = P.t; ctx.font = '800 20px Tajawal, sans-serif'; ctx.fillText(`${Math.round(v)} جم`, x, y + 1);
         ctx.fillStyle = color; ctx.font = '700 15px Tajawal, sans-serif'; ctx.fillText(label, x, y + 58);
-        ctx.fillStyle = P.m; ctx.font = '500 12px Tajawal, sans-serif'; ctx.fillText(`من ${tgt}g`, x, y + 78);
+        ctx.fillStyle = P.m; ctx.font = '500 12px Tajawal, sans-serif'; ctx.fillText(`من ${tgt} جم`, x, y + 78);
       });
       const streak = calculateStreak();
-      const st = `${streak} ${streak > 1 ? 'أيام التزام متواصل' : 'يوم التزام'}`;
+      const st = streak ? `${streak} ${streak > 1 ? 'أيام التزام متواصل' : 'يوم التزام'}` : 'بداية الالتزام';
       ctx.font = '700 18px Tajawal, sans-serif'; const sw = ctx.measureText(st).width + 70;
       ctx.fillStyle = P.t + '12'; rrect(ctx, cx - sw / 2, 790, sw, 40, 20); ctx.fill();
       ctx.strokeStyle = P.t + '40'; ctx.lineWidth = 1; rrect(ctx, cx - sw / 2, 790, sw, 40, 20); ctx.stroke();
@@ -6975,7 +6978,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       });
     }
     async function wipeAllData() {
-      const typed = prompt('سيُحذف كل ما يخص سُعرة على هذا الجهاز: الوجبات، المحادثات، الأهداف، الوزن، المفاتيح والذاكرة الدلالية.\nننصح بتصدير نسخة احتياطية أولاً (الإعدادات ← بياناتك).\n\nللتأكيد اكتب كلمة: امسح');
+      const typed = await Ask.text({ title: 'مسح كل بيانات سُعرة من هذا الجهاز؟', hint: 'تُحذف الوجبات والمحادثات والأهداف والوزن والمفاتيح والذاكرة الدلالية. صدّر نسخة احتياطية أولاً من الإعدادات.\nللتأكيد اكتب كلمة: امسح', placeholder: 'امسح', ok: 'امسح' });
       if (typed === null) return;
       const word = String(typed).trim();
       if (word !== 'امسح' && word.toUpperCase() !== 'DELETE') { showToast('لم يتم المسح — الكلمة غير مطابقة', { icon: 'info' }); return; }
@@ -8117,7 +8120,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           <p class="text-sm font-bold text-ink mt-1">${escapeHtml(p.name)}</p>${p.brand ? `<p class="text-[11px] text-muted">${escapeHtml(p.brand)}</p>` : ''}</div>
           <div class="text-left flex-shrink-0"><span class="num text-lg font-black text-ink">${Math.round(p.per100.kcal)}</span> <span class="text-[10px] text-muted">سعرة/100غ</span></div></div>
           <p class="text-[13px] font-bold text-ink mt-3 mb-2">كم أكلت؟</p>
-          <div class="flex flex-wrap gap-2">${opts.map((g) => `<button type="button" class="chip ask-chip" onclick="document.getElementById('barcode-grams').value=${g}">${g === sv ? `حصة (${g}غ)` : g + 'غ'}</button>`).join('')}</div>
+          <div class="flex flex-wrap gap-2">${opts.map((g) => `<button type="button" class="chip ask-chip" onclick="document.getElementById('barcode-grams').value=${g}">${g === sv ? `حصة (${g} جم)` : g + ' جم'}</button>`).join('')}</div>
           <div class="flex items-center gap-2 mt-3"><input id="barcode-grams" type="text" data-num="1" autocomplete="off" inputmode="decimal" min="1" step="1" value="${sv || 100}" class="field !w-28 text-center font-mono num" aria-label="الكمية بالجرام" /><span class="text-xs text-muted">جم</span>
           <button type="button" onclick="confirmBarcodeAmount()" class="btn-gold text-xs px-5 py-2.5 rounded-xl ms-auto inline-flex items-center gap-1.5">${ic('check')}متابعة</button></div>
         </div>`;
@@ -8161,6 +8164,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // Every alert() in the app shows in the app's own sheet: phones draw the browser's box as a bare system dialog with the site's address.
     // (alert's return value is never used, so a sheet that does not block is a drop-in replacement.)
     try { window.alert = (msg) => { try { Ask.notice(msg); } catch (_) {} }; } catch (_) {}
+    // confirm() in the app's own sheet: first line is the question, the rest the explanation.
+    function askYes(msg, ok = 'نعم', cancel = 'إلغاء') { const t = String(msg || '').trim(); const i = t.indexOf('\n'); return Ask.yesno({ title: i > 0 ? t.slice(0, i).trim() : t, hint: i > 0 ? t.slice(i + 1).trim() : '', ok, cancel }); }
 
     // =====================================================================
     // NUTRITION LABEL PHOTO (Gemini reads printed numbers only)
@@ -8266,8 +8271,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       showToast(`حُفظت وصفة «${name}» — ${Math.round(per100.kcal)} سعرة لكل 100 جم`, { icon: 'chef' });
       setTimeout(checkAchievements, 300);
     }
-    function deleteRecipe() {
-      if (!RecipeDraft.id || !confirm('حذف هذه الوصفة؟ (الوجبات المسجلة منها لن تتأثر)')) return;
+    async function deleteRecipe() {
+      if (!RecipeDraft.id || !(await askYes('حذف هذه الوصفة؟\nالوجبات المسجّلة منها لا تتأثر.', 'حذف'))) return;
       state.x.recipes = (state.x.recipes || []).filter((x) => x.id !== RecipeDraft.id);
       saveX('recipes'); closeRecipeEditor(); renderSettingsExtras(); renderRecipePickList();
     }
@@ -8351,6 +8356,40 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         showToast(`أُلغيت إضافة ${d.title}`, { icon: 'check' });
       } } : null });
     }
+    // «أكلت مؤخراً»: the last distinct meals from earlier entries, one tap adds a copy for the selected day
+    function recentMealList(n) {
+      const seen = new Set(); const out = [];
+      const sorted = state.meals.slice().sort((x, y) => (Number(y.createdAt) || 0) - (Number(x.createdAt) || 0));
+      for (const m of sorted) {
+        const key = String(m.title || '').trim();
+        if (!key || seen.has(key) || !(Number(m.calories) > 0)) continue;
+        seen.add(key); out.push(m);
+        if (out.length >= n) break;
+      }
+      return out;
+    }
+    function renderRecentMeals() {
+      const box = $id('recent-meals'); if (!box) return;
+      const show = !state.isEditing && state.entryMode === 'ai';
+      const list = show ? recentMealList(8) : [];
+      box.classList.toggle('hidden', !list.length);
+      if (!list.length) { box.innerHTML = ''; return; }
+      box.innerHTML = `<span class="label !mb-1.5 block">أكلت مؤخراً</span><div class="rm-row">${list.map((m) =>
+        `<button type="button" class="rm-chip press text-ink" data-id="${escapeHtml(m.id)}" onclick="repeatMeal(this.dataset.id)" aria-label="أضف ${escapeHtml(m.title)} مرة أخرى"><b>${escapeHtml(m.title)}</b><span class="num">${Math.round(m.calories)} سعرة</span></button>`).join('')}</div>`;
+    }
+    function repeatMeal(id) {
+      const src = state.meals.find((m) => m.id === id); if (!src) return;
+      const added = addNewMeal({ title: src.title, calories: src.calories, protein_g: src.protein, carbohydrates_g: src.carbs, fats_g: src.fats, notes: '', source: src.source, sourceKind: src.sourceKind, breakdown: Array.isArray(src.breakdown) ? JSON.parse(JSON.stringify(src.breakdown)) : null, confidence: src.confidence, noImages: true });
+      Sound.mealAdded();
+      closeMealModal();
+      showToast(`تمت إضافة ${src.title} (${Math.round(src.calories)} سعرة)`, { icon: 'check', action: added ? { label: 'تراجع', fn: () => {
+        if (!state.meals.some((m) => m.id === added.id)) return;
+        state.meals = state.meals.filter((m) => m.id !== added.id);
+        DataGuard.addTomb('meals', added.id);
+        persistMeals(); renderApp(); haptic(20);
+        showToast(`أُلغيت إضافة ${src.title}`, { icon: 'check' });
+      } } : null });
+    }
     // Direct one-tap add with known numbers (kept for compatibility with earlier versions)
     function quickAddFood(name, cal, p, c, f) {
       addNewMeal({ title: name, calories: cal, protein_g: p, carbohydrates_g: c, fats_g: f, notes: '', source: 'إدخال سريع', sourceKind: 'manual', noImages: true });
@@ -8431,9 +8470,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       saveX('arabicCustom'); showToast(`تم تحديث «${cur.ar}»`, { icon: 'check' }); renderArabicTableEditor();
     }
     function resetArabicFood(id) { const c = state.x.arabicCustom || {}; delete c[id]; saveX('arabicCustom'); renderArabicTableEditor(); }
-    function addArabicFoodRow() {
-      const name = prompt('اسم الصنف بالعربي (مثال: جبنة مثلثات)'); if (!name) return;
-      const vals = prompt('القيم لكل 100 جم من الملصق: سعرات، بروتين، كارب، دهون\nمثال: 250, 12, 5, 20'); if (!vals) return;
+    async function addArabicFoodRow() {
+      const name = await Ask.text({ title: 'اسم الصنف بالعربي', placeholder: 'مثال: جبنة مثلثات' }); if (!name) return;
+      const vals = await Ask.text({ title: 'القيم لكل 100 جم من الملصق', hint: 'سعرات، بروتين، كارب، دهون، تفصل بينها فواصل.', placeholder: '250, 12, 5, 20' }); if (!vals) return;
       const [kcal, p, c, f] = AR_NUM(vals).split(/[,،\s]+/).map(num);
       const custom = state.x.arabicCustom || (state.x.arabicCustom = {});
       custom[uid('af')] = { ar: name.trim(), match: [name.trim()], per100: { kcal: r1(kcal), p: r1(p), c: r1(c), f: r1(f) }, verify: false, src: 'أضفته بنفسك', updatedAt: Date.now() };
@@ -8584,9 +8623,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       if (typeof cb === 'function') cb(ex || rec);
       return ex || rec;
     }
-    function deleteProduct(id) {
+    async function deleteProduct(id) {
       id = id || ProductDraft.id; const list = state.x.products || []; const p = list.find((x) => x.id === id); if (!p) return;
-      if (!confirm(`حذف «${p.name}» من منتجاتي؟ (الوجبات المسجلة لن تتأثر)`)) return;
+      if (!(await askYes(`حذف «${p.name}» من منتجاتي؟\nالوجبات المسجّلة لا تتأثر.`, 'حذف'))) return;
       const idx = list.indexOf(p); state.x.products = list.filter((x) => x.id !== id); saveX('products');
       if (!$id('modal-product').classList.contains('hidden')) closeProductEditor();
       renderProductsList();
@@ -8829,8 +8868,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           ${Math.abs(suggested - state.goalConfig.targetCalories) >= 50 ? `<button onclick="applyTDEE(${r.tdee}, ${suggested})" class="btn-gold text-xs px-4 py-2 rounded-xl mt-3">اقتراح: اجعل هدفي ${suggested} سعرة</button><p class="text-[10px] text-muted mt-1">لن يتغير هدفك (${state.goalConfig.targetCalories}) إلا إذا وافقت.</p>` : `<p class="text-[11px] text-ok mt-2">هدفك الحالي متوافق مع استهلاكك الفعلي.</p>`}
         </div>`;
     }
-    function applyTDEE(tdee, suggested) {
-      if (!confirm(`تحديث هدف السعرات من ${state.goalConfig.targetCalories} إلى ${suggested} سعرة؟\n(الاستهلاك الفعلي المقدّر ${tdee} سعرة)`)) return;
+    async function applyTDEE(tdee, suggested) {
+      if (!(await askYes(`تحديث هدف السعرات من ${state.goalConfig.targetCalories} إلى ${suggested} سعرة؟\nاستهلاكك الفعلي المقدّر ${tdee} سعرة.`, 'حدّث الهدف'))) return;
       state.goalConfig = { ...state.goalConfig, tdeeBase: tdee, targetCalories: suggested };
       state.hasSavedGoal = true; StorageEngine.set(KEY_GOAL, state.goalConfig);
       renderApp(); showToast(`تم تحديث هدفك إلى ${suggested} سعرة`, { icon: 'target' });
@@ -8879,7 +8918,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط السعرات</p><p class="text-lg font-black text-ink num">${s.avgCal}</p></div>
           <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أيام مسجّلة</p><p class="text-lg font-black text-ink num prog-dots" aria-label="${s.logged} من 7">${s.days.map((x) => `<i class="${x.n ? 'on' : ''}${x.d === state.todayDate ? ' today' : ''}" title="${escapeHtml(prettyDate(x.d, { weekday: 'long' }))}"></i>`).join('')}</p></div>
-          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط البروتين</p><p class="text-lg font-black text-ink num">${s.avgP}<small>غ</small></p></div>
+          <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">متوسط البروتين</p><p class="text-lg font-black text-ink num">${s.avgP}<small> جم</small></p></div>
           <div class="tile rounded-2xl p-2.5"><p class="text-[10px] text-muted">أفضل يوم</p><p class="text-sm font-black text-primary mt-1 prog-word">${s.best ? escapeHtml(prettyDate(s.best.d, { weekday: 'long' })) : '—'}</p></div>
         </div>`;
       const barsHtml = `
@@ -8926,7 +8965,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       ctx.save(); ctx.clearRect(0, 0, W, H); ctx.direction = 'rtl'; ctx.textAlign = 'center';
       await storyFrame(ctx, W, H, P);
       ctx.fillStyle = P.m; ctx.font = '500 17px Tajawal, sans-serif'; ctx.fillText(`تقرير أسبوع ${state.userName}`, cx, 244);
-      const stats = [['متوسط السعرات', s.avgCal, P.t], ['متوسط البروتين', s.avgP + 'g', P.protein], ['أيام مسجلة', `${s.logged}/7`, P.t], ['أفضل يوم', s.best ? prettyDate(s.best.d, { weekday: 'long' }) : '—', P.p]];
+      const stats = [['متوسط السعرات', s.avgCal, P.t], ['متوسط البروتين', s.avgP + ' جم', P.protein], ['أيام مسجلة', `${s.logged}/7`, P.t], ['أفضل يوم', s.best ? prettyDate(s.best.d, { weekday: 'long' }) : '—', P.p]];
       stats.forEach(([l, v, c], i) => {
         const x = i % 2 ? 160 : 440, y = 300 + Math.floor(i / 2) * 120;
         ctx.fillStyle = P.s1; rrect(ctx, x - 120, y, 240, 100, 16); ctx.fill(); ctx.strokeStyle = P.t + '1a'; rrect(ctx, x - 120, y, 240, 100, 16); ctx.stroke();
@@ -8994,7 +9033,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const box = $id('prog-streak'); if (!box) return;
       const n = calculateStreak();
       setHtmlIfChanged(box, `<span class="ps-flame"><svg viewBox="5 1 14 20.6" aria-hidden="true"><path d="M12 1.8c1.3 3.4 6.2 7 6.2 12.4a6.2 6.2 0 0 1-12.4 0c0-2.8 1.3-4.9 2.8-6.6.2 1.5.9 2.6 1.9 3.2C10.4 7.9 10.9 4.9 12 1.8z"/></svg><b class="num">${n}</b></span>
-        <span class="ps-txt"><b>${n === 1 ? 'يوم التزام' : n === 2 ? 'يومان من الالتزام' : n <= 10 ? n + ' أيام التزام متواصلة' : n + ' يوماً متواصلة'}</b><small>${n ? 'سجّل اليوم لتكبر الشعلة' : 'سجّل وجبة اليوم لتبدأ الشعلة'}</small></span>`);
+        <span class="ps-txt"><b>${n === 0 ? 'لم تبدأ الشعلة بعد' : n === 1 ? 'يوم التزام' : n === 2 ? 'يومان من الالتزام' : n <= 10 ? n + ' أيام التزام متواصلة' : n + ' يوماً متواصلة'}</b><small>${n ? 'سجّل اليوم لتكبر الشعلة' : 'سجّل وجبة اليوم لتبدأ الشعلة'}</small></span>`);
     }
     function renderProgressTab() { renderProgStreak(); renderWeightChart(); renderTDEE(); renderHeatmap(); renderWeekly(); renderBadges(); renderHistoryView(); }
 
@@ -9488,7 +9527,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
               <p class="text-xs text-ink">${escapeHtml(r.text)}</p></div>`).join('') : '<p class="text-xs text-muted">لا توجد ذكريات مفهرسة بعد.</p>';
         } catch (e) { box.innerHTML = `<p class="text-xs text-danger">${escapeHtml(e.message)}</p>`; }
       },
-      async wipe() { if (!confirm('مسح كل الذاكرة الدلالية؟ (وجباتك لن تُحذف)')) return; await VDB.clear(); localStorage.removeItem('su3rah_v5_insights'); this.stats(); progress('تم المسح', 0); },
+      async wipe() { if (!(await askYes('مسح كل الذاكرة الدلالية؟\nوجباتك لا تُحذف.', 'امسح'))) return; await VDB.clear(); localStorage.removeItem('su3rah_v5_insights'); this.stats(); progress('تم المسح', 0); },
       async clearAll() { await VDB.clear().catch(() => {}); try { localStorage.removeItem('su3rah_v5_insights'); } catch (_) {} $('cc-insights').innerHTML = '<p class="text-muted text-xs">اضغط «اكتشف أنماطي» لتحليل وجباتك ومحادثاتك.</p>'; }
     };
 
@@ -9629,7 +9668,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
           const raw = typeof ev.data === 'string' ? ev.data : ev.data instanceof Blob ? await ev.data.text() : new TextDecoder().decode(ev.data);
           let msg; try { msg = JSON.parse(raw); } catch (_) { return; }
           if (msg.setupComplete) {
-            this.ready = true; this.setState('متصل — تكلّم بحرية، وتقدر تقاطع سُعرة في أي وقت', true, 'listen');
+            this.ready = true; this.setState('متصل، تكلّم بحرية ويمكنك مقاطعة سُعرة في أي وقت', true, 'listen');
             ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: 'ابدأ المكالمة الآن بتحية قصيرة ودافئة وعرّف بنفسك باسم سُعرة.' }] }], turnComplete: true } }));
             return;
           }
@@ -9987,7 +10026,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       cut: 'تنشيف', cut_d: 'نخفض الدهون ونحافظ على العضلات', maintain: 'ثبات', maintain_d: 'نثبّت وزنك ونحسّن لياقتك', bulk: 'تضخيم', bulk_d: 'نبني العضلات ونزيد وزنك',
       train_title: 'عن تمرينك', gym_q: 'هل تتمرن في نادٍ رياضي؟', yes: 'أيوه', no: 'لا', days_q: 'كم يوماً في الأسبوع؟', time_q: 'ما وقتك المعتاد؟',
       morning: 'صباحاً', afternoon: 'بعد الظهر', evening: 'مساءً', varies: 'يتغيّر', act_q: 'نشاطك اليومي',
-      sedentary: 'خامل (جلوس أغلب اليوم)', light: 'خفيف', moderate: 'متوسط', active: 'عالي', sched_q: 'ما جدولك اليومي؟ (اختياري)', sched_ph: 'مثال: العمل من 8 إلى 4',
+      sedentary: 'خامل (جلوس أغلب اليوم)', light: 'خفيف', moderate: 'متوسط', active: 'عالٍ', sched_q: 'ما جدولك اليومي؟ (اختياري)', sched_ph: 'مثال: العمل من 8 إلى 4',
       err_gym: 'اختر نعم أو لا', err_days: 'اختر عدد الأيام من 1 إلى 7', err_time: 'اختر الوقت', err_act: 'اختر نشاطك اليومي',
       plan_title: 'خطتك', plan_loading: 'أُعِدّ خطتك…', kcal: 'سعرة يومياً', protein: 'بروتين', carbs: 'كارب', fat: 'دهون', g: 'جم', plan_training: 'توصية التمرين',
       approve: 'اعتماد الخطة', manual: 'تعديل يدوي', manual_save: 'حفظ', manual_badge: 'يدوي', err_manual: 'رقم غير صحيح',
