@@ -67,6 +67,10 @@ t('no photos when not shared', v.day.meals[0].photos === undefined);
 t('notes are never shared', !JSON.stringify(v).includes('خاص'));
 t('exercise shared: walk 180 kcal, target 2200 + 180', v.day.exercises.length === 1 && v.day.burn === 180 && v.day.target === 2380, JSON.stringify(v.day));
 t('week = 7 days, yesterday 700 kcal', v.week.length === 7 && v.week[5].date === Y && v.week[5].kcal === 700 && v.week[6].kcal === 1420);
+r = await GET('/view?id=' + fid + '&date=' + Y + '&end=' + TODAY, ca);
+t('picking yesterday inside the strip keeps the same 7 days', r.s === 200 && r.j.date === Y && r.j.end === TODAY && r.j.week[6].date === TODAY && r.j.day.kcal === 700, JSON.stringify(r.j && { d: r.j.date, e: r.j.end }));
+r = await GET('/view?id=' + fid + '&date=' + TODAY + '&end=' + Y, ca);
+t('a day after the strip moves the strip', r.j.end === TODAY);
 t('friend header = B\'s handle and name', v.friend.handle === 'khaled.s' && v.friend.name === 'Khaled');
 r = await GET('/photo?id=' + fid + '&photo=ph_breakfast01', ca); t('photo refused when photos not shared', r.s === 404);
 
