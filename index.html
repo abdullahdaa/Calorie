@@ -2819,7 +2819,7 @@
   </div>
 
   <!-- سُعرة's own home-dish table (window.SU3RAH_HOME_FOODS). If it fails to load the app works as before. -->
-  <script src="foods/home-dishes.js?v=5" charset="utf-8"></script>
+  <script src="foods/home-dishes.js?v=6" charset="utf-8"></script>
   <!-- ================= CORE APPLICATION ================= -->
   <script>
     // ==========================================
@@ -5848,7 +5848,7 @@
           const p = e.per100, sv = num(e.serving) || 100, k = sv / 100;
           const basis = e.n ? `متوسط ${homeRecipesWord(e.n)}، بين ${e.range[0]} و${e.range[1]} سعرة لكل 100 جم` : `قيم مخبرية منشورة${e.range[0] !== e.range[1] ? `، بين ${e.range[0]} و${e.range[1]}` : ''}`;
           const fat = e.fat && e.fat.per100 >= 3 ? `؛ الدهن المضاف ${r1(e.fat.per100)} جم لكل 100 جم (${(HOME_FAT[e.fat.kind] || HOME_FAT.veg_oil).ar}${e.fat.deep ? '، قلي' : ''})، وبدهن قليل ${Math.round(homePer100(e, e.fat.kind, 'less').kcal)} وبدهن كثير ${Math.round(homePer100(e, e.fat.kind, 'more').kcal)} سعرة لكل 100 جم` : '';
-          return `  - ${e.ar}: لكل 100 جم ${Math.round(p.kcal)} سعرة، بروتين ${r1(p.p)} جم، كارب ${r1(p.c)} جم، دهون ${r1(p.f)} جم؛ الحصة (${e.servingLabel || ''}) ${sv} جم = ${Math.round(p.kcal * k)} سعرة${e.piece ? `، والقطعة ${e.piece} جم = ${Math.round(p.kcal * e.piece / 100)} سعرة` : ''}؛ ${basis}${fat}.`;
+          return `  - ${e.ar}: لكل 100 جم ${Math.round(p.kcal)} سعرة، بروتين ${r1(p.p)} جم، كارب ${r1(p.c)} جم، دهون ${r1(p.f)} جم؛ الحصة (${e.servingLabel || ''}) ${sv} جم = ${Math.round(p.kcal * k)} سعرة${e.piece ? `، والقطعة ${e.piece} جم = ${Math.round(p.kcal * e.piece / 100)} سعرة` : ''}${e.skewer ? `، والسيخ ${e.skewer} جم = ${Math.round(p.kcal * e.skewer / 100)} سعرة` : ''}؛ ${basis}${fat}.`;
         };
         return `- جدول «أكلات سُعرة المنزلية» (الشارة الخضراء «سُعرة» عند تسجيل الوجبة، نسخة التطبيق ${SU3RAH_APP_VERSION}): ${tb.length} أكلة (${counts}). قيمة كل أكلة محسوبة من وصفات منزلية منشورة كثيرة: حُسبت كل وصفة من مكوناتها بالجرامات مع أثر الطبخ، ثم أُخذ متوسط الوصفات الوسطى وقورن بقيم مخبرية منشورة حيث وُجدت. الأكلات المائية والمرقية مثل الجريش والهريس والصالونة، والباذنجان المقلي، مأخوذة من قياسات مخبرية منشورة. عند تسجيل أكلة فيها دهن مضاف يسأل التطبيق عن نوع الدهن (زيت زيتون، زيت نباتي، سمنة، زبدة) وكميته (قليل = نصف الكمية، عادي، كثير = مرة ونصف تقريباً) ويغيّر جزء الدهن فقط.
 - إذا سألك المستخدم عن أكلة من هذا الجدول فأجب من قيمها هنا لا من معلوماتك العامة: السعرات لكل 100 جم وللحصة، وعدد الوصفات والمدى أو أنها قيم مخبرية، ونوع الدهن وكميته وأثر تقليله. وعند استعمال الأدوات اكتب الأكلة مكوّناً واحداً واسمها في name_ar كما هو في الجدول.
@@ -7806,7 +7806,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     ];
     const AR_NUM = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
     const HOME_DUAL = /(?<![\u0600-\u06FF])(?:صحنين|صحنان|قطعتين|قطعتان|حبتين|حبتان|سيخين|سيخان|قرصين|كبتين|كبتان|شعيبيتين)(?![\u0600-\u06FF])/;
-    const HOME_PIECE_WORD = /(?<![\u0600-\u06FF])(?:قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|حبة|حبه|حبات|حبتين|حبتان|صحنين|صحنان|كبتين|كبتان|شعيبيتين)(?![\u0600-\u06FF])/;
+    const HOME_PIECE_WORD = /(?<![\u0600-\u06FF])(?:قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|أسياخ|اسياخ|حبة|حبه|حبات|حبتين|حبتان|صحنين|صحنان|كبتين|كبتان|شعيبيتين)(?![\u0600-\u06FF])/;
     function parseItemsLocally(text) {
       const src = AR_NUM(text || '').replace(/\s+/g, ' ').trim();
       const parts = src.split(/\s*[،,+\n]\s*|\s+مع\s+|\s+و(?=\s*\d)|\s+و(?=\s*(?:ملعق|ملاعق|حب|كوب|نص|نصف|ربع|رغيف|سكوب|شريح|قطع|بيض|زيت|خبز|صحن))/).map((s) => s.trim()).filter(Boolean)
@@ -7836,7 +7836,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           const dual = HOME_DUAL.test(part);
           count = (nCount ? num(nCount[1]) : dual ? 2 : 1) * mult;
           const plate = /(?<![\u0600-\u06FF])(?:صحن|صحون|صحنين|صحنان|طبق|زبدية)(?![\u0600-\u06FF])/.test(part);
-          const piece = (table && table.keys && plate && table.serving) || (table && (table.piece || (table.keys && table.serving))) || (dict && dict[2]) || null;
+          const skewer = /(?<![\u0600-\u06FF])(?:سيخ|سيخين|سيخان|أسياخ|اسياخ)(?![\u0600-\u06FF])/.test(part);
+          const piece = (table && table.keys && plate && table.serving) || (table && skewer && table.skewer) || (table && (table.piece || (table.keys && table.serving))) || (dict && dict[2]) || null;
           if (piece) grams = count * piece;
         }
         if (!grams) grams = 100;
@@ -8180,7 +8181,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           let user = `الوجبة: "${desc || 'صورة مرفقة'}"${extra}`;
           // dishes from سُعرة's home table that the user named in their own spelling (Aleppo dialect, plurals): give the AI the table name
           const hm = desc ? homeMentions(desc, 10) : [];
-          if (hm.length) user += `\nفي الوصف أطباق منزلية من جدول سُعرة بأسماء محلية؛ اكتب كل واحد منها مكوّناً واحداً بهذا الاسم، وإذا ذُكرت الكمية بالصحون أو القطع فاحسب الجرامات من هذه الأوزان: ${hm.map((h) => `${h.e.ar} (${h.e.servingLabel || 'الحصة'} = ${h.e.serving} جم${h.e.piece && h.e.piece !== h.e.serving ? `، القطعة ${h.e.piece} جم` : ''})`).join('، ')}.`;
+          if (hm.length) user += `\nفي الوصف أطباق منزلية من جدول سُعرة بأسماء محلية؛ اكتب كل واحد منها مكوّناً واحداً بهذا الاسم، وإذا ذُكرت الكمية بالصحون أو القطع فاحسب الجرامات من هذه الأوزان: ${hm.map((h) => `${h.e.ar} (${h.e.servingLabel || 'الحصة'} = ${h.e.serving} جم${h.e.piece && h.e.piece !== h.e.serving ? `، القطعة ${h.e.piece} جم` : ''}${h.e.skewer ? `، السيخ ${h.e.skewer} جم` : ''})`).join('، ')}.`;
           if (images.length > 1) user += `\nأُرفقت ${images.length} صور لنفس الوجبة — اجمع المكونات دون تكرار.`;
           const r = await geminiGenerate({ json: true, responseSchema: ITEMS_SCHEMA, maxTokens: 4096, images, model: state.selectedModel || ANALYSIS_MODEL, fallback: ANALYSIS_FALLBACK,
             messages: [{ role: 'system', content: UNDERSTAND_SYSTEM }, { role: 'user', content: user + '\nأعد JSON فقط.' }] });
