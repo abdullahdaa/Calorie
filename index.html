@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '16.9.0';
+        const BUILD = '17.0.0';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2393,7 +2393,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.9.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.0.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -2795,7 +2795,7 @@
   </div>
 
   <!-- سُعرة's own home-dish table (window.SU3RAH_HOME_FOODS). If it fails to load the app works as before. -->
-  <script src="foods/home-dishes.js?v=3" charset="utf-8"></script>
+  <script src="foods/home-dishes.js?v=4" charset="utf-8"></script>
   <!-- ================= CORE APPLICATION ================= -->
   <script>
     // ==========================================
@@ -4042,7 +4042,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '16.9.0', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.0.0', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5764,6 +5764,10 @@
       short: 'المستخدم اختار ردوداً أقصر: ركّز على الأهم بوضوح مع الأرقام والخطوات الضرورية، ولا تحذف معلومة يحتاجها لتنفيذ النصيحة، وإذا طلب التفصيل فأجبه بالتفصيل كاملاً.'
     };
     // The whole instruction is natural Arabic guidance (no English rule keywords) and is sent as a real systemInstruction.
+    // the user's last few messages before this one (so «وكم فيها؟» after «المامونية» still finds the dish)
+    function recentUserTexts(session, userMsg) {
+      try { return (session.messages || []).filter((m) => m.role === 'user' && m !== userMsg && m.text).slice(-3).map((m) => m.text); } catch (_) { return []; }
+    }
     function coachSystemInstruction(ctx, mode = 'chat', opts = {}) {
       const len = replyLength();
       const today = state.todayDate;
@@ -5791,6 +5795,33 @@
       const recipes = (state.x.recipes || []).slice(0, 10).map((r) => `- ${r.name}: ${Math.round(num(r.per100 && r.per100.kcal))} سعرة لكل 100 جم مطبوخ`).join('\n');
       const pending = opts.pendingCard ? `\nبطاقة وجبة معروضة في المحادثة ولم تُسجّل بعد: «${opts.pendingCard.title}» — ${opts.pendingCard.items.map((it) => `${it.name_ar} ${r1(it.grams)} ${unitLabel(it.unit)}`).join('، ')}.` : '';
       const lastLogged = opts.lastLoggedCard ? `\nآخر بطاقة سُجّلت من المحادثة: «${opts.lastLoggedCard.title}» ومعرّفها في السجل [${opts.lastLoggedCard.mealId}].` : '';
+      // ---- سُعرة's own home-dish table: what it is, what changed lately, and full values for dishes named in the conversation ----
+      const homeKnow = (() => { try {
+        const tb = homeTable(); if (!tb.length) return '';
+        const d = window.SU3RAH_HOME_FOODS || {};
+        const REG = { aleppo: 'حلبية', syria: 'سورية', saudi: 'سعودية', arab: 'عربية' };
+        const groups = {}; tb.forEach((e) => { const r = REG[e.region] || REG.aleppo; (groups[r] = groups[r] || []).push(e.ar); });
+        const counts = Object.entries(groups).map(([r, a]) => `${a.length} ${r}`).join('، ');
+        const list = Object.entries(groups).map(([r, a]) => `  ${r}: ${a.join('، ')}`).join('\n');
+        const changes = (d.changes || []).slice(0, 4).map((c) => `  ${c.version}: ${c.ar}`).join('\n');
+        // dishes named in this message or the user's last few messages: longest name wins, shorter names inside it are dropped
+        const N = normAr([opts.userText || ''].concat(opts.recentUserTexts || []).join(' \n '));
+        let hits = [];
+        if (N) tb.forEach((e) => { let k = ''; e.keys.forEach((x) => { if (x.length > k.length && N.includes(x)) k = x; }); if (k) hits.push({ e, k }); });
+        hits = hits.filter((h) => !hits.some((o) => o !== h && o.k.length > h.k.length && o.k.includes(h.k))).sort((a, b) => b.k.length - a.k.length).slice(0, 8);
+        const det = ({ e }) => {
+          const p = e.per100, sv = num(e.serving) || 100, k = sv / 100;
+          const basis = e.n ? `متوسط ${homeRecipesWord(e.n)}، بين ${e.range[0]} و${e.range[1]} سعرة لكل 100 جم` : `قيم مخبرية منشورة${e.range[0] !== e.range[1] ? `، بين ${e.range[0]} و${e.range[1]}` : ''}`;
+          const fat = e.fat && e.fat.per100 >= 3 ? `؛ الدهن المضاف ${r1(e.fat.per100)} جم لكل 100 جم (${(HOME_FAT[e.fat.kind] || HOME_FAT.veg_oil).ar}${e.fat.deep ? '، قلي' : ''})، وبدهن قليل ${Math.round(homePer100(e, e.fat.kind, 'less').kcal)} وبدهن كثير ${Math.round(homePer100(e, e.fat.kind, 'more').kcal)} سعرة لكل 100 جم` : '';
+          return `  - ${e.ar}: لكل 100 جم ${Math.round(p.kcal)} سعرة، بروتين ${r1(p.p)} جم، كارب ${r1(p.c)} جم، دهون ${r1(p.f)} جم؛ الحصة (${e.servingLabel || ''}) ${sv} جم = ${Math.round(p.kcal * k)} سعرة${e.piece ? `، والقطعة ${e.piece} جم = ${Math.round(p.kcal * e.piece / 100)} سعرة` : ''}؛ ${basis}${fat}.`;
+        };
+        return `- جدول «أكلات سُعرة المنزلية» (الشارة الخضراء «سُعرة» عند تسجيل الوجبة، نسخة التطبيق ${SU3RAH_APP_VERSION}): ${tb.length} أكلة (${counts}). قيمة كل أكلة محسوبة من وصفات منزلية منشورة كثيرة: حُسبت كل وصفة من مكوناتها بالجرامات مع أثر الطبخ، ثم أُخذ متوسط الوصفات الوسطى وقورن بقيم مخبرية منشورة حيث وُجدت. الأكلات المائية والمرقية مثل الجريش والهريس والصالونة، والباذنجان المقلي، مأخوذة من قياسات مخبرية منشورة. عند تسجيل أكلة فيها دهن مضاف يسأل التطبيق عن نوع الدهن (زيت زيتون، زيت نباتي، سمنة، زبدة) وكميته (قليل = نصف الكمية، عادي، كثير = مرة ونصف تقريباً) ويغيّر جزء الدهن فقط.
+- إذا سألك المستخدم عن أكلة من هذا الجدول فأجب من قيمها هنا لا من معلوماتك العامة: السعرات لكل 100 جم وللحصة، وعدد الوصفات والمدى أو أنها قيم مخبرية، ونوع الدهن وكميته وأثر تقليله. وعند استعمال الأدوات اكتب الأكلة مكوّناً واحداً واسمها في name_ar كما هو في الجدول.
+- آخر تحديثات الجدول:
+${changes}
+- أكلات الجدول:
+${list}${hits.length ? `\n- قيم الأكلات المذكورة في الحديث (من جدول سُعرة):\n${hits.map(det).join('\n')}` : ''}`;
+      } catch (_) { return ''; } })();
       const voice = mode === 'voice';
       const tools = !voice && opts.tools !== false;
       const search = tools && webSearchOn();
@@ -5835,7 +5866,7 @@ ${mealsList}
 ${recentDays.join('\n') || '- لا توجد بيانات'}
 - منتجاتي (يشتريها دائماً؛ اقترحها بالاسم عند المناسبة):
 ${prods || '- لا توجد منتجات محفوظة.'}
-${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''}${rm ? rm + '\n' : ''}${freq ? `- أطعمة تتكرر عنده: ${freq}.\n` : ''}${closed ? `- أيام قفل فيها البروتين مؤخراً: ${closed}.\n` : ''}${pastChats ? `- آخر محادثات سابقة (ملخص قصير للسياق فقط):\n${pastChats}\n` : ''}${wt ? `- الوزن: آخر قياس ${wt.last} كجم (${wt.lastDate})${wt.change !== null ? `، التغير منذ ${wt.since}: ${wt.change > 0 ? '+' : ''}${wt.change} كجم` : ''}.` : '- الوزن: لا توجد قياسات.'}${insights ? `\n- أنماط سابقة:\n${insights}` : ''}${pending}${lastLogged}`;
+${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''}${rm ? rm + '\n' : ''}${freq ? `- أطعمة تتكرر عنده: ${freq}.\n` : ''}${closed ? `- أيام قفل فيها البروتين مؤخراً: ${closed}.\n` : ''}${pastChats ? `- آخر محادثات سابقة (ملخص قصير للسياق فقط):\n${pastChats}\n` : ''}${wt ? `- الوزن: آخر قياس ${wt.last} كجم (${wt.lastDate})${wt.change !== null ? `، التغير منذ ${wt.since}: ${wt.change > 0 ? '+' : ''}${wt.change} كجم` : ''}.` : '- الوزن: لا توجد قياسات.'}${insights ? `\n- أنماط سابقة:\n${insights}` : ''}${homeKnow ? `\n${homeKnow}` : ''}${pending}${lastLogged}`;
     }
 
     // ---------- Function declarations (numbers always come from the nutrition engine) ----------
@@ -6463,13 +6494,13 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       let reply = null; const errors = [];
       try {
         if (choice.provider === 'deepseek') {
-          const sys = coachSystemInstruction(ctx, opts.voice ? 'voice' : 'chat', { tools: false, modelName: chatModelDisplayName() });
+          const sys = coachSystemInstruction(ctx, opts.voice ? 'voice' : 'chat', { tools: false, modelName: chatModelDisplayName(), userText: userMsg.text, recentUserTexts: recentUserTexts(session, userMsg) });
           try { const r = await DeepSeek.chat({ messages: buildDeepSeekMessages(session, userMsg, sys), model: choice.model, temperature: 0.7, maxTokens: Math.min(8192, maxTokens), stream: true, onDelta: paintStreaming, signal }); reply = { text: r.text, provider: 'deepseek', model: r.model }; }
           catch (e) { if (isStop(e)) throw e; errors.push(e); if (!state.apiKey) throw e; clearStream(); choice = { provider: 'gemini', model: COACH_MODEL }; reply = null; }
         }
         if (!reply) {
           const pending = findPendingCard(session); const lastLogged = findLastLoggedCard(session);
-          const sys = coachSystemInstruction(ctx, opts.voice ? 'voice' : 'chat', { pendingCard: pending, lastLoggedCard: lastLogged, modelName: (SUPPORTED_MODELS.find((m) => m.id === choice.model) || {}).name });
+          const sys = coachSystemInstruction(ctx, opts.voice ? 'voice' : 'chat', { userText: userMsg.text, recentUserTexts: recentUserTexts(session, userMsg), pendingCard: pending, lastLoggedCard: lastLogged, modelName: (SUPPORTED_MODELS.find((m) => m.id === choice.model) || {}).name });
           const input = buildCoachInput(session, userMsg, att);
           const forced = intent.kind === 'add' || intent.kind === 'edit' || intent.kind === 'answer';
           const recipeish = /وصف|طبخ|اطبخ|مكونات|سعرات|ماكروز|عشاء|غداء|فطور|سناك|وجب/.test(userMsg.text || '') || !!pending || !!att.images;
@@ -7446,6 +7477,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
+    const SU3RAH_APP_VERSION = '17.0.0';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
@@ -7467,8 +7499,10 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       return best;
     }
     const homeById = (id) => homeTable().find((e) => e.id === id) || null;
+    // Arabic counting: 1 وصفة، 2 وصفتان، 3–10 وصفات، 11 فأكثر وصفة
+    const homeRecipesWord = (n) => n === 1 ? 'وصفة منزلية واحدة' : n === 2 ? 'وصفتين منزليتين' : n <= 10 ? `${n} وصفات منزلية` : `${n} وصفة منزلية`;
     function homeSourceName(e) {
-      const basis = e.n ? `متوسط ${e.n} ${e.n === 1 ? 'وصفة منزلية' : 'وصفات منزلية'}` : 'قيم مخبرية منشورة';
+      const basis = e.n ? `متوسط ${homeRecipesWord(e.n)}` : 'قيم مخبرية منشورة';
       return `${e.ar} — سُعرة: ${basis}، بين ${e.range[0]} و${e.range[1]} سعرة لكل 100 جم`;
     }
     // Per-100 g values after the user says which fat was used and how much (only the added-fat part changes).
@@ -7636,7 +7670,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 - إذا ذكر المستخدم الأوزان فاستخدمها كما هي حرفياً. ملعقة كبيرة زيت = 13.5 جم، ملعقة صغيرة زيت = 4.5 جم، بيضة متوسطة = 50 جم، رغيف عربي = 60 جم.
 - state: "cooked" للمطبوخ/المشوي/المسلوق، "raw" للنيء أو الوزن قبل الطبخ أو الفواكه الطازجة، "fried" للمقلي، "n/a" للزيوت والصلصات والمشروبات.
 - الأطباق السعودية المركبة (كبسة، مندي، مقلوبة، جريش، مطازيز، شاورما) اكتبها مكوّناً واحداً باسم الطبق.
-- وكذلك الأطباق الحلبية والسورية المنزلية اكتب كل طبق منها مكوّناً واحداً باسمه كما هو (لا تفصل مكوناته)${homeTable().length ? '، ومنها: ' + homeTable().map((e) => e.ar).join('، ') : ''}. الخبز أو الرز إن أُكل معها يُكتب مكوّناً منفصلاً.
+- وكذلك الأطباق الحلبية والسورية والسعودية المنزلية اكتب كل طبق منها مكوّناً واحداً باسمه كما هو (لا تفصل مكوناته)${homeTable().length ? '، ومنها: ' + homeTable().map((e) => e.ar).join('، ') : ''}. الخبز أو الرز إن أُكل معها يُكتب مكوّناً منفصلاً.
 - مع الصور: قدّر وزن الكمية الظاهرة بالجرام وافصل مكونات الطبق، ولا تكرر نفس الطبق من زوايا مختلفة.
 - السوائل (حليب، لبن، عصير...): اكتب الكمية بالمل في grams و unit = "ml". الكوب = 240 مل.
 - count: عدد الحبات أو العلب إذا ذكرها المستخدم بدون وزن (مثل "علبة لبن")، وإلا null.
