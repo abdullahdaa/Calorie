@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '16.5.5';
+        const BUILD = '16.6';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -1864,7 +1864,10 @@
           <p class="ui-group-title" role="heading" aria-level="2">التذكيرات</p>
           <div class="ui-set-card">
             <label class="ui-set-row" for="push-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="ui-set-name">إشعارات سُعرة<span class="ui-set-sub" id="push-hint"></span></span><span class="switch"><input type="checkbox" id="push-toggle" onchange="setPushOn(this.checked)" aria-label="إشعارات سُعرة" /><span></span></span></label>
-            <label class="ui-set-row" for="push-night-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="ui-set-name">تذكير الساعة 11 مساءً</span><span class="switch"><input type="checkbox" id="push-night-toggle" onchange="setPushNight(this.checked)" aria-label="تذكير الساعة 11 مساءً" /><span></span></span></label>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></span><span class="ui-set-name">تذكير الفطور</span><input type="time" id="push-time-breakfast" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('breakfast', this.value)" aria-label="وقت تذكير الفطور" /><span class="switch"><input type="checkbox" id="push-on-breakfast" onchange="setPushSlot('breakfast', this.checked)" aria-label="تذكير الفطور" /><span></span></span></div>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-utensils"/></svg></span><span class="ui-set-name">تذكير الغداء</span><input type="time" id="push-time-lunch" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('lunch', this.value)" aria-label="وقت تذكير الغداء" /><span class="switch"><input type="checkbox" id="push-on-lunch" onchange="setPushSlot('lunch', this.checked)" aria-label="تذكير الغداء" /><span></span></span></div>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-sunset"/></svg></span><span class="ui-set-name">تذكير العشاء</span><input type="time" id="push-time-dinner" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('dinner', this.value)" aria-label="وقت تذكير العشاء" /><span class="switch"><input type="checkbox" id="push-on-dinner" onchange="setPushSlot('dinner', this.checked)" aria-label="تذكير العشاء" /><span></span></span></div>
+            <div class="ui-set-row"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="ui-set-name">تذكير قبل النوم</span><input type="time" id="push-time-night" class="field num text-sm !w-auto !py-1.5 !px-2" dir="ltr" onchange="setPushTime('night', this.value)" aria-label="وقت تذكير قبل النوم" /><span class="switch"><input type="checkbox" id="push-on-night" onchange="setPushSlot('night', this.checked)" aria-label="تذكير قبل النوم" /><span></span></span></div>
             <button type="button" class="ui-set-row" onclick="if (window.Push) Push.test(); else showToast('تعذّر تشغيل فحص الإشعارات. أعد فتح سُعرة.', { icon: 'alert' })"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span><span class="ui-set-name">جرّب إشعاراً الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">الأصوات</p>
@@ -2384,7 +2387,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.5 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.6 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -3275,7 +3278,14 @@
       // The app is still reachable at its old GitHub Pages address, which has no server: no reminders and no sync there.
       oldAddress() { return /(^|\.)github\.io$/i.test(location.hostname); },
       OLD_ADDRESS_MSG: 'تفتح سُعرة من عنوانها القديم.\nالإشعارات والمزامنة تعمل فقط في العنوان الجديد calorie-2cj.pages.dev، ولكل عنوان بياناته الخاصة.\nلتنتقل دون أن تفقد شيئاً: الإعدادات ← «تصدير واسترجاع نسخة» ← صدّر نسخة. ثم افتح العنوان الجديد في كروم، واستورد النسخة، وثبّت التطبيق من هناك.',
-      nightOn() { return localStorage.getItem(this.KEY_NIGHT) !== '0'; },
+      nightOn() { return this.slotOn('night'); },
+      // Four reminders a day, each with its own time and switch (set in «التذكيرات»).
+      SLOTS: { breakfast: '09:00', lunch: '14:00', dinner: '20:00', night: '23:00' },
+      KEY_SLOTS: 'su3rah_push_slots',
+      slots() { let o = {}; try { o = JSON.parse(localStorage.getItem(this.KEY_SLOTS) || '{}') || {}; } catch (_) {} return o; },
+      slotTime(k) { const t = (this.slots()[k] || {}).at; return /^\d{2}:\d{2}$/.test(t || '') ? t : this.SLOTS[k]; },
+      slotOn(k) { const v = (this.slots()[k] || {}).on; if (typeof v === 'boolean') return v; return k === 'night' ? localStorage.getItem(this.KEY_NIGHT) !== '0' : true; },
+      setSlot(k, patch) { const o = this.slots(); o[k] = { ...(o[k] || {}), ...patch }; localStorage.setItem(this.KEY_SLOTS, JSON.stringify(o)); },
       isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
       standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; },
       tz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Riyadh'; } catch (_) { return 'Asia/Riyadh'; } },
@@ -3287,11 +3297,30 @@
         const today = getTodayDateString();
         for (let i = 0; i < 3; i++) {
           const day = addDays(today, i);
+          const r0 = (state.x && state.x.ramadan) || {};
+          const dayMeals = state.meals.filter((m) => m.date === day);
+          const nm = String(state.userName || '').trim();
+          const hmToMin = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
+          // Skipped when a meal was already logged in the 3 hours before it (only knowable for today).
+          const loggedBefore = (at) => dayMeals.some((m) => { const ts = (typeof mealEatenTs === 'function') ? mealEatenTs(m) : null; if (!ts) return false; const d = new Date(ts); const mm = d.getHours() * 60 + d.getMinutes(); const t = hmToMin(at); return mm <= t && t - mm <= 180; });
+          if (!r0.on) {
+            const meals = [
+              ['breakfast', 'سُعرة · صباح الخير', nm ? `صباح الخير يا ${nm}، ماذا فطرت اليوم؟ سجّله في ثوانٍ.` : 'صباح الخير، ماذا فطرت اليوم؟ سجّله في ثوانٍ.'],
+              ['lunch', 'سُعرة · وقت الغداء', 'ماذا تغدّيت اليوم؟ سجّل غداءك الآن قبل أن تنساه.'],
+              ['dinner', 'سُعرة · وقت العشاء', 'ماذا تعشّيت؟ سجّل عشاءك لتكتمل صورة يومك.'],
+            ];
+            for (const [key, title, body] of meals) {
+              if (!this.slotOn(key)) continue;
+              const at = this.slotTime(key);
+              if (day === today && loggedBefore(at)) continue;
+              out.push({ key, day, at, action: 'add', title, body });
+            }
+          }
           if (this.nightOn()) {
             const eaten = Math.round(state.meals.filter((m) => m.date === day).reduce((a, m) => a + Number(m.calories || 0), 0));
             const rem = Math.round((T.cal || 2000) - eaten);
-            if (eaten === 0) out.push({ key: 'night', day, at: '23:00', action: 'add', title: 'سُعرة · قبل أن تنام', body: 'لم تسجّل أي وجبة اليوم. دقيقة واحدة تكفي لتسجيل ما أكلته.' });
-            else if (rem > 0) out.push({ key: 'night', day, at: '23:00', action: 'add', title: 'سُعرة · قبل أن تنام', body: `بقي ${rem} سعرة على هدف اليوم. هل أكلت شيئاً لم تسجّله؟` });
+            if (eaten === 0) out.push({ key: 'night', day, at: this.slotTime('night'), action: 'add', title: 'سُعرة · قبل أن تنام', body: 'لم تسجّل أي وجبة اليوم. دقيقة واحدة تكفي لتسجيل ما أكلته.' });
+            else if (rem > 0) out.push({ key: 'night', day, at: this.slotTime('night'), action: 'add', title: 'سُعرة · قبل أن تنام', body: `بقي ${rem} سعرة على هدف اليوم. هل أكلت شيئاً لم تسجّله؟` });
           }
           const r = (state.x && state.x.ramadan) || {};
           if (r.on && r.remind !== false && typeof hm === 'function') {
@@ -3417,14 +3446,14 @@
       },
       paint() {
         const t = $id('push-toggle'); if (t) t.checked = this.on() && Notification.permission === 'granted';
-        const n = $id('push-night-toggle'); if (n) { n.checked = this.nightOn(); n.disabled = !this.on(); }
+        for (const k of Object.keys(this.SLOTS)) { const c = $id('push-on-' + k), t = $id('push-time-' + k); if (c) { c.checked = this.slotOn(k); c.disabled = !this.on(); } if (t) { t.value = this.slotTime(k); t.disabled = !this.on() || !this.slotOn(k); } }
         const h = $id('push-hint'); if (!h) return;
         let msg = '';
         if (this.oldAddress()) msg = 'التذكيرات تعمل فقط في العنوان الجديد calorie-2cj.pages.dev.';
         else if (!this.supported()) msg = this.isIOS() && !this.standalone() ? 'على آيفون: أضف سُعرة إلى الشاشة الرئيسية أولاً، ثم فعّل التذكيرات من هناك.' : 'هذا المتصفح لا يدعم الإشعارات.';
         else if (Notification.permission === 'denied') msg = 'الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح.';
-        else if (this.on()) msg = 'تصلك حتى والتطبيق مغلق.';
-        else msg = 'تذكير هادئ الساعة 11 مساءً إن لم تسجّل وجباتك.';
+        else if (this.on()) msg = 'تصلك حتى والتطبيق مغلق، ويُتخطّى تذكير الوجبة إن سجّلتها.';
+        else msg = 'أربعة تذكيرات في اليوم، ويُتخطّى تذكير الوجبة إن سجّلتها.';
         h.textContent = msg;
       },
       init() {
@@ -3439,6 +3468,8 @@
     };
     window.Push = Push;
     async function setPushOn(on) { if (on) { const ok = await Push.enable(); if (!ok) Push.paint(); else showToast('فعّلت التذكيرات. ستصلك حتى والتطبيق مغلق.', { icon: 'check' }); } else { await Push.disable(); showToast('أوقفت التذكيرات.', { icon: 'info' }); } }
+    function setPushSlot(k, on) { Push.setSlot(k, { on: !!on }); Push.schedule(true); Push.paint(); }
+    function setPushTime(k, v) { if (!/^\d{2}:\d{2}$/.test(v || '')) return; Push.setSlot(k, { at: v }); Push.schedule(true); showToast('حفظت الوقت.', { icon: 'check', ms: 1800 }); }
     function setPushNight(on) { localStorage.setItem(Push.KEY_NIGHT, on ? '1' : '0'); Push.schedule(true); Push.paint(); }
 
     // ==========================================
@@ -4001,7 +4032,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '16.5.5', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '16.6', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
