@@ -2,17 +2,30 @@
 // google_sub ALWAYS comes from the verified session cookie; any user id in a request body is ignored.
 import { json, readSession } from './auth.js';
 
-export const TYPES = ['meals', 'chats', 'weights', 'settings', 'products', 'recipes'];
+export const TYPES = ['meals', 'chats', 'weights', 'settings', 'products', 'recipes', 'exercises'];
 export const MAX_BATCH = 100;
 export const MAX_RECORD_BYTES = 512 * 1024;
 export const PAGE = 200;
-const RECORD_TABLES = new Set(['meals', 'chats', 'weights', 'products', 'recipes']);
+const RECORD_TABLES = new Set(['meals', 'chats', 'weights', 'products', 'recipes', 'exercises']);
 // Records keep only photo ids: inline image bytes (data URLs) in these fields are dropped server-side.
 const PHOTO_FIELDS = ['image', 'images', 'thumb', 'photo'];
 const isDataUrl = (v) => typeof v === 'string' && v.startsWith('data:');
 const enc = new TextEncoder();
 // Defensive: settings must never carry secrets. Top-level fields with these names are dropped server-side.
 const SECRET_FIELD = /api.?key|token|secret|password|credential|cookie|session/i;
+
+// Tables added after the first migrations are also created at runtime (additive, IF NOT EXISTS), once per isolate,
+// so a pull never fails on a table that a manual migration has not created yet. Same shape as products / recipes.
+const RUNTIME_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS exercises (id TEXT NOT NULL, google_sub TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (google_sub, id))`,
+  `CREATE INDEX IF NOT EXISTS idx_exercises_sub_updated ON exercises (google_sub, updated_at)`,
+];
+let schemaReady = false;
+export async function ensureSyncSchema(db) {
+  if (schemaReady) return;
+  await db.batch(RUNTIME_SCHEMA.map((q) => db.prepare(q)));
+  schemaReady = true;
+}
 
 export async function requireUser(request, env) {
   const u = await readSession(request, env.SESSION_SECRET);
@@ -77,7 +90,7 @@ export function upsertStatement(db, sub, r) {
 // Keyset-paged pull over the six tables, ordered by (updated_at, type, id). Only rows of `sub`.
 // One SELECT per table (D1 rejects a compound SELECT with this many UNION terms), sent together in one D1 batch;
 // the page is the first PAGE + 1 rows of the merged, sorted results — each table contributes at most PAGE + 1.
-const PULL_TABLES = ['chats', 'meals', 'products', 'recipes', 'settings', 'weights'];
+const PULL_TABLES = ['chats', 'exercises', 'meals', 'products', 'recipes', 'settings', 'weights'];
 export function pullStatements(db, sub, since, cursor) {
   let ts = since, ty = '~', id = '';          // '~' sorts after every type name → strictly "after since"
   if (cursor) { ts = cursor.ts; ty = cursor.type; id = cursor.id; }
@@ -101,6 +114,6 @@ export function mergePulled(results) {
 export function encodeCursor(r) { return r.updated_at + ':' + r.type + ':' + r.id; }
 export function decodeCursor(s) {
   if (!s) return null;
-  const m = /^(\d{1,16}):(meals|chats|weights|settings|products|recipes):(.{1,200})$/s.exec(String(s));
+  const m = /^(\d{1,16}):(meals|chats|weights|settings|products|recipes|exercises):(.{1,200})$/s.exec(String(s));
   return m ? { ts: Number(m[1]), type: m[2], id: m[3] } : undefined;
 }

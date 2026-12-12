@@ -23,11 +23,11 @@
   const M = window.Su3rahSyncMerge;
   const META_KEY = 'su3rah_cloud_sync_v1', ARCHIVE_KEY = 'su3rah_cloud_deleted_v1', REPLACED_KEY = 'su3rah_cloud_replaced_v1';
   const ALIAS_KEY = 'su3rah_photo_alias_v1', SECRET_META_KEY = 'su3rah_gemini_key_sync_v1', SECRET_PREV_KEY = 'su3rah_gemini_key_prev_v1';
-  const KEY_WEIGHT = 'su3rah_weight_log', KEY_PRODUCTS = 'su3rah_my_products', KEY_RECIPES = 'su3rah_recipes';
+  const KEY_WEIGHT = 'su3rah_weight_log', KEY_PRODUCTS = 'su3rah_my_products', KEY_RECIPES = 'su3rah_recipes', KEY_EXERCISES = 'su3rah_exercise_log';
   const BATCH = 100, DEBOUNCE_MS = 3000, MAX_BYTES = 512 * 1024, OVERLAP_MS = 24 * 3600e3;
   const TIMEOUT_MS = 10000, PUSH_TIMEOUT_MS = 30000, MAX_PHOTO_REQ = 300 * 1024, PHOTO_TARGET = 150 * 1024;
-  const TYPES = ['meals', 'chats', 'weights', 'settings', 'products', 'recipes'];
-  const LISTS = ['products', 'recipes'];                       // state.x lists synced record by record
+  const TYPES = ['meals', 'chats', 'weights', 'settings', 'products', 'recipes', 'exercises'];
+  const LISTS = ['products', 'recipes', 'exercises'];                       // state.x lists synced record by record
   const TIMEOUT_MSG = 'انتهت مهلة الاتصال، حاول مرة ثانية';
   const TAG = '[su3rah-sync]';
   const $ = (id) => document.getElementById(id);
@@ -36,7 +36,7 @@
   let user = null, all = null, archive = null, replacedStore = null;
   let running = null, again = false, timer = null, applying = false, askedThisSession = false, applyingSecret = false;
   let restoring = null, secretTimer = null;
-  const cache = { meals: new Map(), chats: new Map(), products: new Map(), recipes: new Map() };
+  const cache = { meals: new Map(), chats: new Map(), products: new Map(), recipes: new Map(), exercises: new Map() };
   const S = { lastReport: null, status: '', lastRestore: null, photoLog: [], lastPhotos: null, lastSecrets: null };
 
   // ---------- automatic sync: every 30 s while signed in, online and the app is visible ----------
@@ -163,6 +163,7 @@
     weights: (w) => clean(w),
     products: (p) => { const id = thumbIdOf(p); return clean({ ...p, thumb: undefined, thumbId: id || undefined }); },
     recipes: (r) => { const id = thumbIdOf(r); return clean({ ...r, thumb: undefined, image: undefined, thumbId: id || undefined }); },
+    exercises: (e) => clean(e),
   };
   const settingsPayload = () => clean({ goal: state.goalConfig, userName: state.hasSavedName ? state.userName : undefined, replyLength: typeof replyLength === 'function' ? replyLength() : undefined });
   const key = (type, id) => type + ':' + id;
@@ -214,7 +215,7 @@
     if (state.hasSavedGoal) out.push(mk(m, 'settings', 'settings', settingsPayload(), 0));
     return out;
   }
-  const zero = () => ({ meals: 0, chats: 0, weights: 0, products: 0, recipes: 0 });
+  const zero = () => ({ meals: 0, chats: 0, weights: 0, products: 0, recipes: 0, exercises: 0 });
   const countsOf = (recs) => recs.reduce((a, r) => { if (!r.deleted && r.type !== 'settings') a[r.type]++; return a; }, zero());
 
   // ---------- network ----------
@@ -310,7 +311,7 @@
   async function applyRemote(list, m, mode) {
     const counts = { added: zero(), replaced: zero(), deleted: zero(), settings: 0 };
     if (!list.length) return counts;
-    const by = { meals: [], chats: [], weights: [], settings: [], products: [], recipes: [] };
+    const by = { meals: [], chats: [], weights: [], settings: [], products: [], recipes: [], exercises: [] };
     list.forEach((r) => by[r.type] && by[r.type].push(r));
     applying = true;
     try {
@@ -447,10 +448,10 @@
     cache[type] = new Map((list || []).map((x) => [String(x.id), x]));
     if (changed) await saveArchive();
   }
-  const WATCH = new Set([KEY_MEALS, KEY_CHAT_SESSIONS, KEY_WEIGHT, KEY_GOAL, 'su3rah_username', KEY_TOMBSTONES, KEY_PRODUCTS, KEY_RECIPES]);
+  const WATCH = new Set([KEY_MEALS, KEY_CHAT_SESSIONS, KEY_WEIGHT, KEY_GOAL, 'su3rah_username', KEY_TOMBSTONES, KEY_PRODUCTS, KEY_RECIPES, KEY_EXERCISES]);
   StorageEngine.set = async function (k, value, opts) {
     if (!applying && (k === KEY_MEALS || k === KEY_CHAT_SESSIONS)) { try { await noteList(k === KEY_MEALS ? 'meals' : 'chats', value); } catch (_) {} }
-    if (!applying && (k === KEY_PRODUCTS || k === KEY_RECIPES)) { try { await noteExtra(k === KEY_PRODUCTS ? 'products' : 'recipes', value); } catch (_) {} }
+    if (!applying && (k === KEY_PRODUCTS || k === KEY_RECIPES || k === KEY_EXERCISES)) { try { await noteExtra(k === KEY_PRODUCTS ? 'products' : k === KEY_RECIPES ? 'recipes' : 'exercises', value); } catch (_) {} }
     let prevKey = null;
     if (k === KEY_API_KEY && !applyingSecret) { try { prevKey = String((await StorageEngine.get(KEY_API_KEY, '')) || ''); } catch (_) { prevKey = ''; } }
     const r = await rawSet(k, value, opts);

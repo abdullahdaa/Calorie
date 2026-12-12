@@ -40,6 +40,15 @@ r = await P({ records: [{ type: 'products', id: 'prod_1', updated_at: 20, delete
 const pd = sql("select deleted, payload from products where id='prod_1'")[0];
 t('product soft delete keeps data', pd.deleted === 1 && /حليب المراعي/.test(pd.payload));
 
+// ---- exercises (17.1): synced like products / recipes; the table is also created at runtime ----
+r = await P({ records: [{ type: 'exercises', id: 'ex_1', updated_at: 30, payload: { id: 'ex_1', date: '2026-12-12', kind: 'walk', minutes: 45, kcal: 190 } }] }, ca);
+j = await r.json(); t('push exercises → applied 1', r.status === 200 && j.applied === 1, JSON.stringify(j));
+j = await (await G('?since=25', ca)).json(); t('pull returns the exercise', j.records.length === 1 && j.records[0].type === 'exercises' && j.records[0].payload.kcal === 190, JSON.stringify(j.records));
+j = await (await G('?since=0', cb)).json(); t('user B sees none of A\'s exercises', !j.records.some((x) => x.type === 'exercises'));
+r = await P({ records: [{ type: 'exercises', id: 'ex_1', updated_at: 31, deleted: 1, payload: { id: 'ex_1' } }] }, ca);
+const ed = sql("select deleted, payload from exercises where id='ex_1'")[0]; t('exercise soft delete keeps data', ed.deleted === 1 && /"kcal":190/.test(ed.payload));
+r = await G('?since=0&cursor=' + encodeURIComponent('30:exercises:ex_1'), ca); t('cursor on an exercise row is accepted', r.status === 200);
+
 // ---- photos ----
 const P1 = (body, c, extra) => photo.onRequestPost({ request: req('/api/sync/photo', 'POST', body, c, extra), env });
 const PG = (id, c) => photo.onRequestGet({ request: req('/api/sync/photo?id=' + encodeURIComponent(id), 'GET', null, c), env });

@@ -1,6 +1,6 @@
 // GET /api/sync/pull?since=<ms>&cursor=<opaque>  → this user's records changed after `since`, 200 per page.
 import { json } from '../../_lib/auth.js';
-import { requireUser, pullStatements, mergePulled, encodeCursor, decodeCursor, PAGE } from '../../_lib/sync.js';
+import { requireUser, ensureSyncSchema, pullStatements, mergePulled, encodeCursor, decodeCursor, PAGE } from '../../_lib/sync.js';
 
 export async function onRequestGet({ request, env }) {
   const u = await requireUser(request, env);
@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
   const cursor = decodeCursor(q.get('cursor'));
   if (cursor === undefined) return json({ error: 'invalid_cursor' }, 400);
   let rows;
-  try { rows = mergePulled(await env.DB.batch(pullStatements(env.DB, u.sub, since, cursor))); }
+  try { await ensureSyncSchema(env.DB); rows = mergePulled(await env.DB.batch(pullStatements(env.DB, u.sub, since, cursor))); }
   catch (e) { console.error('[sync] pull failed', e && e.message); return json({ error: 'db_error' }, 500); }
   const has_more = rows.length > PAGE;
   const page = rows.slice(0, PAGE).map((r) => {
