@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.1.0';
+        const BUILD = '17.1.1';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2396,7 +2396,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.1.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.1.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -2614,9 +2614,6 @@
         <div><label class="label" for="exercise-kcal">السعرات من ساعتك</label><input id="exercise-kcal" class="field w-full num" inputmode="decimal" autocomplete="off" placeholder="اختياري" oninput="updateExerciseEstimate()" /></div>
       </div>
       <div id="exercise-estimate" class="tile rounded-2xl p-3 my-3" aria-live="polite"></div>
-      <label class="label">كم نضيف من الحرق لسعرات يومك؟</label>
-      <div id="exercise-share" class="seg mb-2"></div>
-      <p class="text-[11px] text-muted mb-4">حاسبات الحرق والساعات تبالغ عادة، لذلك ننصح بالنصف. وإن كانت خطتك محسوبة على نشاط عالٍ فتمرينك المعتاد داخل فيها أصلاً.</p>
       <div class="flex gap-2">
         <button type="submit" class="btn-primary flex-1 rounded-2xl py-3 font-bold">حفظ</button>
         <button type="button" onclick="hideModal('modal-exercise')" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button>
@@ -4073,7 +4070,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.1.0', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.1.1', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5833,10 +5830,9 @@
       const lastLogged = opts.lastLoggedCard ? `\nآخر بطاقة سُجّلت من المحادثة: «${opts.lastLoggedCard.title}» ومعرّفها في السجل [${opts.lastLoggedCard.mealId}].` : '';
       // ---- سُعرة's own home-dish table: what it is, what changed lately, and full values for dishes named in the conversation ----
       const exLine = (() => { try {
-        const sh = exerciseShare(); const shName = sh === 1 ? 'كل الحرق' : sh === 0.5 ? 'نصف الحرق' : 'لا شيء';
         const L = exerciseList(today);
-        if (!L.length) return `- الرياضة اليوم: لم يسجّل رياضة بعد (ما يضاف من الحرق لهدفه: ${shName}).`;
-        return `- الرياضة اليوم: ${L.map((e) => `${exerciseLabel(e)} (${Math.round(num(e.kcal))} سعرة)`).join('، ')}. حرق ${Math.round(exerciseBurned(today))} سعرة وأُضيف منها ${exerciseBonus(today)} لهدف اليوم (اختياره: ${shName})، والهدف أعلاه يشمل هذه الإضافة.`;
+        if (!L.length) return `- الرياضة اليوم: لم يسجّل رياضة بعد (كل ما يحرقه يضاف لهدف ذلك اليوم).`;
+        return `- الرياضة اليوم: ${L.map((e) => `${exerciseLabel(e)} (${Math.round(num(e.kcal))} سعرة)`).join('، ')}. حرق ${Math.round(exerciseBurned(today))} سعرة وأُضيف كله لهدف اليوم، والهدف أعلاه يشمل هذه الإضافة.`;
       } catch (_) { return ''; } })();
       const homeKnow = (() => { try {
         const tb = homeTable(); if (!tb.length) return '';
@@ -5891,7 +5887,7 @@ ${search ? `- عند الحاجة لمعلومة حديثة أو مصدر أو �
 
 خريطة التطبيق (تعرف مكان كل شيء، وإذا سألك «كيف أفعل كذا» دلّه على مكان الزر بدقة):
 - الشريط السفلي: اللوحة · التقدم · زر «+» (ماذا أكلت) · المدرب · الإعدادات.
-- اللوحة: الحلقات والماكروز، بطاقة «رياضة اليوم» (زر «سجّل رياضة»: مشي، ركض، سباحة، حديد، دراجة، كرة قدم، تمارين منزلية، بالمدة والشدة أو المسافة أو الخطوات أو رقم ساعته؛ يُحسب الحرق من وزنه ويزيد هدف ذلك اليوم بالكل أو النصف أو لا شيء حسب اختياره، والنصف افتراضي لأن تقديرات الحرق تبالغ)، السناك السريع (أضف بضغطة)، ووجبات اليوم (اضغط الوجبة لعرض المكونات والتفاصيل).
+- اللوحة: الحلقات والماكروز، بطاقة «رياضة اليوم» (زر «سجّل رياضة»: مشي، ركض، سباحة، حديد، دراجة، كرة قدم، تمارين منزلية، بالمدة والشدة أو المسافة أو الخطوات أو رقم ساعته؛ يُحسب الحرق من وزنه ويُضاف كل الحرق لهدف ذلك اليوم)، السناك السريع (أضف بضغطة)، ووجبات اليوم (اضغط الوجبة لعرض المكونات والتفاصيل).
 - التقدم: الملخص، السعرات هذا الأسبوع، الوزن، خريطة الالتزام، الإنجازات، التقرير الأسبوعي، الأرشيف.
 - زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض».
 - المدرب: هذه المحادثة، زر الموجة للمكالمة الصوتية، وأيقونة إعدادات المدرب أعلى اليمين، وسجل المحادثات أعلى اليسار.
@@ -6119,7 +6115,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         if (!(est.kcal > 0) || est.kcal > 3000) return { ok: false, error: 'المدة أو المسافة ناقصة أو غير معقولة: اسأل المستخدم سؤالاً واحداً عنها' };
         const d = { kind, intensity, minutes: e.minutes > 0 ? Math.round(e.minutes) : 0, km: e.km > 0 ? r1(e.km) : 0, steps: e.steps > 0 ? Math.round(e.steps) : 0, kcal: est.kcal, manual: e.manualKcal > 0 };
         card = { ...base, title: exerciseLabel(d), data: d };
-        note = `بطاقة رياضة جاهزة: حرق تقريبي ${est.kcal} سعرة، يضاف منها ${Math.round(est.kcal * exerciseShare())} لهدف اليوم بعد ضغط «سجّل»`;
+        note = `بطاقة رياضة جاهزة: حرق تقريبي ${est.kcal} سعرة، تُضاف كلها لهدف اليوم بعد ضغط «سجّل»`;
       }
       else if (type === 'open_screen') {
         const sc = COACH_SCREENS[args.screen]; if (!sc) return { ok: false, error: 'شاشة غير معروفة' };
@@ -7536,7 +7532,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.1.0';
+    const SU3RAH_APP_VERSION = '17.1.1';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
@@ -9129,7 +9125,6 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       { k: 'other', n: 'رياضة أخرى', met: [3.0, 5.0, 8.0] }
     ];
     const EX_LEVELS = ['خفيف', 'متوسط', 'قوي'];
-    const EX_SHARES = [[1, 'الكل'], [0.5, 'النصف'], [0, 'لا شيء']];
     const exKind = (k) => EX_KINDS.find((x) => x.k === k) || EX_KINDS[EX_KINDS.length - 1];
     function exerciseWeight() {
       const s = weightSeries(); if (s.length) return { kg: num(s[s.length - 1].kg), src: 'آخر وزن سجّلته' };
@@ -9148,7 +9143,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const min = num(e.minutes); if (min > 0) return { kcal: Math.round((K.met[lvl] - 1) * kg * min / 60), how: 'حسب المدة والشدة' };
       return { kcal: 0, how: '' };
     }
-    function exerciseShare() { const s = state.x && state.x.exerciseCfg && state.x.exerciseCfg.share; return s === 0 || s === 0.5 || s === 1 ? s : 0.5; }
+    function exerciseShare() { return 1; } // the whole burn is added to the day (his choice, 17.1.1)
     function exerciseList(date) { return ((state.x && state.x.exercises) || []).filter((e) => e && e.date === date).sort((a, b) => num(a.at) - num(b.at)); }
     function exerciseBurned(date) { return exerciseList(date).reduce((a, e) => a + num(e.kcal), 0); }
     function exerciseBonus(date) { return Math.round(exerciseBurned(date) * exerciseShare()); }
@@ -9161,8 +9156,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     function renderExerciseCard() {
       const card = $id('exercise-card'); if (!card) return;
       const date = state.selectedDate; const list = exerciseList(date); const isToday = date === state.todayDate;
-      const burned = Math.round(exerciseBurned(date)); const bonus = exerciseBonus(date); const share = exerciseShare();
-      const shareTxt = share === 1 ? 'كل الحرق' : share === 0.5 ? 'نصف الحرق' : 'لا شيء من الحرق';
+      const burned = Math.round(exerciseBurned(date)); const bonus = exerciseBonus(date);
       const head = `<div class="flex items-center justify-between gap-2"><h3 class="font-bold text-ink flex items-center gap-1.5">${ic('dumbbell', 'text-primary')}${isToday ? 'رياضة اليوم' : 'رياضة هذا اليوم'}</h3>
         <button type="button" onclick="openExerciseModal()" class="chip">${ic('plus')}سجّل رياضة</button></div>`;
       if (!list.length) { card.innerHTML = `${head}<p class="text-xs text-muted mt-2">تمرّنت أو مشيت أو سبحت؟ سجّلها لتزيد سعرات ${isToday ? 'يومك' : 'هذا اليوم'}.</p>`; return; }
@@ -9175,10 +9169,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           <div class="tile rounded-2xl p-3"><p class="text-[11px] text-muted font-bold">حرقت</p><p class="text-xl font-black text-ink num mt-0.5">${burned} <span class="text-xs text-muted">سعرة</span></p></div>
           <div class="tile rounded-2xl p-3"><p class="text-[11px] text-muted font-bold">أُضيف لسعراتك</p><p class="text-xl font-black text-primary num mt-0.5">+${bonus} <span class="text-xs text-muted">سعرة</span></p></div>
         </div>
-        <div class="space-y-1.5 mt-2">${rows}</div>
-        <p class="text-[11px] text-muted mt-2">نضيف ${shareTxt}، وتقدر تغيّرها من «سجّل رياضة».</p>`;
+        <div class="space-y-1.5 mt-2">${rows}</div>`;
     }
-    const ExForm = { id: null, kind: 'walk', intensity: 1, share: 0.5 };
+    const ExForm = { id: null, kind: 'walk', intensity: 1, share: 1 };
     function openExerciseModal(id) {
       const ex = id ? ((state.x.exercises || []).find((e) => String(e.id) === String(id))) : null;
       ExForm.id = ex ? ex.id : null; ExForm.kind = ex ? ex.kind : (ExForm.kind || 'walk'); ExForm.intensity = ex ? num(ex.intensity) : 1; ExForm.share = exerciseShare();
@@ -9194,7 +9187,6 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     function renderExerciseForm() {
       const kinds = $id('exercise-kinds'); if (kinds) kinds.innerHTML = EX_KINDS.map((K) => `<button type="button" class="chip${K.k === ExForm.kind ? ' is-on' : ''}" aria-pressed="${K.k === ExForm.kind}" onclick="setExerciseField('kind','${K.k}')">${K.n}</button>`).join('');
       const lv = $id('exercise-levels'); if (lv) lv.innerHTML = EX_LEVELS.map((n, i) => `<button type="button" class="${i === ExForm.intensity ? 'is-active' : ''}" onclick="setExerciseField('intensity',${i})">${n}</button>`).join('');
-      const sh = $id('exercise-share'); if (sh) sh.innerHTML = EX_SHARES.map(([s, n]) => `<button type="button" class="${s === ExForm.share ? 'is-active' : ''}" onclick="setExerciseField('share',${s})">${n}</button>`).join('');
       const K = exKind(ExForm.kind);
       const dist = $id('exercise-dist-wrap'); if (dist) dist.classList.toggle('hidden', !K.perKm);
       const st = $id('exercise-steps-wrap'); if (st) st.classList.toggle('hidden', !K.steps);
@@ -9221,8 +9213,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         kind: f.kind, intensity: f.intensity, minutes: f.minutes > 0 ? Math.round(f.minutes) : 0, km: f.km > 0 ? r1(f.km) : 0, steps: f.steps > 0 ? Math.round(f.steps) : 0,
         kcal: est.kcal, manual: num(f.manualKcal) > 0, at: old ? old.at : now, updatedAt: now };
       if (old) list[list.indexOf(old)] = rec; else list.push(rec);
-      state.x.exerciseCfg = { ...(state.x.exerciseCfg || {}), share: ExForm.share };
-      await saveX('exercises'); await saveX('exerciseCfg'); haptic(15); try { Push.schedule(); } catch (_) {}
+      await saveX('exercises'); haptic(15); try { Push.schedule(); } catch (_) {}
       hideModal('modal-exercise'); renderApp();
       const add = exerciseBonus(rec.date);
       showToast(add > 0 ? `حرقت ${est.kcal} سعرة · صار هدف اليوم ${targets(rec.date).cal}` : `سُجّلت الرياضة: ${est.kcal} سعرة`, { icon: 'flame' });
