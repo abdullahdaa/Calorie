@@ -83,10 +83,32 @@
         navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) applyUpdate(); });
         const check = () => navigator.serviceWorker.getRegistration().then((r) => (r ? r.update().then(() => r) : null)).catch(() => null);
         window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {}); });
+        // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
+        // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
+        // localStorage / IndexedDB, which this never touches.
+        const BUILD = '16.5.5';
+        const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+        const verify = async () => {
+          try {
+            const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }); if (!res.ok) return;
+            const live = (await res.json()).version;
+            if (!live || !newer(live, BUILD)) return;
+            await check();
+            setTimeout(async () => {
+              if (reloading || busy()) return;
+              const last = Number(sessionStorage.getItem('su3rah_force_update') || 0);
+              if (Date.now() - last < 10 * 60 * 1000) return; // at most once every 10 minutes, so it can never loop
+              sessionStorage.setItem('su3rah_force_update', String(Date.now()));
+              try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.unregister(); } catch (_) {}
+              reload();
+            }, 8000);
+          } catch (_) {}
+        };
+        window.addEventListener('load', () => setTimeout(verify, 1500));
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) return;
           if (window.__su3rahUpdateReady && !busy()) { reload(); return; }
-          check();
+          check(); verify();
         });
         document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('app-host'); if (h) h.textContent = location.hostname; });
         // Settings footer: «تحقق من التحديث».
@@ -2362,7 +2384,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.4 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.5 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -3979,7 +4001,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '16.5.4', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '16.5.5', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
