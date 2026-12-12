@@ -16,11 +16,11 @@ export async function onRequestPost({ request, env }) {
     sent.test = Date.now();
     await env.DB.prepare('UPDATE push_subs SET sent = ? WHERE endpoint = ?').bind(JSON.stringify(sent), s.endpoint).run();
     const status = await sendPush(env, row, {
-      key: 'test', title: 'سُعرة', body: 'هكذا ستصلك تذكيراتي، حتى والتطبيق مغلق.', action: 'open', tag: 'su3rah-test',
+      key: 'test', title: 'سُعرة', body: 'هكذا ستصلك تذكيراتي، حتى والتطبيق مغلق.', action: 'open', tag: 'su3rah-test-' + Date.now(),
     }, { ttl: 120, urgency: 'high' });
     if (status === 404 || status === 410) { await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(s.endpoint).run(); return json({ error: 'subscription_gone' }, 410); }
     if (status >= 300) return json({ error: 'push_rejected', status }, 502);
-    return json({ ok: true });
+    return json({ ok: true, status });
   } catch (e) { console.error('[push] test failed', e && e.message); return json({ error: 'push_unavailable' }, 500); }
 }
 export const onRequest = () => json({ error: 'method_not_allowed' }, 405, { allow: 'POST' });

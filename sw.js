@@ -5,7 +5,7 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v16.5.2';
+const VERSION = 'v16.5.3';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
@@ -144,7 +144,7 @@ self.addEventListener('push', (event) => {
     const opts = {
       body, tag, lang: 'ar', dir: 'rtl',
       icon: './icon-512.png', badge: './badge-96.png',
-      vibrate: [70, 40, 70], renotify: false, timestamp: Date.now(),
+      vibrate: [70, 40, 70], renotify: true, timestamp: Date.now(),
       data: { tag, action: msg.action || 'open', key: msg.key || '', day: msg.day || '' },
     };
     if (msg.action === 'add') opts.actions = [{ action: 'add', title: 'سجّل وجبة' }, { action: 'later', title: 'لاحقاً' }];

@@ -1814,7 +1814,7 @@
           <div class="ui-set-card">
             <label class="ui-set-row" for="push-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="ui-set-name">إشعارات سُعرة<span class="ui-set-sub" id="push-hint"></span></span><span class="switch"><input type="checkbox" id="push-toggle" onchange="setPushOn(this.checked)" aria-label="إشعارات سُعرة" /><span></span></span></label>
             <label class="ui-set-row" for="push-night-toggle"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="ui-set-name">تذكير الساعة 11 مساءً</span><span class="switch"><input type="checkbox" id="push-night-toggle" onchange="setPushNight(this.checked)" aria-label="تذكير الساعة 11 مساءً" /><span></span></span></label>
-            <button type="button" class="ui-set-row" onclick="Push.test()"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span><span class="ui-set-name">جرّب إشعاراً الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" onclick="if (window.Push) Push.test(); else showToast('تعذّر تشغيل فحص الإشعارات. أعد فتح سُعرة.', { icon: 'alert' })"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span><span class="ui-set-name">جرّب إشعاراً الآن</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">الأصوات</p>
           <div class="ui-set-card">
@@ -2333,7 +2333,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.2 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 16.5.3 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
       </div>
     </div>
   </main>
@@ -3168,7 +3168,7 @@
         // A test must appear as a real system notification. An older worker (before 16.5.1) hands it to the page instead,
         // so the page shows it through the worker registration itself.
         if (m.key === 'test') {
-          if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => r.showNotification(m.title || 'سُعرة', { body: m.body || '', tag: 'su3rah-test', lang: 'ar', dir: 'rtl', icon: './icon-512.png', badge: './badge-96.png', vibrate: [70, 40, 70], data: { tag: 'su3rah-test', action: 'open' } })).catch(() => showToast(m.body || '', { icon: 'info' }));
+          if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => r.showNotification(m.title || 'سُعرة', { body: m.body || '', tag: m.tag || ('su3rah-test-' + Date.now()), renotify: true, lang: 'ar', dir: 'rtl', icon: './icon-512.png', badge: './badge-96.png', vibrate: [70, 40, 70], data: { tag: 'su3rah-test', action: 'open' } })).catch(() => showToast(m.body || '', { icon: 'info' }));
           return;
         }
         if (m.key && localStorage.getItem(mark)) return;
@@ -3296,19 +3296,66 @@
           if (res.status === 404) this.enable({ quiet: true }); // the server forgot this device: subscribe again
         } catch (_) {}
       },
+      // «جرّب إشعاراً الآن»: a step-by-step check that always ends with a sheet saying what happened, so nothing fails silently.
+      // It sends two notifications: one drawn by the phone itself, then one through the server (the path real reminders take).
       async test() {
-        if (!this.on()) { const ok = await this.enable(); if (!ok) return; }
+        if (this._testing) return; this._testing = true;
+        showToast('أفحص الإشعارات على هذا الجهاز…', { icon: 'info', ms: 4000 });
+        const T = (p, ms, code) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error(code)), ms))]);
+        const steps = { perm: '–', sw: '–', local: '–', sub: '–', server: '–' };
+        const detail = () => `إذن: ${steps.perm} · خدمة: ${steps.sw} · محلي: ${steps.local} · اشتراك: ${steps.sub} · خادم: ${steps.server}`;
+        const stamp = Date.now();
         try {
-          let sub = await this.subscription();
-          if (!sub) { localStorage.removeItem(this.KEY_ON); const ok = await this.enable(); if (!ok) return; sub = await this.subscription(); }
-          if (!sub) { showToast('تعذّر تفعيل الإشعارات على هذا الجهاز.', { icon: 'alert' }); return; }
+          if (!this.supported()) { steps.perm = 'غير مدعوم'; await this.enable(); return; }
+          let perm = Notification.permission;
+          if (perm === 'default') { try { perm = await T(Notification.requestPermission(), 30000, 'perm_timeout'); } catch (_) { perm = Notification.permission; } }
+          steps.perm = perm === 'granted' ? '✓' : perm;
+          if (perm !== 'granted') {
+            await Ask.notice('الإشعارات غير مسموحة لسُعرة في المتصفح.\nفي أندرويد: اضغط مطولاً على أيقونة سُعرة ← معلومات التطبيق ← الإشعارات، وفعّلها. وإن لم تجد سُعرة هناك فافتح كروم ← الإعدادات ← إعدادات المواقع ← الإشعارات، واسمح لموقع سُعرة.\n\n' + detail());
+            return;
+          }
+          const r = await this.reg();
+          steps.sw = r ? '✓' : '✗';
+          if (!r) throw new Error('no_sw');
+          // 1) Drawn by the phone itself: if this one does not appear, the phone is hiding سُعرة's notifications.
+          try {
+            await T(r.showNotification('سُعرة', { body: 'إشعار تجريبي من هاتفك مباشرة.', tag: 'su3rah-local-' + stamp, renotify: true, lang: 'ar', dir: 'rtl', icon: './icon-512.png', badge: './badge-96.png', vibrate: [70, 40, 70], data: { tag: 'su3rah-local', action: 'open' } }), 6000, 'local_timeout');
+            steps.local = '✓';
+          } catch (e) { steps.local = '✗'; }
+          // 2) Through the server, exactly like the reminders.
+          let sub = null;
+          try { sub = await T(r.pushManager.getSubscription(), 8000, 'sub_timeout'); } catch (_) {}
+          if (!sub) {
+            localStorage.removeItem(this.KEY_ON);
+            try { await T(this.enable({ quiet: true }), 25000, 'enable_timeout'); } catch (_) {}
+            try { sub = await T(r.pushManager.getSubscription(), 8000, 'sub_timeout'); } catch (_) {}
+          }
+          steps.sub = sub ? '✓' : '✗';
+          if (!sub) throw new Error('no_subscription');
           const j = sub.toJSON();
-          const res = await fetch('/api/push/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys && j.keys.auth }) });
-          if (res.status === 429) showToast('أُرسل إشعار تجريبي قبل لحظات.', { icon: 'info' });
-          else if (res.status === 404 || res.status === 410) { localStorage.removeItem(this.KEY_ON); const ok = await this.enable(); if (ok) showToast('جدّدت اشتراك الإشعارات. اضغط «جرّب إشعاراً الآن» مرة أخرى.', { icon: 'info', ms: 5000 }); }
-          else if (!res.ok) { const e = await res.json().catch(() => ({})); showToast(`تعذّر إرسال الإشعار التجريبي (رمز ${e.status || res.status}).`, { icon: 'alert', ms: 6000 }); }
-          else showToast('أرسلت إشعاراً تجريبياً، وسيظهر في أعلى الشاشة خلال ثوانٍ.', { icon: 'check', ms: 5000 });
-        } catch (_) { showToast('تعذّر إرسال الإشعار التجريبي.', { icon: 'alert' }); }
+          const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 15000);
+          let res;
+          try { res = await fetch('/api/push/test', { method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys && j.keys.auth, stamp }) }); }
+          finally { clearTimeout(tm); }
+          const body = await res.json().catch(() => ({}));
+          if (res.status === 404 || res.status === 410) {
+            steps.server = 'اشتراك منتهٍ';
+            localStorage.removeItem(this.KEY_ON);
+            try { await T(this.enable({ quiet: true }), 25000, 'enable_timeout'); } catch (_) {}
+            await Ask.notice('جدّدت اشتراك الإشعارات على هذا الجهاز.\nاضغط «جرّب إشعاراً الآن» مرة أخرى بعد ثوانٍ.\n\n' + detail());
+            return;
+          }
+          if (res.status === 429) { steps.server = 'انتظر'; await Ask.notice('أُرسل إشعار تجريبي قبل لحظات.\nانتظر 20 ثانية ثم جرّب مرة أخرى.\n\n' + detail()); return; }
+          steps.server = res.ok ? '✓ ' + (body.status || res.status) : String(body.status || res.status);
+          if (!res.ok) throw new Error('server_' + (body.status || res.status));
+          if (!this.on()) localStorage.setItem(this.KEY_ON, '1');
+          this.paint();
+          await Ask.notice('أرسلت إشعارين تجريبيين.\nالأول من هاتفك مباشرة، والثاني من الخادم كما ستصلك التذكيرات. اسحب شريط الإشعارات للأسفل لتراهما.\nإن لم يظهر أي منهما فإشعارات سُعرة مخفية في إعدادات الهاتف.\n\n' + detail());
+        } catch (e) {
+          console.warn('[push] test', e && e.message);
+          const code = (e && (e.name === 'AbortError' ? 'timeout' : e.message)) || 'error';
+          await Ask.notice(`تعذّر إكمال تجربة الإشعارات (${code}).\nأرسل لي السطر الأخير كما هو.\n\n` + detail());
+        } finally { this._testing = false; }
       },
       paint() {
         const t = $id('push-toggle'); if (t) t.checked = this.on() && Notification.permission === 'granted';
@@ -3895,7 +3942,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '16.5', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '16.5.3', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,

@@ -27,7 +27,7 @@ async function run(env) {
     await env.DB.prepare('UPDATE push_subs SET sent = ? WHERE endpoint = ?').bind(JSON.stringify(sent), row.endpoint).run();
     for (const it of latest.values()) {
       let status = 0;
-      try { status = await sendPush(env, row, { key: it.key, day: it.day, title: it.title, body: it.body, action: it.action || 'open', tag: 'su3rah-' + it.key }, { ttl: 3 * 3600, urgency: 'high', topic: it.key.slice(0, 32) }); }
+      try { status = await sendPush(env, row, { key: it.key, day: it.day, title: it.title, body: it.body, action: it.action || 'open', tag: 'su3rah-' + it.key + '-' + it.day }, { ttl: 3 * 3600, urgency: 'high', topic: it.key.slice(0, 32) }); }
       catch (e) { console.error('[push] send failed', e && e.message); }
       if (status === 404 || status === 410) { gone++; await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(row.endpoint).run(); break; }
       if (status >= 200 && status < 300) sentCount++;
