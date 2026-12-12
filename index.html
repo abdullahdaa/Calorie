@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.4.0';
+        const BUILD = '17.4.1';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2399,7 +2399,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.4.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.4.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -4073,7 +4073,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.4.0', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.4.1', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5212,7 +5212,7 @@
       document.body.classList.toggle('modal-open', any);
     }
     function showModal(id) { const m = $id(id); m.classList.remove('hidden'); m.classList.add('flex'); syncModalOpen(); }
-    function hideModal(id) { const m = $id(id); m.classList.add('hidden'); m.classList.remove('flex'); syncModalOpen(); }
+    function hideModal(id) { const m = $id(id); m.classList.add('hidden'); m.classList.remove('flex'); syncModalOpen(); try { Draft.touch(); } catch (_) {} }
 
     function openMealModal(from) {
       state.isEditing = false; state.editingMealId = null;
@@ -7294,6 +7294,133 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     // ==========================================
     // BOOTSTRAP
     // ==========================================
+    // ==========================================
+    // 17.4.1 DRAFT KEEPER: an unfinished add (meal form, its question card, the confirmation card, exercise, recipe, product)
+    // survives closing the app for 5 minutes, then the app starts fresh. Device-only (localStorage), never synced.
+    // Saved as you type and the moment the app is hidden; restored once at launch.
+    // ==========================================
+    const DRAFT_MEAL_FIELDS = ['ai-description', 'ai-weight', 'ai-cooking', 'manual-title', 'manual-calories', 'manual-protein', 'manual-carbs', 'manual-fats', 'manual-notes', 'manual-time', 'barcode-manual'];
+    const DRAFT_MODALS = ['modal-add-meal', 'modal-confirm', 'modal-exercise', 'modal-recipe', 'modal-product'];
+    const Draft = {
+      KEY: 'su3rah_draft_v1', TTL: 5 * 60 * 1000, timer: 0, restoring: false,
+      open(id) { const m = $id(id); return !!(m && !m.classList.contains('hidden')); },
+      val(id) { const e = $id(id); return e ? String(e.value || '') : ''; },
+      snap() {
+        const d = { at: Date.now(), date: state.selectedDate, imgs: [], s: {} };
+        const mealOpen = this.open('modal-add-meal') && state.barcodeTarget !== 'product';
+        if (mealOpen) {
+          const f = {}; DRAFT_MEAL_FIELDS.forEach((k) => { f[k] = this.val(k); });
+          const ask = (typeof MealAsk !== 'undefined' && MealAsk.ctx) ? { ...MealAsk.ctx, images: null } : null;
+          const typed = DRAFT_MEAL_FIELDS.some((k) => k !== 'manual-time' && k !== 'ai-cooking' && f[k].trim());
+          if (typed || state.mealImages.length || ask || state.isEditing) d.s.meal = { mode: state.entryMode, editing: state.isEditing ? state.editingMealId : null, f, ask };
+        }
+        if (this.open('modal-confirm') && Confirm.items.length) {
+          d.s.confirm = { title: this.val('confirm-meal-title') || Confirm.title, items: Confirm.items, origin: Confirm.origin, myFood: Confirm.myFood, answered: Confirm.answered || {}, chatCardId: Confirm.chatCardId || null };
+        }
+        if (d.s.meal || d.s.confirm) d.imgs = state.mealImages.slice();
+        if (this.open('modal-exercise')) {
+          const f = { minutes: this.val('exercise-minutes'), km: this.val('exercise-km'), steps: this.val('exercise-steps'), kcal: this.val('exercise-kcal') };
+          if (Object.values(f).some((v) => v.trim()) || ExForm.id) d.s.exercise = { id: ExForm.id, kind: ExForm.kind, intensity: ExForm.intensity, f };
+        }
+        if (this.open('modal-recipe')) {
+          const r = { id: RecipeDraft.id, items: RecipeDraft.items, name: this.val('recipe-name'), text: this.val('recipe-ingredients-text'), weight: this.val('recipe-cooked-weight') };
+          if (r.id || r.items.length || r.name.trim() || r.text.trim()) d.s.recipe = r;
+        }
+        if (this.open('modal-product')) {
+          const form = collectProductForm();
+          if (ProductDraft.id || form.name || form.per100.kcal || form.thumb || form.barcode) d.s.product = { id: ProductDraft.id, form };
+        }
+        return d;
+      },
+      save() {
+        if (this.restoring) return;
+        clearTimeout(this.timer); this.timer = 0;
+        try {
+          const d = this.snap();
+          if (!Object.keys(d.s).length) { localStorage.removeItem(this.KEY); return; }
+          try { localStorage.setItem(this.KEY, JSON.stringify(d)); }
+          catch (_) { d.imgs = []; if (d.s.product) d.s.product.form.thumb = null; localStorage.setItem(this.KEY, JSON.stringify(d)); }   // too big: keep the text, drop the photos
+        } catch (e) { console.warn('[draft] save', e); }
+      },
+      touch() { if (this.restoring) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.save(), 400); },
+      clear() { clearTimeout(this.timer); this.timer = 0; try { localStorage.removeItem(this.KEY); } catch (_) {} },
+      async restore() {
+        let d = null; try { d = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (_) {}
+        if (!d || !d.s || !Object.keys(d.s).length || !(Date.now() - num(d.at) < this.TTL)) { this.clear(); return false; }
+        if (DRAFT_MODALS.some((id) => this.open(id))) return false;   // something is already open (e.g. the «+» shortcut)
+        const s = d.s; let shown = false;
+        this.restoring = true;
+        try {
+          if (d.date && d.date <= state.todayDate && d.date !== state.selectedDate) { state.selectedDate = d.date; renderApp(); }
+          state.mealImages = (d.imgs || []).slice(0, MAX_MEAL_IMAGES); syncImagesState();
+          if (s.meal) {
+            const m = s.meal; const ed = m.editing != null ? state.meals.find((x) => x.id === m.editing) : null;
+            if (m.editing == null || ed) {
+              if (ed) openEditMealModal(safeId(ed.id)); else openMealModal();
+              state.mealImages = (d.imgs || []).slice(0, MAX_MEAL_IMAGES); syncImagesState(); renderImageThumbs();
+              DRAFT_MEAL_FIELDS.forEach((k) => { const e = $id(k); if (e && m.f && m.f[k] != null) e.value = m.f[k]; });
+              setEntryMode(m.mode);
+              if (m.ask && typeof MealAsk !== 'undefined') { MealAsk.ctx = { ...m.ask, images: state.mealImages.slice() }; renderMealAsk(); }
+              shown = true;
+            }
+          }
+          if (s.recipe) {
+            const r = s.recipe;
+            if (!r.id || (state.x.recipes || []).some((x) => x.id === r.id)) {
+              openRecipeEditor(r.id || undefined);
+              RecipeDraft.items = Array.isArray(r.items) ? r.items : [];
+              setVal('recipe-name', r.name || ''); setVal('recipe-ingredients-text', r.text || ''); setVal('recipe-cooked-weight', r.weight || '');
+              renderRecipeDraft(); shown = true;
+            }
+          }
+          if (s.product) {
+            const p = s.product;
+            if (!p.id || (state.x.products || []).some((x) => x.id === p.id)) { openProductEditor(p.id || null); fillProductForm(p.form || {}); shown = true; }
+          }
+          if (s.confirm) {
+            const c = s.confirm;
+            await openConfirm({ title: c.title, items: Array.isArray(c.items) ? c.items : [], origin: c.origin || 'ai', myFood: c.myFood || null });
+            Object.assign(Confirm.answered, c.answered || {}); Confirm.chatCardId = c.chatCardId || null;
+            setVal('confirm-meal-title', c.title || ''); renderConfirm(); shown = true;
+          }
+          if (s.exercise) {
+            const e = s.exercise;
+            if (!e.id || (state.x.exercises || []).some((x) => String(x.id) === String(e.id))) {
+              openExerciseModal(e.id || undefined);
+              ExForm.kind = e.kind || ExForm.kind; ExForm.intensity = num(e.intensity);
+              const f = e.f || {}; setVal('exercise-minutes', f.minutes || ''); setVal('exercise-km', f.km || ''); setVal('exercise-steps', f.steps || ''); setVal('exercise-kcal', f.kcal || '');
+              renderExerciseForm(); shown = true;
+            }
+          }
+        } catch (err) { console.warn('[draft] restore', err); }
+        finally { this.restoring = false; }
+        if (!shown) { this.clear(); return false; }
+        this.save();
+        showToast('أعدناك إلى ما كنت تضيفه قبل قليل', { icon: 'undo', ms: 6000, action: { label: 'ابدأ من جديد', fn: () => this.discard() } });
+        return true;
+      },
+      discard() {
+        this.restoring = true;
+        try {
+          if (this.open('modal-confirm')) closeConfirm();
+          if (this.open('modal-add-meal')) { if (typeof MealAsk !== 'undefined') { MealAsk.ctx = null; renderMealAsk(); } closeMealModal(); }
+          if (this.open('modal-exercise')) hideModal('modal-exercise');
+          if (this.open('modal-recipe')) closeRecipeEditor();
+          if (this.open('modal-product')) closeProductEditor();
+          removeSelectedImage();
+        } catch (_) {}
+        this.restoring = false; this.clear();
+      },
+      init() {
+        document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
+        window.addEventListener('pagehide', () => this.save());
+        const inside = (t) => t && t.closest && DRAFT_MODALS.some((id) => t.closest('#' + id));
+        ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (inside(e.target)) this.touch(); }, true));
+        document.addEventListener('click', (e) => { if (inside(e.target)) this.touch(); }, true);
+      }
+    };
+    Draft.init();
+
     async function bootstrap() {
       const t0 = Date.now();
       state.audioMuted = localStorage.getItem(KEY_AUDIO_MUTED) === '1';
@@ -7389,7 +7516,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       // The old one-field name prompt remains only as a fallback for a returning user whose name is missing.
       setTimeout(() => {
         const intro = window.Su3rahOnb ? window.Su3rahOnb.start() : Promise.resolve(false);
-        intro.then((shown) => { if (!shown && !state.hasSavedName) openNamePrompt(); }).catch(() => { if (!state.hasSavedName) openNamePrompt(); });
+        intro.then((shown) => { if (!shown && !state.hasSavedName) openNamePrompt(); else if (!shown) Draft.restore(); }).catch(() => { if (!state.hasSavedName) openNamePrompt(); });
       }, Math.max(0, 1000 - (Date.now() - t0)));
       if (rescue && (rescue.addedMeals || rescue.addedChats)) setTimeout(() => showToast(`تم استرجاع ${rescue.addedMeals} وجبة و${rescue.addedChats} محادثة من إصدار سابق — يمكنك التراجع من الإعدادات`, { icon: 'shield' }), 1200);
       // ZERO AI requests at startup or while idle (free keys have tiny per-minute quotas): only the cached model lists are
@@ -7532,7 +7659,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.4.0';
+    const SU3RAH_APP_VERSION = '17.4.1';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
