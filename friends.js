@@ -182,7 +182,7 @@
     const fws = (data.followers || []).map((f) => `<div class="fr-row">${av(f)}<div class="fr-main"><div class="fr-name">${esc(f.name)}</div>${handleLine(f.handle)}<div class="fr-small">يرى: ${esc(shareSummary(f.share))}</div></div>
       <button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.editShare('${esc(f.id)}')">ماذا يرى</button></div>`).join('');
     body.innerHTML = `
-      <div class="flex items-center justify-between gap-2 mb-3"><p class="fr-small">حسابك: <b class="text-ink" dir="ltr">@${esc(P.handle)}</b>${P.searchable ? '' : ' · مخفي من البحث'}</p>
+      <div class="flex items-center flex-wrap gap-x-3 gap-y-1 mb-3 pl-12"><p class="fr-small">حسابك: <b class="text-ink" dir="ltr">@${esc(P.handle)}</b>${P.searchable ? '' : ' · مخفي من البحث'}</p>
         <button type="button" class="text-[11px] text-primary font-bold underline underline-offset-4" onclick="Su3rahFriends.editProfile()">تعديل</button></div>
       <div class="fr-search"><svg class="ico"><use href="#i-search"/></svg><input id="fr-q" class="field w-full" type="search" dir="auto" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ابحث باسم الحساب، مثل @khaled" oninput="Su3rahFriends.search(this.value)" enterkeyhint="search" /></div>
       <div id="fr-results"></div>
