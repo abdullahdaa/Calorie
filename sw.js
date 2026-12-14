@@ -5,7 +5,7 @@
  *   Open Food Facts, DeepSeek.
  * - This worker never touches IndexedDB or localStorage. It only deletes its OWN old caches.
  */
-const VERSION = 'v17.5.1';
+const VERSION = 'v17.5.2';
 const SHELL_CACHE = `su3rah-shell-${VERSION}`;
 const RUNTIME_CACHE = `su3rah-runtime-${VERSION}`;
 const OWN_CACHE_PREFIXES = ['su3rah-shell-', 'su3rah-runtime-'];
@@ -22,7 +22,7 @@ const API_HOSTS = ['api.nal.usda.gov', 'world.openfoodfacts.org', 'openfoodfacts
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => Promise.all(SHELL_FILES.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
+      .then((cache) => Promise.all(SHELL_FILES.map((u) => fetch(new Request(u, { cache: 'reload' })).then(plain).then((r) => (r && r.ok ? cache.put(u, r) : null)).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
   // The render-blocking Tailwind script is kept offline too, so a later cold start never waits for the CDN (opaque response → fetch + put).
@@ -61,16 +61,34 @@ async function raceWithCache(event, net, cached) {
   try { const res = await Promise.race([net, new Promise((r) => setTimeout(() => r(null), SHELL_WAIT_MS))]); return res || cached; }
   catch (err) { return cached; }
 }
+// Safari refuses a page that a service worker answers with a redirected response («تعذّر الوصول»), so a copy that came
+// through a redirect is re-wrapped as a plain response before it is stored or served.
+async function plain(res) {
+  if (!res || !res.redirected) return res;
+  const body = await res.blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+// When the network can't be reached and nothing is cached yet, show سُعرة's own small page instead of the browser's error.
+function offlinePage() {
+  const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>سُعرة</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f0e0c;color:#efe6d6;'
+    + 'font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:24px}h1{font-size:22px;margin:0 0 10px}p{opacity:.75;margin:0 0 22px;line-height:1.7}'
+    + 'button{background:#efe6d6;color:#0f0e0c;border:0;border-radius:14px;padding:12px 26px;font-size:16px;font-weight:600}</style></head><body><div>'
+    + '<h1>تعذّر الوصول إلى سُعرة الآن</h1><p>يبدو أن الاتصال بالإنترنت ضعيف أو أن الشبكة تحجب الموقع.<br>جرّب شبكة أخرى (بيانات الجوال أو الواي فاي) ثم أعد المحاولة.</p>'
+    + '<button onclick="location.reload()">إعادة المحاولة</button></div></body></html>';
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
 async function networkFirst(event) {
   const request = event.request;
   const cache = await caches.open(SHELL_CACHE);
-  const cached = (await cache.match('./index.html')) || (await cache.match('./'));
+  const cached = await plain((await cache.match('./index.html')) || (await cache.match('./')));
   // Only the app itself (/ or /index.html) is stored as the cached app page. Other pages (privacy, update) are never
   // stored under that name and never replaced by the cached app page while the network is up.
   const isApp = /\/(index\.html)?$/.test(new URL(request.url).pathname);
-  const net = fetch(request, { cache: 'no-store' }).then((fresh) => { if (isApp && fresh && fresh.ok) cache.put('./index.html', fresh.clone()).catch(() => {}); return fresh; });
-  if (!isApp) { try { return await net; } catch (err) { return cached || Response.error(); } }
-  try { return await raceWithCache(event, net, cached); } catch (err) { return cached || Response.error(); }
+  const net = fetch(request, { cache: 'no-store' }).then(plain).then((fresh) => { if (isApp && fresh && fresh.ok) cache.put('./index.html', fresh.clone()).catch(() => {}); return fresh; });
+  const fallback = () => cached || (request.mode === 'navigate' ? offlinePage() : Response.error());
+  if (!isApp) { try { return await net; } catch (err) { return fallback(); } }
+  try { return await raceWithCache(event, net, cached); } catch (err) { return fallback(); }
 }
 
 // App scripts (sync-client.js …) are network-first: stale-while-revalidate kept serving the OLD script for one extra launch after a deploy,
