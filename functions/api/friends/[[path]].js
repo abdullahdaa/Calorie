@@ -16,7 +16,7 @@
 //  POST /api/friends/challenge-end     { id }
 //  POST /api/friends/challenge-kind    { id, kind:'all' } → either player moves an older challenge to «تقفيل اليوم كله»; its days are re-scored
 //  POST /api/friends/device    { endpoint, nudges } → link this device's push subscription to the account (friend nudges)
-//  POST /api/friends/prefs     { nudges }       → turn friendly friend nudges on or off for this account
+//  POST /api/friends/prefs     { nudges?, captain? } → friendly nudges on/off; whether followers' Captain may read my meals
 //  POST /api/friends/avatar    { data | null }  → set (data URL) or take off your own profile photo
 //  GET  /api/friends/avatar?h=handle&v=         → a profile photo (image bytes); v only busts the cache
 //  POST /api/friends/group          { handles:[2–7], confirm_unfair } → a group challenge (v17.8); each invitee must be connected to you
@@ -78,8 +78,9 @@ async function overview(db, me, q) {
   const groups = await groupsFor(db, me, today);
   let stories = null; try { stories = await storiesOverview(db, me); } catch (e) { console.error('[friends] stories', e && e.message); }
   const pref = await db.prepare('SELECT nudges FROM friend_prefs WHERE google_sub = ?1').bind(me).first();
+  const cpref = await db.prepare('SELECT meals FROM captain_prefs WHERE google_sub = ?1').bind(me).first();
   const dev = await db.prepare('SELECT 1 AS ok FROM push_accounts WHERE google_sub = ?1 LIMIT 1').bind(me).first();
-  return json({ profile: publicProfile(profile), following, followers, requests, challenges, groups, stories, today, prefs: { nudges: pref ? !!pref.nudges : true, device: !!dev } });
+  return json({ profile: publicProfile(profile), following, followers, requests, challenges, groups, stories, today, prefs: { nudges: pref ? !!pref.nudges : true, captain: cpref ? !!cpref.meals : true, device: !!dev } });
 }
 
 // ---------------- profile ----------------
@@ -180,10 +181,17 @@ function mealOut(m, share) {
   const o = { calories: Math.round(Number(m.calories) || 0), time: str(m.time, 12), at: Number(m.eatenAt) || Number(m.createdAt) || 0 };
   if (share.meals) {
     o.title = str(m.title, 120) || 'وجبة';
-    if (Array.isArray(m.breakdown)) o.items = m.breakdown.slice(0, 20).map((x) => ({ name: str(x && (x.name_ar || x.name || x.item || x.food || x.name_en), 80), grams: Math.round(Number(x && (x.grams || x.weight_g || x.weight)) || 0) || undefined, unit: x && x.unit === 'ml' ? 'ml' : undefined, calories: Math.round(Number(x && (x.calories || x.kcal)) || 0) || undefined })).filter((x) => x.name);
+    if (Array.isArray(m.breakdown)) o.items = m.breakdown.slice(0, 20).map((x) => ({ name: str(x && (x.name_ar || x.name || x.item || x.food || x.name_en), 80), grams: Math.round(Number(x && (x.grams || x.weight_g || x.weight)) || 0) || undefined, unit: x && x.unit === 'ml' ? 'ml' : undefined, calories: Math.round(Number(x && (x.calories || x.kcal)) || 0) || undefined, ...(share.macros ? itemMacros(x) : {}) })).filter((x) => x.name);
   }
   if (share.macros) { o.protein = Math.round((Number(m.protein) || 0) * 10) / 10; o.carbs = Math.round((Number(m.carbs) || 0) * 10) / 10; o.fats = Math.round((Number(m.fats) || 0) * 10) / 10; }
   if (share.photos && Array.isArray(m.photoIds)) o.photos = m.photoIds.filter((p) => /^ph_[A-Za-z0-9_-]{6,80}$/.test(p)).slice(0, 4);
+  return o;
+}
+// One item's macros (only when the friend shares macros); missing values stay out.
+function itemMacros(x) {
+  const r = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : undefined; };
+  const o = { protein: r(x && (x.p ?? x.protein)), carbs: r(x && (x.c ?? x.carbs)), fats: r(x && (x.f ?? x.fats ?? x.fat)) };
+  for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
   return o;
 }
 function totalsOut(t, share) {
@@ -203,10 +211,17 @@ async function view(db, me, q) {
   const from = addDays(end, -6);
   const D = await readDays(db, f.owner_sub, from, end);
   const p = await getProfile(db, f.owner_sub);
-  const meals = D.meals.filter((m) => m.date === date).map((m) => mealOut(m, f.share)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  // Asked by the viewer's Captain (for=captain): the owner can turn that off (captain_prefs.meals = 0). Then the Captain gets the
+  // day's totals only, without meal names, items or photos, whatever the follow shares.
+  let share = f.share, captainOff = false;
+  if (q.get('for') === 'captain') {
+    const cp = await db.prepare('SELECT meals FROM captain_prefs WHERE google_sub = ?1').bind(f.owner_sub).first();
+    if (cp && !cp.meals) { captainOff = true; share = { ...f.share, meals: false, photos: false }; }
+  }
+  const meals = D.meals.filter((m) => m.date === date).map((m) => mealOut(m, share)).sort((a, b) => (a.at || 0) - (b.at || 0));
   const exercises = f.share.exercise ? D.exercises.filter((e) => e.date === date).map((e) => ({ kind: str(e.kind, 20), minutes: Math.round(Number(e.minutes) || 0), km: Number(e.km) || 0, steps: Math.round(Number(e.steps) || 0), kcal: Math.round(Number(e.kcal) || 0) })) : [];
   const week = Object.keys(D.days).sort().map((d) => ({ date: d, ...totalsOut(D.days[d], f.share) }));
-  return json({ friend: { id: f.id, ...who(p) }, share: f.share, date, end, day: { ...totalsOut(D.days[date], f.share), meals, exercises }, week });
+  return json({ friend: { id: f.id, ...who(p) }, share, date, end, day: { ...totalsOut(D.days[date], f.share), meals, exercises }, week, ...(captainOff ? { captain_off: true } : {}) });
 }
 
 async function photo(db, me, q) {
@@ -413,10 +428,20 @@ async function device(db, me, b) {
   return json({ ok: true, nudges: b.nudges !== false });
 }
 
+// { nudges } and/or { captain }: each is changed only when sent (older clients send { nudges } alone).
 async function prefs(db, me, b) {
-  const on = b.nudges !== false;
-  await db.prepare(`INSERT INTO friend_prefs (google_sub, nudges, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(google_sub) DO UPDATE SET nudges = excluded.nudges, updated_at = excluded.updated_at`).bind(me, on ? 1 : 0, Date.now()).run();
-  return json({ ok: true, nudges: on });
+  const out = { ok: true };
+  if (b.nudges !== undefined || b.captain === undefined) {
+    const on = b.nudges !== false;
+    await db.prepare(`INSERT INTO friend_prefs (google_sub, nudges, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(google_sub) DO UPDATE SET nudges = excluded.nudges, updated_at = excluded.updated_at`).bind(me, on ? 1 : 0, Date.now()).run();
+    out.nudges = on;
+  }
+  if (b.captain !== undefined) {
+    const on = b.captain !== false;
+    await db.prepare(`INSERT INTO captain_prefs (google_sub, meals, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(google_sub) DO UPDATE SET meals = excluded.meals, updated_at = excluded.updated_at`).bind(me, on ? 1 : 0, Date.now()).run();
+    out.captain = on;
+  }
+  return json(out);
 }
 
 // ---------------- profile photo ----------------
@@ -447,7 +472,7 @@ export async function handle(request, env) {
   if (u.error) return u.error;
   const db = env.DB, me = u.sub, q = url.searchParams;
   // Per-account limits: stop scripts that page through every @handle or spam requests (normal use never comes near these).
-  const LIMITS = { search: [40, 60e3], request: [20, 60e3], challenge: [10, 60e3], avatar: [10, 60e3], profile: [20, 60e3] };
+  const LIMITS = { search: [40, 60e3], request: [20, 60e3], challenge: [10, 60e3], avatar: [10, 60e3], profile: [20, 60e3], group: [10, 60e3], story: [15, 60e3], recipe: [15, 60e3], report: [20, 60e3], mute: [20, 60e3] };
   if (LIMITS[path] && (path === 'search' ? method === 'GET' : method === 'POST')) {
     const rl = rateHit('friends:' + path, me, LIMITS[path][0], LIMITS[path][1]);
     if (!rl.ok) return json({ error: 'rate_limited' }, 429, { 'retry-after': String(rl.retry) });

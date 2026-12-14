@@ -40,7 +40,7 @@ const P = (records, c) => sync.onRequestPost({ request: req('/api/sync/push', 'P
 const img = 'data:image/webp;base64,' + 'U'.repeat(400);
 await P([
   { type: 'settings', id: 'settings', updated_at: 1, payload: { goal: { targetCalories: 2200, proteinRatio: 30, carbsRatio: 40, fatsRatio: 30 }, userName: 'خالد' } },
-  { type: 'meals', id: 'm1', updated_at: 2, payload: { id: 'm1', date: TODAY, time: '08:10', createdAt: 1, title: 'فول وبيض', calories: 520, protein: 30, carbs: 45, fats: 22, photoIds: ['ph_breakfast01'], notes: 'خاص', breakdown: [{ name: 'فول', grams: 200, calories: 220 }] } },
+  { type: 'meals', id: 'm1', updated_at: 2, payload: { id: 'm1', date: TODAY, time: '08:10', createdAt: 1, title: 'فول وبيض', calories: 520, protein: 30, carbs: 45, fats: 22, photoIds: ['ph_breakfast01'], notes: 'خاص', breakdown: [{ name: 'فول', grams: 200, calories: 220, p: 15, c: 30, f: 4 }] } },
   { type: 'meals', id: 'm2', updated_at: 3, payload: { id: 'm2', date: TODAY, time: '14:00', createdAt: 2, title: 'كبسة دجاج', calories: 900, protein: 60, carbs: 100, fats: 25 } },
   { type: 'meals', id: 'm3', updated_at: 4, payload: { id: 'm3', date: Y, title: 'شاورما', calories: 700, protein: 35, carbs: 60, fats: 30 } },
   { type: 'meals', id: 'm4', updated_at: 5, deleted: 1, payload: { id: 'm4', date: TODAY, title: 'محذوفة', calories: 5000 } },
@@ -84,6 +84,20 @@ t('photo ids listed', JSON.stringify(r.j.day.meals[0].photos) === '["ph_breakfas
 r = await GET('/photo?id=' + fid + '&photo=ph_breakfast01', ca); t('A can open B\'s meal photo', r.s === 200 && r.j.data === img);
 r = await GET('/photo?id=' + fid + '&photo=ph_product0001', ca); t('a photo not used by a meal is refused', r.s === 404);
 r = await GET('/photo?id=' + fid + '&photo=ph_breakfast01', cc); t('a stranger cannot open it', r.s === 404);
+
+// v17.9: the Captain's read (for=captain) — full meal list with item amounts and macros, and the owner's switch to stop it
+r = await POST('/share', { id: fid, share: { meals: true, macros: true, exercise: false, photos: true } }, cb);
+r = await GET('/view?id=' + fid + '&date=' + TODAY + '&for=captain', ca);
+t('captain read: meal names and items with amount, kcal and macros', r.j.day.meals[0].title === 'فول وبيض' && r.j.day.meals[0].items[0].grams === 200 && r.j.day.meals[0].items[0].calories === 220 && r.j.day.meals[0].items[0].protein === 15 && r.j.day.meals[0].items[0].fats === 4 && !r.j.captain_off, JSON.stringify(r.j.day.meals[0]));
+r = await GET('?today=' + TODAY, cb); t('captain reading is on by default', r.j.prefs.captain === true && r.j.prefs.nudges === true);
+r = await POST('/prefs', { captain: false }, cb); t('B turns captain reading off', r.s === 200 && r.j.captain === false && r.j.nudges === undefined);
+r = await GET('?today=' + TODAY, cb); t('turning captain off leaves nudges on', r.j.prefs.captain === false && r.j.prefs.nudges === true);
+r = await GET('/view?id=' + fid + '&date=' + TODAY + '&for=captain', ca);
+t('captain read after off: totals only, no names, items or photos', r.j.captain_off === true && r.j.day.kcal === 1420 && r.j.day.meals.every((m) => m.title === undefined && m.items === undefined && m.photos === undefined) && r.j.share.meals === false, JSON.stringify(r.j.day.meals));
+r = await GET('/view?id=' + fid + '&date=' + TODAY, ca); t('the friend page itself still shows what B shares', r.j.day.meals[0].title === 'فول وبيض' && !r.j.captain_off);
+r = await POST('/prefs', { nudges: false }, cb); r = await GET('?today=' + TODAY, cb); t('nudges change alone keeps captain off', r.j.prefs.nudges === false && r.j.prefs.captain === false);
+r = await POST('/prefs', { nudges: true, captain: true }, cb); t('both back on', r.j.nudges === true && r.j.captain === true);
+r = await POST('/share', { id: fid, share: { meals: false, macros: true, exercise: false, photos: true } }, cb);
 r = await GET('/view?id=' + fid, cc); t('a stranger cannot view B', r.s === 404);
 
 r = await GET('?today=' + TODAY, ca);

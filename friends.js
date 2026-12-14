@@ -370,7 +370,7 @@
     if (listTab === 'followers') {
       html = followers.map((f) => {
         const mine = byHandle.get(f.handle);
-        const back = !mine ? `<button type="button" class="btn-primary fr-btn" onclick="Su3rahFriends.request('${esc(f.handle)}', this)">تابِعه</button>`
+        const back = !mine ? `<button type="button" class="btn-primary fr-btn" onclick="Su3rahFriends.request(${jsq(f.handle)}, this)">تابِعه</button>`
           : mine.status === 'pending' ? `<span class="fr-small font-bold">طلبتَ متابعته</span>` : '';
         return `<div class="fr-row">${av(f)}<div class="fr-main"><div class="fr-name">${esc(f.name)}</div>${handleLine(f.handle)}<div class="fr-small">يرى: ${esc(shareSummary(f.share))}</div></div>
           <div class="flex flex-col gap-1.5 items-stretch">${back}<button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.editShare('${esc(f.id)}')">ماذا يرى</button></div></div>`;
@@ -431,6 +431,7 @@
       <p class="fr-small mb-3">حروف إنجليزية وأرقام، ويجوز _ و . — من 3 إلى 20.</p>
       <label class="fr-check"><input id="fr-searchable" type="checkbox" ${P.searchable === false ? '' : 'checked'} /><span><b>يظهر حسابي في البحث</b><small>إن أوقفته، يصل إليك من يعرف اسم حسابك كاملاً فقط.</small></span></label>
       <label class="fr-check"><input type="checkbox" ${p.nudges ? 'checked' : ''} onchange="Su3rahFriends.setNudges(this.checked)" /><span><b>تنبيهات ودّية من أصدقائي</b><small>${p.nudges && !p.device ? 'لتصلك، فعّل التذكيرات في الإعدادات على هذا الجهاز.' : 'تصلك إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وأنت لم تكمل بعد. مرتين في اليوم على الأكثر، بين الظهر والتاسعة والنصف مساءً.'}</small></span></label>
+      <label class="fr-check"><input type="checkbox" ${p.captain === false ? '' : 'checked'} onchange="Su3rahFriends.setCaptain(this.checked)" /><span><b>كابتن سُعرة عند أصدقائي يقرأ وجباتي</b><small>${p.captain === false ? 'متوقف: إذا سأل صديقك كابتنه عن أكلك، يعرف سعرات يومك فقط بلا أسماء الوجبات.' : 'إذا سأل صديقك كابتن سُعرة «شو أكل اليوم؟» يعرض له وجباتك بمكوناتها وكمياتها، في حدود ما تشاركه معه فقط.'}</small></span></label>
       <p id="fr-setup-err" class="text-xs font-bold mb-2" style="color:var(--danger)"></p>
       <div class="flex gap-2 mt-3"><button type="submit" class="btn-primary flex-1 rounded-2xl py-3 font-bold">حفظ</button><button type="button" onclick="Su3rahFriends.close('modal-friend-form')" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button></div>`;
     openForm();
@@ -441,6 +442,21 @@
     if (data) data.prefs = { ...(data.prefs || {}), nudges: !!on };
     if (on) { try { localStorage.removeItem(DEVICE_KEY); } catch (_) {} await linkDevice(); await load(true); }
     toast(on ? 'ستصلك تنبيهات الأصدقاء' : 'أوقفت تنبيهات الأصدقاء', { icon: on ? 'bell' : 'check' });
+  }
+  // Open the friends page, then its settings sheet once the profile has loaded (used by the Captain's «افتح»).
+  async function openSettings() {
+    if (!me) return openFriends();
+    await openFriends();
+    for (let i = 0; i < 40 && !meP(); i++) await new Promise((r) => setTimeout(r, 150));
+    if (meP()) editProfile();
+  }
+  // Whether the Captain of people who follow me may read my meal names and items (server: captain_prefs).
+  async function setCaptain(on) {
+    const j = await api('/prefs', { captain: !!on });
+    if (j.error) { notice(errText(j.error)); await load(true); return; }
+    if (data) data.prefs = { ...(data.prefs || {}), captain: !!on };
+    if (form && form.kind === 'profile') { const box = document.querySelector('#frf-body input[onchange*="setCaptain"]'); const sm = box && box.parentElement.querySelector('small'); if (sm) sm.textContent = on ? 'إذا سأل صديقك كابتن سُعرة «شو أكل اليوم؟» يعرض له وجباتك بمكوناتها وكمياتها، في حدود ما تشاركه معه فقط.' : 'متوقف: إذا سأل صديقك كابتنه عن أكلك، يعرف سعرات يومك فقط بلا أسماء الوجبات.'; }
+    toast(on ? 'كابتن أصدقائك يستطيع قراءة وجباتك' : 'أوقفت قراءة كابتن أصدقائك لوجباتك', { icon: 'check' });
   }
   // «غيّر الاسم»: close the friends screens and open الإعدادات ← الحساب, where the name lives.
   function openAccount() {
@@ -970,18 +986,23 @@
     const f = hits[0];
     const t = today(), d = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? date : date === 'yesterday' ? shift(t, -1) : t;
     if (d > t) return { error: 'future' };
-    const j = await api('/view?id=' + encodeURIComponent(f.id) + '&date=' + d);
+    const j = await api('/view?id=' + encodeURIComponent(f.id) + '&date=' + d + '&for=captain');
     if (j.error) return { error: j.error === 'not_found' ? 'not_shared' : j.error };
     const sh = j.share || {}, D = j.day || {};
+    const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
     const out = { friend: { handle: f.handle, name: f.name }, date: j.date, shares: { meals: !!sh.meals, macros: !!sh.macros, exercise: !!sh.exercise },
       day: { kcal: n0(D.kcal), target: n0(D.target), meals_count: (D.meals || []).length } };
-    if (sh.macros) Object.assign(out.day, { protein: n0(D.p), carbs: n0(D.c), fats: n0(D.f), protein_target: n0(D.tp), carbs_target: n0(D.tc), fats_target: n0(D.tf) });
-    if (sh.exercise && D.burn) out.day.exercise_kcal = n0(D.burn);
-    // Meal names and ingredients only when the friend shares them; otherwise calories per meal and nothing else.
+    if (sh.macros) Object.assign(out.day, { protein_g: r1(D.p), carbs_g: r1(D.c), fat_g: r1(D.f), protein_target_g: n0(D.tp), carbs_target_g: n0(D.tc), fat_target_g: n0(D.tf) });
+    if (sh.exercise) { if (D.burn) out.day.exercise_kcal = n0(D.burn); if ((D.exercises || []).length) out.day.exercises = D.exercises.map((e) => ({ kind: e.kind, minutes: e.minutes || undefined, km: e.km || undefined, steps: e.steps || undefined, kcal: e.kcal })); }
+    // The full meal list (name, time, each item with its amount and calories, and macros when shared) only when the friend
+    // shares meals and hasn't turned Captain reading off; otherwise calories per meal and nothing else.
     out.day.meals = (D.meals || []).map((m, i) => sh.meals
-      ? { title: m.title, time: m.time || '', kcal: n0(m.calories), items: (m.items || []).map((x) => x.name + (x.grams ? ' ' + n0(x.grams) + 'g' : '')), ...(sh.macros ? { p: m.protein, c: m.carbs, f: m.fats } : {}) }
-      : { title: 'وجبة ' + (i + 1), kcal: n0(m.calories) });
-    if (!sh.meals) out.note = 'meals_not_shared';
+      ? { title: m.title, time: m.time || '', kcal: n0(m.calories), ...(sh.macros ? { protein_g: r1(m.protein), carbs_g: r1(m.carbs), fat_g: r1(m.fats) } : {}),
+          items: (m.items || []).map((x) => ({ name: x.name, ...(x.grams ? { amount: n0(x.grams), unit: x.unit === 'ml' ? 'مل' : 'جم' } : {}), ...(x.calories ? { kcal: n0(x.calories) } : {}),
+            ...(sh.macros && x.protein != null ? { protein_g: x.protein } : {}), ...(sh.macros && x.carbs != null ? { carbs_g: x.carbs } : {}), ...(sh.macros && x.fats != null ? { fat_g: x.fats } : {}) })) }
+      : { title: 'وجبة ' + (i + 1), time: m.time || '', kcal: n0(m.calories) });
+    if (j.captain_off) out.note = 'captain_off';
+    else if (!sh.meals) out.note = 'meals_not_shared';
     return out;
   }
 
@@ -1033,7 +1054,7 @@
   setTimeout(() => { if (pendingQ && !me) { notice('صديقك أرسل لك اسم حسابه ' + pendingQ + ' في سُعرة.\nسجّل الدخول بجوجل، ثم أبحث لك عنه.'); try { window.openSignIn(); } catch (_) {} } }, 2500);
 
   window.Su3rahFriends = {
-    open: (q) => openFriends(q), close, back, lists, listTab: setListTab, setNudges, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
+    open: (q) => openFriends(q), close, back, lists, listTab: setListTab, setNudges, setCaptain, openSettings, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
     view: (id, date, end) => openView(id, date, end), challenge: challengeForm, challengeAnswer, challengeEnd, convertChallenge, pickDay,
     editPhoto, removePhoto, syncName, paintMe, openAccount,
     groupForm, groupCount, groupAnswer, groupLeave, pickGDay,

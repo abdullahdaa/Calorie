@@ -24,6 +24,8 @@ export const FRIEND_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_push_accounts_sub ON push_accounts (google_sub)`,
   // Per-account choice for friend nudges (no row = on), and which nudge was sent to whom on which day (at most once).
   `CREATE TABLE IF NOT EXISTS friend_prefs (google_sub TEXT PRIMARY KEY, nudges INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)`,
+  // Whether the Captain of the people who follow me may read my meal names and items (v17.9). No row = allowed.
+  `CREATE TABLE IF NOT EXISTS captain_prefs (google_sub TEXT PRIMARY KEY, meals INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)`,
   // Profile photo (v17.7): one small image per account, chosen by its owner. Shown to signed-in users next to the @handle.
   `CREATE TABLE IF NOT EXISTS avatars (google_sub TEXT PRIMARY KEY, data TEXT NOT NULL, v INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   // Group challenges (v17.8): one owner invites 2–7 friends; everyone is scored against their own goal, like the two-person kind.

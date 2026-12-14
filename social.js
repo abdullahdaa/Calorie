@@ -12,6 +12,8 @@
   const $ = (id) => document.getElementById(id);
   const K = () => (window.Su3rahFriends && window.Su3rahFriends._kit) || null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A string argument inside onclick="…": JSON-quote it, then escape for the attribute (esc alone can be undone by the browser).
+  const jsq = (s) => esc(JSON.stringify(String(s == null ? '' : s)));
   const n0 = (v) => Math.round(Number(v) || 0);
   const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
   const AUD = { friends: 'أصدقائي', public: 'الكل' };
@@ -143,7 +145,7 @@
   }
   const macroLine = (s) => s ? `<span class="soc-macro"><b dir="ltr">${n0(s.kcal)}</b> سعرة · بروتين <b dir="ltr">${n0(s.p)}</b> · كارب <b dir="ltr">${n0(s.c)}</b> · دهون <b dir="ltr">${n0(s.f)}</b></span>` : '';
   function recipeCard(r, showAuthor) {
-    return `<div class="soc-rc" role="button" tabindex="0" onclick="Su3rahSocial.recipe('${esc(r.id)}')" onkeydown="if(event.key==='Enter')this.click()">
+    return `<div class="soc-rc" role="button" tabindex="0" onclick="Su3rahSocial.recipe(${jsq(r.id)})" onkeydown="if(event.key==='Enter')this.click()">
       <span class="soc-th"><svg class="ico"><use href="#i-chef"/></svg>${r.photo ? `<img src="${photoUrl('recipe', r.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <div class="fr-main"><div class="fr-name">${esc(r.title)}</div>
         <div class="fr-small">${showAuthor !== false ? (r.mine ? 'أنت' : esc(r.author.name)) + ' · ' : ''}${ago(r.at)} · ${audChip(r.audience, r.mine)}${r.hidden ? ' · <span style="color:var(--danger)">مخفية بعد بلاغات</span>' : ''}</div>
@@ -414,7 +416,7 @@
     if (j.error) { k.notice(k.errText(j.error)); return; }
     k.setForm({ kind: 'custom', submit: () => k.closeForm() });
     $('frf-body').innerHTML = `<h3 class="font-bold text-lg text-ink mb-1">من أخفيت منشوراتهم</h3><p class="text-xs text-muted mb-3">لا ترى ستورياتهم ولا وصفاتهم. لا يعرفون بذلك.</p>
-      ${(j.muted || []).map((p) => `<div class="fr-row">${k.av(p)}<div class="fr-main"><div class="fr-name">${esc(p.name)}</div><div class="fr-sub">@${esc(p.handle)}</div></div><button type="button" class="btn-ghost fr-btn" onclick="Su3rahSocial.unmute('${esc(p.handle)}')">أظهرها</button></div>`).join('') || `<p class="fr-empty">لم تخفِ منشورات أحد.</p>`}
+      ${(j.muted || []).map((p) => `<div class="fr-row">${k.av(p)}<div class="fr-main"><div class="fr-name">${esc(p.name)}</div><div class="fr-sub">@${esc(p.handle)}</div></div><button type="button" class="btn-ghost fr-btn" onclick="Su3rahSocial.unmute(${jsq(p.handle)})">أظهرها</button></div>`).join('') || `<p class="fr-empty">لم تخفِ منشورات أحد.</p>`}
       <button type="submit" class="btn-ghost w-full rounded-2xl py-3 font-bold mt-3">تم</button>`;
     k.openForm();
   }
@@ -463,7 +465,7 @@
     $('modal-soc-recipe-title').textContent = r.title;
     $('modal-soc-recipe-act').innerHTML = r.mine
       ? `<button type="button" class="icon-btn !w-10 !h-10" aria-label="عدّل الوصفة" onclick="Su3rahSocial.editRecipe()"><svg class="ico"><use href="#i-pencil"/></svg></button>`
-      : `<button type="button" class="icon-btn !w-10 !h-10" aria-label="خيارات" onclick="Su3rahSocial.postMenu('recipe', '${esc(r.id)}')"><svg class="ico"><use href="#i-more"/></svg></button>`;
+      : `<button type="button" class="icon-btn !w-10 !h-10" aria-label="خيارات" onclick="Su3rahSocial.postMenu('recipe', ${jsq(r.id)})"><svg class="ico"><use href="#i-more"/></svg></button>`;
     const s = r.perServing || {}, t = r.total || {};
     const saved = ((typeof state !== 'undefined' && state.x && state.x.recipes) || []).some((x) => x.sharedFrom === r.id);
     $('soc-r-body').innerHTML = `${r.photo ? `<div class="soc-hero-img"><img src="${photoUrl('recipe', r.id)}" alt="${esc(r.title)}" onerror="this.parentNode.remove()"></div>` : ''}
@@ -557,7 +559,7 @@
     const d = PD; if (!d) return;
     const list = myRecipes();
     const pickHtml = d.edit ? '' : list.length
-      ? `<p class="label">من وصفاتي</p><div class="soc-pick">${list.map((x) => `<label class="fr-check" style="align-items:center"><input type="radio" name="soc-pick" ${x.id === d.pick ? 'checked' : ''} onchange="Su3rahSocial.pick('${esc(x.id)}')" /><span class="fr-main"><b>${esc(x.name)}</b><small><span dir="ltr">${n0(x.per100 && x.per100.kcal)}</span> سعرة لكل 100 جم · ${(x.items || []).length} مكونات</small></span></label>`).join('')}</div>
+      ? `<p class="label">من وصفاتي</p><div class="soc-pick">${list.map((x) => `<label class="fr-check" style="align-items:center"><input type="radio" name="soc-pick" ${x.id === d.pick ? 'checked' : ''} onchange="Su3rahSocial.pick(${jsq(x.id)})" /><span class="fr-main"><b>${esc(x.name)}</b><small><span dir="ltr">${n0(x.per100 && x.per100.kcal)}</span> سعرة لكل 100 جم · ${(x.items || []).length} مكونات</small></span></label>`).join('')}</div>
          <button type="button" class="fr-link" style="margin-top:-.2rem" onclick="Su3rahSocial.newRecipe()">+ أنشئ وصفة جديدة في وصفاتي</button>`
       : `<p class="fr-empty mb-3">الوصفة تُنشر من «وصفاتي» لتكون أرقامها محسوبة من المكونات. أنشئ وصفتك الأولى: اكتب مكوناتها بالجرامات، ثم ارجع هنا.</p>
          <button type="button" class="btn-primary w-full rounded-2xl py-3 font-bold mb-2" onclick="Su3rahSocial.newRecipe()">أنشئ وصفة</button>`;
