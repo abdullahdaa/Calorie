@@ -70,6 +70,7 @@
   .msg-u { align-self:flex-end; max-width:85%; background:var(--acc); color:#190C06; border-radius:20px 20px 6px 20px; padding:.55rem .85rem; white-space:pre-wrap; word-wrap:break-word; margin:.35rem 0; }
   .msg-m { align-self:stretch; padding:.2rem .1rem .6rem; word-wrap:break-word; border-bottom:1px solid #2d1d12; }
   .msg-m p { margin:.25rem 0; } .msg-m ul, .msg-m ol { margin:.25rem 0; padding-inline-start:1.2rem; } .msg-m h4 { margin:.6rem 0 .2rem; font-size:1rem; color:var(--acc); }
+  .mdt { margin:.4rem 0; font-size:.88rem; } .mdt th { text-align:start; color:var(--acc); padding:.3rem .2rem; border-bottom:1px solid var(--line); }
   .msg-who { font-size:.72rem; color:var(--mut); }
   .robar { position:fixed; inset-inline:0; bottom:0; padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); background:linear-gradient(transparent, var(--bg) 35%); text-align:center; }
   .robar span { display:inline-block; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:.45rem 1rem; font-size:.82rem; color:var(--mut); }
@@ -254,7 +255,7 @@
     show(
       top('حساب مستخدم'),
       el('div', { class: 'uhead' }, el('div', { class: 'avatar' }, (name.trim()[0] || '؟')),
-        el('div', { style: 'min-width:0' }, el('div', { class: 'nm' }, name), el('div', { class: 'mut', style: 'overflow-wrap:anywhere' }, (d.handle ? '@' + d.handle + ' · ' : '') + (a.email || '')),
+        el('div', { style: 'min-width:0' }, el('div', { class: 'nm' }, name), el('div', { class: 'mut', style: 'overflow-wrap:anywhere' }, d.handle ? el('bdi', { dir: 'ltr' }, '@' + d.handle) : null, d.handle && a.email ? ' · ' : '', a.email ? el('bdi', { dir: 'ltr' }, a.email) : ''),
           el('div', { class: 'chips' }, g ? el('span', { class: 'chip acc' }, (g.label || 'خطته') + ' · ' + num(g.calories) + ' سعرة') : el('span', { class: 'chip' }, 'بدون خطة محفوظة'),
             el('span', { class: 'chip' }, 'انضم ' + fmtTime(a.created_at).split('،')[0]), el('span', { class: 'chip' }, 'آخر استخدام ' + fmtTime(a.last_seen))))),
       el('div', { class: 'tiles' },
@@ -293,7 +294,13 @@
       if ((m = t.match(/^[-*•]\s+(.*)$/))) { if (!list || list.tagName !== 'UL') { list = el('ul'); box.append(list); } list.append(el('li', null, ...inline(m[1]))); return; }
       if ((m = t.match(/^\d+[.)]\s+(.*)$/))) { if (!list || list.tagName !== 'OL') { list = el('ol'); box.append(list); } list.append(el('li', null, ...inline(m[1]))); return; }
       if (/^\|?[\s:-]+\|[\s|:-]*$/.test(t)) return;
-      list = null; box.append(el('p', null, ...inline(t.replace(/^\||\|$/g, '').replace(/\s*\|\s*/g, ' · '))));
+      if (/^\|.*\|$/.test(t)) {
+        const cells = t.slice(1, -1).split('|').map((x) => x.trim());
+        if (!list || list.tagName !== 'TABLE') { list = el('table', { class: 'mdt' }); box.append(list); list.append(el('tr', null, ...cells.map((x) => el('th', null, ...inline(x))))); }
+        else list.append(el('tr', null, ...cells.map((x) => el('td', null, ...inline(x)))));
+        return;
+      }
+      list = null; box.append(el('p', null, ...inline(t)));
     });
     return box;
   }
@@ -358,7 +365,7 @@
     const w = d.weights || [];
     show(top('السجل'), ro(),
       w.length ? el('div', { class: 'mcard' }, el('div', { class: 'r1' }, el('span', { class: 'ttl' }, 'الوزن'), el('span', { class: 'kc' }, w[0].kg + ' كغ')),
-        el('div', { class: 'mut', style: 'font-size:.82rem' }, w.slice(0, 8).map((x) => x.kg + ' (' + x.date.slice(5) + ')').join(' · '))) : null,
+        el('div', { class: 'mut', style: 'font-size:.82rem' }, w.slice(0, 8).map((x) => x.kg + ' كغ يوم ' + Number(x.date.slice(8)) + '/' + Number(x.date.slice(5, 7))).join(' · '))) : null,
       d.days.length ? el('div', null, ...d.days.map((day) => {
         const pct = Math.min(100, day.calories / tgt * 100);
         return el('button', { class: 'dayrow', onclick: () => go(() => dayPage(qs, day.date)) },
