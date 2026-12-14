@@ -5903,6 +5903,16 @@
         const parts = [`- حسابه في الأصدقاء: @${fd.profile.handle}، يتابع ${(fd.following || []).filter((f) => f.status === 'active').length} ويتابعه ${(fd.followers || []).length}.`];
         if (fl.length) parts.push(`- أصدقاؤه اليوم (مما يشاركونه فقط): ${fl.join('؛ ')}.`);
         if (ch.length) parts.push(`- تحديات الأسبوع: ${ch.join('؛ ')}.`);
+        const gr = (fd.groups || []).filter((g) => g.status !== 'cancelled').slice(0, 3).map((g) => {
+          const pl = (g.members || []).filter((m) => m.status === 'joined').sort((a, b) => b.points - a.points).map((m) => `${m.me ? 'هو' : m.name} ${m.points}`).join('، ');
+          return g.my_status === 'invited' ? `دعوة لتحدٍّ جماعي من ${g.owner && g.owner.name}${g.can_join ? ' (يستطيع الانضمام من صفحة الأصدقاء)' : ''}` : `تحدٍّ جماعي ${g.status === 'ended' ? 'انتهى' : g.status === 'pending' ? 'بانتظار الانضمام' : 'قائم'}: ${pl || 'لا نقاط بعد'}`;
+        });
+        if (gr.length) parts.push(`- التحديات الجماعية: ${gr.join('؛ ')}.`);
+        const st = fd.stories || {};
+        const newSt = (st.friends || []).filter((g) => g.unseen).map((g) => g.name).slice(0, 6);
+        if ((st.mine || []).length || newSt.length) parts.push(`- الستوريات: له ${(st.mine || []).length} قصة قائمة الآن${(st.mine || []).length ? ` (شاهدها ${(st.mine || []).reduce((a, x) => a + (x.views || 0), 0)})` : ''}${newSt.length ? `؛ قصص جديدة لم يشاهدها من: ${newSt.join('، ')}` : ''}.`);
+        const rf = (window.Su3rahSocial && Su3rahSocial.cachedFeed && Su3rahSocial.cachedFeed()) || [];
+        if (rf.length) parts.push(`- آخر الوصفات المنشورة له ولأصدقائه: ${rf.slice(0, 5).map((r) => `${r.title} (${r.mine ? 'وصفته' : r.author.name}، ${Math.round(num(r.perServing && r.perServing.kcal))} سعرة للحصة)`).join('؛ ')}.`);
         return parts.join('\n');
       } catch (_) { return ''; } })();
       const homeKnow = (() => { try {
@@ -5961,7 +5971,7 @@ ${search ? `- عند الحاجة لمعلومة حديثة أو مصدر أو �
 - الشريط السفلي: اللوحة · التقدم · زر «+» (ماذا أكلت) · المدرب · الإعدادات.
 - اللوحة: الحلقات والماكروز، بطاقة «رياضة اليوم» (زر «سجّل رياضة»: مشي، ركض، سباحة، حديد، دراجة، كرة قدم، تمارين منزلية، بالمدة والشدة أو المسافة أو الخطوات أو رقم ساعته؛ يُحسب الحرق من وزنه ويُضاف كل الحرق لهدف ذلك اليوم)، السناك السريع (أضف بضغطة)، ووجبات اليوم (اضغط الوجبة لعرض المكونات والتفاصيل).
 - التقدم: الملخص، السعرات هذا الأسبوع، الوزن، خريطة الالتزام، الإنجازات، التقرير الأسبوعي، الأرشيف.
-- الأصدقاء: أيقونة الشخص مع علامة + أعلى الشاشة بجانب صورة الحساب (تحتاج تسجيل الدخول بجوجل). تفتح صفحة كاملة داخل التطبيق برأسها وزر الرجوع «›» (وزر الرجوع في الجوال يرجع أيضاً). أعلاها بطاقته: صورته واسمه واسم حسابه، وتحتها «يتابعونني» و«أتابعهم» بعددهما، والضغط على أي منهما يفتح صفحة القائمتين؛ ثم البحث، ثم طلبات المتابعة، ثم «أصدقائي» (من يتابعهم، والضغط على صديق يفتح بروفايله: صورته، تحديه معه، يومه وأسبوعه ووجباته، وماذا يرى منه)، ثم «التحديات». اسمه وصورته الشخصية من الإعدادات ← الحساب (الصورة: يضغط الدائرة ويختار صورة، أو من إعدادات الأصدقاء بالترس أعلى صفحة الأصدقاء، وفيها أيضاً اسم الحساب والظهور في البحث والتنبيهات الودّية)، ويراهما أصدقاؤه. يختار اسم حساب، ويبحث عن صديقه باسم حسابه ويطلب متابعته، أو يرسل له اسم حسابه. الصديق يوافق ويختار ما يشاركه: السعرات وهدف اليوم دائماً، والوجبات والماكروز والرياضة والصور باختياره، والملاحظات لا تُشارك أبداً. التحديات أسبوعية «تقفيل اليوم كله» (السعرات والبروتين والكارب والدهون قريبة من هدفه): من يقفّل يومه كله يكسب نقطة اليوم، وإن ما قفّل أحد يكسبها الأقرب لهدفه عند نهاية اليوم، وكل واحد يُحسب بنسبة من هدفه هو. القرب يُحسب لكل هدف على حدة، فمن قفّل سعراته وأغلبها دهون يأخذ درجة منخفضة. إن كان الفرق بين هدفيهما 500 سعرة أو أكثر فالحساب أدق: يكسب اليوم الأدق في الوصول لهدفه بالنسبة حتى لو قفّلا الاثنان. وإن كان ألف سعرة أو أكثر يُنبَّه قبل الإرسال وعلى البطاقة أن التحدي غير عادل. يضغط نقطة أي يوم في التحدي ليرى حكمه، وسطر الحكم يكتبه Gemini عن من يومه أفضل ولماذا، لكن النقاط من الحساب نفسه عند الاثنين. التحدي القديم (سعرات أو بروتين أو الاثنين) عليه زر «حوّله إلى تقفيل اليوم كله» يراجع كل أيامه بالحساب الجديد، فالأيام التي ما فاز فيها أحد تذهب للأفضل. وتنبيهات ودّية تصله إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وهو لم يكمل بعد، يشغّلها أو يوقفها من إعدادات الأصدقاء (الترس)، وتحتاج تفعيل التذكيرات على جهازه. اعتمد فقط على ما في بياناته أدناه عن أصدقائه، ولا تخترع أرقامهم.
+- الأصدقاء: أيقونة الشخص مع علامة + أعلى الشاشة بجانب صورة الحساب (تحتاج تسجيل الدخول بجوجل). تفتح صفحة كاملة داخل التطبيق برأسها وزر الرجوع «›» (وزر الرجوع في الجوال يرجع أيضاً). أعلاها بطاقته: صورته واسمه واسم حسابه، وتحتها «يتابعونني» و«أتابعهم» بعددهما، والضغط على أي منهما يفتح صفحة القائمتين؛ ثم البحث، ثم طلبات المتابعة، ثم «أصدقائي» (من يتابعهم، والضغط على صديق يفتح بروفايله: صورته، تحديه معه، يومه وأسبوعه ووجباته، وماذا يرى منه)، ثم «التحديات». اسمه وصورته الشخصية من الإعدادات ← الحساب (الصورة: يضغط الدائرة ويختار صورة، أو من إعدادات الأصدقاء بالترس أعلى صفحة الأصدقاء، وفيها أيضاً اسم الحساب والظهور في البحث والتنبيهات الودّية)، ويراهما أصدقاؤه. يختار اسم حساب، ويبحث عن صديقه باسم حسابه ويطلب متابعته، أو يرسل له اسم حسابه. الصديق يوافق ويختار ما يشاركه: السعرات وهدف اليوم دائماً، والوجبات والماكروز والرياضة والصور باختياره، والملاحظات لا تُشارك أبداً. التحديات أسبوعية «تقفيل اليوم كله» (السعرات والبروتين والكارب والدهون قريبة من هدفه): من يقفّل يومه كله يكسب نقطة اليوم، وإن ما قفّل أحد يكسبها الأقرب لهدفه عند نهاية اليوم، وكل واحد يُحسب بنسبة من هدفه هو. القرب يُحسب لكل هدف على حدة، فمن قفّل سعراته وأغلبها دهون يأخذ درجة منخفضة. إن كان الفرق بين هدفيهما 500 سعرة أو أكثر فالحساب أدق: يكسب اليوم الأدق في الوصول لهدفه بالنسبة حتى لو قفّلا الاثنان. وإن كان ألف سعرة أو أكثر يُنبَّه قبل الإرسال وعلى البطاقة أن التحدي غير عادل. يضغط نقطة أي يوم في التحدي ليرى حكمه، وسطر الحكم يكتبه Gemini عن من يومه أفضل ولماذا، لكن النقاط من الحساب نفسه عند الاثنين. التحدي القديم (سعرات أو بروتين أو الاثنين) عليه زر «حوّله إلى تقفيل اليوم كله» يراجع كل أيامه بالحساب الجديد، فالأيام التي ما فاز فيها أحد تذهب للأفضل. وتنبيهات ودّية تصله إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وهو لم يكمل بعد، يشغّلها أو يوقفها من إعدادات الأصدقاء (الترس)، وتحتاج تفعيل التذكيرات على جهازه. التحدي الجماعي (17.8): زر «تحدٍّ جماعي مع أكثر من صديق» في قسم التحديات، يختار من 2 إلى 7 ممن يتابعهم أو يتابعونه، أسبوع «تقفيل اليوم كله» بنفس الحساب العادل (كل واحد على هدفه، والقرب إن ما قفّل أحد، وحساب أدق إن كان الفرق بين أعلى هدف وأقله 500 أو أكثر، وتنبيه عدم العدالة عند ألف أو أكثر)، يبدأ يوم ينضم أول واحد، ومن يتأخر ينضم في أول 3 أيام، وترتيب بالنقاط ونقاط لكل يوم، والمشاركون يرون النسب والنقاط فقط لا ما أكل. الستوريات (17.8): صف دوائر تحت بطاقته أعلى صفحة الأصدقاء؛ «قصتك» مع علامة + لقصة جديدة: صورة أو كلام على لون مع تعليق، وتختفي بعد 24 ساعة، ويرى من شاهدها (أسماء متابعيه، وغيرهم عدداً)، ويحذفها متى شاء. الوصفات (17.8): قسم «الوصفات» في صفحة الأصدقاء وزر «انشر وصفة من وصفاتي»: يختار وصفة من «وصفاتي» (أو ينشئها)، وعدد الحصص، والطريقة، وصورة؛ السعرات والماكروز للحصة وللوصفة كاملة من محرك سُعرة ويعيد الخادم حسابها. في صفحة الوصفة «سجّل حصة» و«احفظها في وصفاتي»، ويعدّل وصفته أو يحذفها، ووصفات صديقه تظهر في بروفايله. لكل قصة أو وصفة يختار عند النشر من يراها: «أصدقائي» (الافتراضي: من قبل طلب متابعتهم) أو «الكل» (أي مستخدم لسُعرة في صفحة «استكشف»، آخر دائرة في صف الستوريات). على قصة أو وصفة غيره زر «خيارات»: «أبلغ عنها» (تختفي عنده فوراً، وعند الجميع إذا أبلغ 3) أو «لا أريد رؤية منشورات فلان»، ويتراجع عن ذلك من «استكشف» ← «من أخفيت منشوراتهم». إذا سأل عن أكل صديق في يوم ما (اليوم، أمس، أو تاريخ) فاستخدم friend_day، واذكر فقط ما يشاركه صديقه. اعتمد فقط على ما في بياناته أدناه وما ترجعه الأدوات عن أصدقائه، ولا تخترع أرقامهم.
 - زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض». إذا خرج من التطبيق وهو يضيف وجبة أو رياضة أو منتجاً أو وصفة ثم رجع خلال 5 دقائق يجد ما كتبه كما تركه، ومعه زر «ابدأ من جديد».
 - المدرب: هذه المحادثة، زر الموجة للمكالمة الصوتية، وأيقونة إعدادات المدرب أعلى اليمين، وسجل المحادثات أعلى اليسار.
 - الإعدادات (قائمة بمجموعات، وكل صف يفتح صفحته): خطتي (الأهداف والماكروز · وضع رمضان) · كابتن سُعرة (إعدادات المدرب) · أطعمتي (منتجاتي ووصفاتي · السناك السريع · الجدول العربي) · الإشعارات والأصوات (الإشعارات · المؤثرات الصوتية) · المظهر واللغة (شكل الرئيسية · المظهر والألوان: داكن أو بيج · اللغة) · الحساب والمزامنة (الحساب: اسمه وصورته الشخصية وتسجيل الدخول · المزامنة · تصدير واسترجاع نسخة · الخصوصية والشروط) · متقدم (المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم). وفي أسفلها رقم نسخة التطبيق وزر «تحقق من التحديث».
@@ -6017,9 +6027,11 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           items: { type: 'ARRAY', items: COACH_ITEM, description: 'مكونات الوصفة (add_recipe)' },
           calories: { type: 'NUMBER', description: 'السعرات اليومية الجديدة (set_goal)' }, protein_g: { type: 'NUMBER' }, carbs_g: { type: 'NUMBER' }, fat_g: { type: 'NUMBER' },
           plan: { type: 'STRING', enum: ['cut', 'maintain', 'bulk'] }, new_name: { type: 'STRING' },
-          screen: { type: 'STRING', enum: ['today', 'progress', 'friends', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage', 'notifications', 'exercise', 'privacy'] },
+          screen: { type: 'STRING', enum: ['today', 'progress', 'friends', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage', 'notifications', 'exercise', 'privacy', 'stories', 'explore', 'publish_recipe'] },
           friend_query: { type: 'STRING', description: 'اسم حساب الصديق كما كتبه المستخدم مثل @ali أو اسمه (add_friend)' } },
           required: ['type'] } }
+      ,{ name: 'friend_day', description: 'يقرأ يوم صديق يتابعه المستخدم (قراءة فقط): سعراته وهدفه، والماكروز والرياضة إن كان يشاركها، وأسماء وجباته ومكوناتها فقط إن كان يشارك الوجبات. استخدمه عندما يسأل «شو أكل صديقي اليوم/أمس/يوم كذا». إن رجع meals_not_shared فقل إن صديقه لا يشارك أسماء وجباته (تذكر السعرات وعدد الوجبات فقط). إن رجع not_following فقل إنه لا يتابعه أو لم يقبل طلبه بعد. لا تخترع وجبات.',
+        parameters: { type: 'OBJECT', properties: { friend: { type: 'STRING', description: 'اسم الصديق أو اسم حسابه مثل @ali كما كتبه المستخدم' }, date: { type: 'STRING', description: 'today أو yesterday أو تاريخ YYYY-MM-DD (حتى 60 يوماً للخلف)' } }, required: ['friend'] } }
     ];
 
     // ---------- Meal intent (Arabic commands): the user's own message is the confirmation ----------
@@ -6104,6 +6116,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       my_foods: ['منتجاتي ووصفاتي', () => coachOpenSettings('set-myfoods')], snacks: ['السناك السريع', () => coachOpenSettings('set-snacks')], arabic_table: ['الجدول العربي', () => coachOpenSettings('set-table')],
       home_style: ['شكل الرئيسية', () => coachOpenSettings('set-home')], appearance: ['المظهر والألوان', () => coachOpenSettings('set-appearance')], keys: ['المفاتيح ومصادر البيانات', () => coachOpenSettings('set-keys')],
       diagnostics: ['تشخيص الاتصال', () => coachOpenSettings('set-diag')], usage: ['استهلاك اليوم', () => coachOpenSettings('set-usage')],
+      stories: ['قصة جديدة', () => { try { window.Su3rahFriends.open(); setTimeout(() => window.Su3rahSocial.compose(), 400); } catch (_) {} }],
+      explore: ['استكشف', () => { try { window.Su3rahFriends.open(); setTimeout(() => window.Su3rahSocial.explore(), 400); } catch (_) {} }],
+      publish_recipe: ['نشر وصفة', () => { try { window.Su3rahFriends.open(); setTimeout(() => window.Su3rahSocial.publishRecipe(), 400); } catch (_) {} }],
       notifications: ['الإشعارات', () => coachOpenSettings('set-notify')], exercise: ['تسجيل رياضة', () => { if (window.UISettings && UISettings.cur) UISettings.close(true); openExerciseModal(); }]
     };
     function coachOpenSettings(pageId) {
@@ -6469,6 +6484,17 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     async function executeCoachFunction(fc, run) {
       const args = fc.args || {}; const intent = run.intent;
       try {
+        if (fc.name === 'friend_day') {
+          run.onStatus('يقرأ يوم صديقك…');
+          const F = window.Su3rahFriends; if (!F || !F.friendDay) return { ok: false, error: 'الأصدقاء غير متاحين الآن' };
+          let d = String(args.date || 'today').trim().toLowerCase().replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+          if (/^(today|اليوم)$/.test(d)) d = state.todayDate; else if (/^(yesterday|امس|أمس|البارحة|البارحه)$/.test(d)) d = addDays(state.todayDate, -1);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) d = state.todayDate;
+          if (d < addDays(state.todayDate, -60)) return { ok: false, error: 'أبعد من 60 يوماً' };
+          const r = await F.friendDay(String(args.friend || '').slice(0, 40), d);
+          if (r.error) return { ok: false, error: r.error, options: r.options };
+          return { ok: true, ...r };
+        }
         if (fc.name === 'compute_nutrition') {
           run.onStatus('يحسب القيم من محرك سُعرة…');
           const items = await resolveCoachItems(args.items); const T = totalsOf(items); const sv = Math.max(1, num(args.servings) || 1);
@@ -6666,7 +6692,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           const sys = coachSystemInstruction(ctx, opts.voice ? 'voice' : 'chat', { userText: userMsg.text, recentUserTexts: recentUserTexts(session, userMsg), pendingCard: pending, lastLoggedCard: lastLogged, modelName: (SUPPORTED_MODELS.find((m) => m.id === choice.model) || {}).name });
           const input = buildCoachInput(session, userMsg, att);
           const forced = intent.kind === 'add' || intent.kind === 'edit' || intent.kind === 'answer';
-          const recipeish = /وصف|طبخ|اطبخ|مكونات|سعرات|ماكروز|عشاء|غداء|فطور|سناك|وجب/.test(userMsg.text || '') || !!pending || !!att.images;
+          const recipeish = /وصف|طبخ|اطبخ|مكونات|سعرات|ماكروز|عشاء|غداء|فطور|سناك|وجب|صديق|صاحب|رفيق|اكل|أكل|@/.test(userMsg.text || '') || !!pending || !!att.images;
           let final = null, used = null; const citations = [];
           const links = userMsg.links || []; const ytOnly = links.length > 0 && links.every((u) => !!youTubeId(u));
           for (let round = 0; round < 5; round++) {
@@ -11522,7 +11548,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
   <script src="sync-merge.js?v=14"></script>
   <script src="sync-client.js?v=15"></script>
-  <script src="friends.js?v=6"></script>
+  <script src="friends.js?v=7"></script>
+  <script src="social.js?v=1"></script>
   <!-- Terms & privacy (v17.8): every person accepts the current terms once (new installs inside onboarding, existing installs on this screen).
        The full texts open only when asked («اقرأ الشروط والأحكام»). Also: the «مراجعة بياناتي» choice and the hidden developer row. -->
   <style id="terms-css">
