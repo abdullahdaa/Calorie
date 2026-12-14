@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.6.1';
+        const BUILD = '17.6.2';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2399,7 +2399,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.6.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.6.2 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -4074,7 +4074,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.6.1', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.6.2', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5204,6 +5204,7 @@
       document.querySelectorAll('#desktop-nav .nav-btn').forEach((btn) => { const on = btn.getAttribute('data-tab') === tabName; btn.classList.toggle('is-active', on); btn.setAttribute('aria-current', on ? 'page' : 'false'); });
       document.querySelectorAll('.mobile-nav-btn').forEach((btn) => { const on = btn.getAttribute('data-mobile-tab') === tabName; btn.classList.toggle('is-active', on); btn.setAttribute('aria-current', on ? 'page' : 'false'); });
       document.body.classList.toggle('chat-open', tabName === 'chat');
+      if (changed && tabName === 'chat') freshCoachChat();
       if (changed && tabName !== 'chat') window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
       renderApp();
       if (tabName === 'settings') renderDataPanel();
@@ -5586,6 +5587,15 @@
     };
     function setThinkingLabel(t) { state.chatThinkingLabel = t; ThinkFx.setPin(t); }
 
+    // v17.6.2 (Teach: «كل ما افتح كابتن سعرة يفتح محادثة جديدة»): entering the coach starts a new chat. The old one stays in the history.
+    // An empty chat (no message from him yet) is reused, so empty chats don't pile up. A reply still being written or a voice call keeps its chat.
+    function freshCoachChat() {
+      try {
+        if (state.isChatThinking || (typeof LiveCall !== 'undefined' && LiveCall.on)) return;
+        const s = getActiveChatSession();
+        if (s && (s.messages || []).some((m) => m.role === 'user')) startNewChatSession(false);
+      } catch (_) {}
+    }
     function startNewChatSession(shouldRender = true) {
       const newSession = {
         id: 'chat_' + Date.now(), title: 'محادثة جديدة', date: state.todayDate, createdAt: Date.now(),
@@ -5663,6 +5673,24 @@
     // ---------- Composer: auto-grow, Enter to send (desktop), primary button = send / voice note / stop ----------
     const coarsePointer = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     function autoGrowComposer(el) { if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(152, el.scrollHeight) + 'px'; }
+    // v17.6.2: the sent text must not come back into the box. Two causes seen on phones: the keyboard commits its pending word
+    // (Arabic predictive text / Android keyboards) right after the box was cleared, and voice dictation delivers its last result
+    // after it was stopped. For 2 s after a send, a box holding exactly the sent text is emptied again.
+    const ComposerGuard = {
+      text: '', at: 0,
+      sent(el, text) {
+        this.text = String(text || '').trim(); this.at = Date.now();
+        try { finalTranscript = ''; initialTextBeforeVoice = ''; } catch (_) {}
+        const check = () => this.check(el);
+        [0, 60, 200, 500, 1000].forEach((ms) => setTimeout(check, ms));
+        if (!el.dataset.guard) { el.dataset.guard = '1'; ['input', 'compositionend', 'change'].forEach((ev) => el.addEventListener(ev, () => setTimeout(() => this.check(el), 0))); }
+      },
+      check(el) {
+        if (!this.text || Date.now() - this.at > 2000 || !el) return;
+        const v = el.value.trim();
+        if (v && (v === this.text || v.startsWith(this.text) || (v.length >= 2 && this.text.endsWith(v)))) { el.value = ''; autoGrowComposer(el); paintComposer(); }
+      }
+    };
     function onComposerKey(e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !coarsePointer()) { e.preventDefault(); sendChatMessage(); } }
     function composerHasContent() { const el = $id('input-chat-text'); return !!((el && el.value.trim()) || state.chatImages.length || state.chatAudio); }
     function paintComposer() {
@@ -6565,7 +6593,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         RuntimeAtt.set(userMsg.at, att);
         session.messages.push(userMsg);
         if (session.title === 'محادثة جديدة' || session.messages.filter((m) => m.role === 'user').length === 1) session.title = (text || (audio ? 'ملاحظة صوتية' : 'صورة')).slice(0, 28);
-        if (input) { input.value = ''; autoGrowComposer(input); }
+        if (input) { input.value = ''; autoGrowComposer(input); ComposerGuard.sent(input, text); }
         state.chatImages = []; state.chatAudio = null; renderChatAttachments();
       }
       const intent = classifyMealIntent(userMsg.text, session);
@@ -6996,6 +7024,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         rec.continuous = true; rec.interimResults = true; rec.lang = 'ar-SA';
         rec.onstart = () => updateMicUI(true);
         rec.onresult = (event) => {
+          if (!state.userWantsRecording) return;   // a late result after the mic was stopped (e.g. on send) must not refill the box
           let interimTranscript = '';
           for (let i = event.resultIndex; i < event.results.length; ++i) {
             if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript + ' ';
@@ -7709,7 +7738,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.6.1';
+    const SU3RAH_APP_VERSION = '17.6.2';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
