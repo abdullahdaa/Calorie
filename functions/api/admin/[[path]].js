@@ -24,6 +24,29 @@ function noPhotos(o) {
   for (const [k, v] of Object.entries(o)) out[k] = PHOTO.test(k) ? '[صورة]' : noPhotos(v);
   return out;
 }
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const n0 = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+// Only the plan numbers the developer view needs (no keys, no other settings).
+function pickGoal(s) {
+  const g = s && s.goal && typeof s.goal === 'object' ? s.goal : null;
+  if (!g) return null;
+  const cal = n0(g.targetCalories) || 2000;
+  const pr = n0(g.proteinRatio) || 35, cr = n0(g.carbsRatio) || 40, fr = n0(g.fatsRatio) || 25;
+  return { calories: Math.round(cal), protein: Math.round(cal * pr / 400), carbs: Math.round(cal * cr / 400), fats: Math.round(cal * fr / 900),
+    label: String(g.label || ''), mode: String(g.mode || ''), months: n0(g.months) || null };
+}
+function slimMeal(m) {
+  const items = Array.isArray(m.breakdown) ? m.breakdown : Array.isArray(m.items) ? m.items : [];
+  return { id: m.id, time: String(m.time || ''), title: String(m.title || ''), notes: String(m.notes || '').slice(0, 400),
+    calories: Math.round(n0(m.calories)), protein: Math.round(n0(m.protein)), carbs: Math.round(n0(m.carbs)), fats: Math.round(n0(m.fats)),
+    source: String(m.sourceKind || m.source || ''), photo: m.image === '[صورة]' || m.thumb === '[صورة]' || m.photo === '[صورة]' || m.photoId === '[صورة]',
+    items: items.slice(0, 30).map((it) => ({ name: String((it && (it.name_ar || it.name || it.title)) || '').slice(0, 80), grams: n0(it && (it.grams ?? it.amount)) || null, kcal: Math.round(n0(it && (it.kcal ?? it.calories))) })).filter((it) => it.name) };
+}
+const EX_NAMES = { walk: 'مشي', run: 'ركض', swim: 'سباحة', gym: 'حديد ومقاومة', bike: 'دراجة', football: 'كرة قدم', hiit: 'تمارين منزلية', other: 'رياضة أخرى' };
+const EX_LEVELS = { light: 'خفيف', moderate: 'متوسط', vigorous: 'قوي' };
+function slimEx(e) {
+  return { name: EX_NAMES[e.kind] || 'رياضة', level: EX_LEVELS[e.intensity] || '', minutes: n0(e.minutes) || 0, km: n0(e.km) || 0, steps: n0(e.steps) || 0, kcal: Math.round(n0(e.kcal)) };
+}
 const SETTING_KEYS = /goal|target|weight|height|age|sex|gender|plan|activity|diet|lang|name|ramadan|calor|protein|carb|fat/i;
 
 async function stats(db) {
@@ -111,6 +134,68 @@ export async function onRequest({ request, env, params }) {
     const rows = await all(db, `SELECT l.id, l.action, l.target_sub, l.detail, l.at, a.name AS target_name, a.email AS target_email
       FROM admin_log l LEFT JOIN accounts a ON a.google_sub = l.target_sub ORDER BY l.id DESC LIMIT 200`);
     return json({ log: rows });
+  }
+
+  // App-style user view (17.13.0): overview header + 3 pages (Captain chats, a day's meals, history). Same rules as
+  // below: a reason on every request, each request logged with what was opened, read-only, no deleted rows, no photos.
+  const VIEWS = { overview: 'view_user', day: 'view_day', history: 'view_history', chatlist: 'view_chats', chat: 'view_chat' };
+  if (VIEWS[path] && method === 'GET') {
+    const sub = url.searchParams.get('sub') || '';
+    const reason = String(url.searchParams.get('reason') || '').trim().slice(0, 200);
+    if (!SUB_RE.test(sub)) return json({ error: 'bad_sub' }, 400);
+    if (reason.length < 3) return json({ error: 'reason_required' }, 400);
+    const date = String(url.searchParams.get('date') || '');
+    if (path === 'day' && !DATE_RE.test(date)) return json({ error: 'bad_date' }, 400);
+    const chatId = String(url.searchParams.get('id') || '').slice(0, 120);
+    if (path === 'chat' && !chatId) return json({ error: 'bad_id' }, 400);
+    const p = await person(db, sub);
+    if (!p) return json({ error: 'no_account' }, 404);
+    const st = await db.prepare('SELECT payload FROM settings WHERE google_sub = ?1').bind(sub).first();
+    const goal = pickGoal(parse(st && st.payload));
+    if (path === 'overview') {
+      await logAdmin(db, ctx.sub, VIEWS[path], sub, reason, ip);
+      const prof = (await all(db, 'SELECT handle FROM profiles WHERE google_sub = ?1', sub))[0];
+      const last = (await all(db, "SELECT MAX(json_extract(payload, '$.date')) AS d FROM meals WHERE google_sub = ?1 AND deleted = 0", sub))[0];
+      const days = await count(db, "SELECT COUNT(DISTINCT json_extract(payload, '$.date')) FROM meals WHERE google_sub = ?1 AND deleted = 0", sub);
+      return json({ ...p, handle: (prof && prof.handle) || '', goal, last_meal_date: (last && last.d) || '', days });
+    }
+    if (path === 'day') {
+      await logAdmin(db, ctx.sub, VIEWS[path], sub, reason + ' · ' + date, ip);
+      const meals = (await all(db, "SELECT payload FROM meals WHERE google_sub = ?1 AND deleted = 0 AND json_extract(payload, '$.date') = ?2", sub, date))
+        .map((r) => slimMeal(noPhotos(parse(r.payload)))).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+      const exercises = (await all(db, "SELECT payload FROM exercises WHERE google_sub = ?1 AND deleted = 0 AND json_extract(payload, '$.date') = ?2", sub, date)).map((r) => slimEx(parse(r.payload)));
+      return json({ date, goal, meals, exercises });
+    }
+    if (path === 'history') {
+      await logAdmin(db, ctx.sub, VIEWS[path], sub, reason, ip);
+      const days = (await all(db, `SELECT json_extract(payload, '$.date') AS date, COUNT(*) AS meals,
+          ROUND(SUM(COALESCE(json_extract(payload, '$.calories'), 0))) AS calories, ROUND(SUM(COALESCE(json_extract(payload, '$.protein'), 0))) AS protein,
+          ROUND(SUM(COALESCE(json_extract(payload, '$.carbs'), 0))) AS carbs, ROUND(SUM(COALESCE(json_extract(payload, '$.fats'), 0))) AS fats
+        FROM meals WHERE google_sub = ?1 AND deleted = 0 GROUP BY date ORDER BY date DESC LIMIT 120`, sub)).filter((d) => DATE_RE.test(String(d.date || '')));
+      const burned = await all(db, `SELECT json_extract(payload, '$.date') AS date, ROUND(SUM(COALESCE(json_extract(payload, '$.kcal'), 0))) AS kcal
+        FROM exercises WHERE google_sub = ?1 AND deleted = 0 GROUP BY date`, sub);
+      const bmap = Object.fromEntries(burned.map((b) => [b.date, Number(b.kcal) || 0]));
+      days.forEach((d) => { d.burned = bmap[d.date] || 0; });
+      const weights = (await all(db, 'SELECT payload FROM weights WHERE google_sub = ?1 AND deleted = 0 ORDER BY updated_at DESC LIMIT 60', sub))
+        .map((r) => { const w = parse(r.payload); return { date: String(w.date || ''), kg: Number(w.kg ?? w.weight ?? w.value) || null }; }).filter((w) => w.kg);
+      return json({ goal, days, weights });
+    }
+    if (path === 'chatlist') {
+      await logAdmin(db, ctx.sub, VIEWS[path], sub, reason, ip);
+      const rows = await all(db, 'SELECT id, payload, updated_at FROM chats WHERE google_sub = ?1 AND deleted = 0 ORDER BY updated_at DESC LIMIT 100', sub);
+      return json({ chats: rows.map((r) => { const c = parse(r.payload); const ms = Array.isArray(c.messages) ? c.messages : [];
+        const first = ms.find((m) => m && m.role === 'user');
+        return { id: r.id, updated_at: r.updated_at, title: String(c.title || '').slice(0, 120), date: String(c.date || ''), count: ms.length,
+          preview: first ? String(first.text || '').replace(/\s+/g, ' ').slice(0, 140) : '' }; }) });
+    }
+    if (path === 'chat') {
+      const row = await db.prepare('SELECT id, payload, updated_at FROM chats WHERE google_sub = ?1 AND id = ?2 AND deleted = 0').bind(sub, chatId).first();
+      if (!row) return json({ error: 'no_chat' }, 404);
+      const c = noPhotos(parse(row.payload));
+      await logAdmin(db, ctx.sub, VIEWS[path], sub, reason + ' · ' + String(c.title || '').slice(0, 60), ip);
+      return json({ id: row.id, updated_at: row.updated_at, title: String(c.title || ''), date: String(c.date || ''),
+        messages: (Array.isArray(c.messages) ? c.messages : []).map((m) => ({ role: m && m.role === 'user' ? 'user' : 'model', text: String((m && m.text) || '').slice(0, 8000), photo: !!(m && (m.image || m.images || m.photo || m.photoId)) })) });
+    }
   }
 
   if ((path === 'user' || path === 'chats') && method === 'GET') {

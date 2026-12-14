@@ -72,8 +72,33 @@ r = await call('user?sub=bob2&reason=' + encodeURIComponent('فحص خطأ'), bo
 t('user view: deleted meal hidden, photo removed', r.status === 200 && j.meals.length === 1 && j.meals[0].image === '[صورة]' && !JSON.stringify(j).includes('سر محذوف'));
 r = await call('chats?sub=bob2&reason=test', both); j = await r.json(); t('chats view', r.status === 200 && j.chats.length === 1 && j.chats[0].messages.length === 2);
 r = await call('user?sub=eve3&reason=test', both); j = await r.json(); t('no opt-out any more: eve readable', r.status === 200 && !j.blocked && j.meals.length === 1);
+// app-style user view (overview + day + history + chat list + one chat)
+await ins('meals', 'bob2', 'm3', { date: '2026-12-13', time: '09:00', title: 'فول', calories: 300, protein: 15, carbs: 40, fats: 9, breakdown: [{ name_ar: 'فول', grams: 200, kcal: 300 }] });
+await ins('exercises', 'bob2', 'x1', { date: '2026-12-14', kind: 'walk', intensity: 'moderate', minutes: 30, kcal: 150 });
+await ins('weights', 'bob2', 'w1', { date: '2026-12-14', kg: 81.5 });
+await ins('chats', 'bob2', 'c2', { title: 'محذوفة', messages: [{ role: 'user', text: 'سر' }] }, 1);
+DB.raw.prepare('INSERT INTO settings (google_sub, payload, updated_at) VALUES (?, ?, ?)').run('bob2', JSON.stringify({ goal: { targetCalories: 2000, proteinRatio: 35, carbsRatio: 40, fatsRatio: 25, label: 'تنشيف' }, apiKey: 'SECRET-KEY' }), 6);
+for (const v of ['overview', 'day?date=2026-12-14', 'history', 'chatlist', 'chat?id=c1']) {
+  r = await call(v + (v.includes('?') ? '&' : '?') + 'sub=bob2', both); t('new view needs a reason: ' + v, r.status === 400);
+  r = await call(v + (v.includes('?') ? '&' : '?') + 'sub=bob2&reason=test', cBob); t('new view non-admin 404: ' + v, r.status === 404);
+}
+r = await call('overview?sub=bob2&reason=test', both); j = await r.json();
+t('overview: goal targets, days, last date, no key', r.status === 200 && j.goal.calories === 2000 && j.goal.protein === 175 && j.goal.fats === 56 && j.days === 2 && j.last_meal_date === '2026-12-14' && !JSON.stringify(j).includes('SECRET'), JSON.stringify(j));
+r = await call('day?sub=bob2&reason=test&date=bad', both); t('day: bad date refused', r.status === 400);
+r = await call('day?sub=bob2&reason=test&date=2026-12-14', both); j = await r.json();
+t('day: only that date, deleted hidden, photo flagged not sent, exercise named', r.status === 200 && j.meals.length === 1 && j.meals[0].photo === true && !JSON.stringify(j).includes('base64') && !JSON.stringify(j).includes('سر محذوف') && j.exercises.length === 1 && j.exercises[0].name === 'مشي' && j.exercises[0].kcal === 150, JSON.stringify(j));
+r = await call('day?sub=bob2&reason=test&date=2026-12-13', both); j = await r.json(); t('day: breakdown items', j.meals[0].items[0].name === 'فول' && j.meals[0].items[0].grams === 200);
+r = await call('history?sub=bob2&reason=test', both); j = await r.json();
+t('history: per-day totals newest first + burned + weights', r.status === 200 && j.days.length === 2 && j.days[0].date === '2026-12-14' && j.days[0].calories === 700 && j.days[0].burned === 150 && j.days[1].protein === 15 && j.weights[0].kg === 81.5, JSON.stringify(j));
+r = await call('chatlist?sub=bob2&reason=test', both); j = await r.json();
+t('chat list: no messages, deleted hidden, preview', r.status === 200 && j.chats.length === 1 && j.chats[0].count === 2 && j.chats[0].preview === 'مرحبا' && !j.chats[0].messages);
+r = await call('chat?sub=bob2&reason=test&id=c1', both); j = await r.json(); t('one chat', r.status === 200 && j.messages.length === 2 && j.messages[1].role === 'model');
+r = await call('chat?sub=bob2&reason=test&id=c2', both); t('deleted chat not readable', r.status === 404);
+r = await call('chat?sub=eve3&reason=test&id=c1', both); t('chat of another account not readable', r.status === 404);
+const before = DB.raw.prepare('SELECT COUNT(*) AS n FROM meals').get().n;
+t('views write no user data', before === DB.raw.prepare('SELECT COUNT(*) AS n FROM meals').get().n && DB.raw.prepare('SELECT updated_at FROM settings WHERE google_sub = ?').get('bob2').updated_at === 6);
 r = await call('log', both); j = await r.json(); const acts = j.log.map((l) => l.action);
-t('log records views with reason', acts.includes('view_user') && acts.includes('view_chats') && acts.includes('sign_in') && j.log.some((l) => l.detail === 'فحص خطأ'));
+t('log records views with reason', acts.includes('view_user') && acts.includes('view_chats') && acts.includes('view_day') && acts.includes('view_history') && acts.includes('view_chat') && acts.includes('sign_in') && j.log.some((l) => l.detail === 'فحص خطأ'));
 r = await call('logout', both, { method: 'POST', body: '{}' }); t('logout clears cookie', /Max-Age=0/.test(r.headers.get('set-cookie') || ''));
 // forged admin cookie
 const forged = 'su3rah_admin=' + A.bytesToB64u(new TextEncoder().encode('boss1')) + '.' + (Date.now() + 3600e3) + '.AAAA';
