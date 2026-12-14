@@ -19,11 +19,17 @@
 //  POST /api/friends/prefs     { nudges }       → turn friendly friend nudges on or off for this account
 //  POST /api/friends/avatar    { data | null }  → set (data URL) or take off your own profile photo
 //  GET  /api/friends/avatar?h=handle&v=         → a profile photo (image bytes); v only busts the cache
+//  POST /api/friends/group          { handles:[2–7], confirm_unfair } → a group challenge (v17.8); each invitee must be connected to you
+//  POST /api/friends/group-respond  { id, accept }   → join (or not); the week starts the day the first friend joins
+//  POST /api/friends/group-leave    { id }           → leave it (the owner ends it for everyone)
+//  Stories, recipe posts, reports and mutes: see functions/_lib/social.js
 import { json } from '../../_lib/auth.js';
 import {
   requireFriendUser, readJson, cleanHandle, handleError, cleanName, getProfile, publicProfile, cleanShare, parseShare,
   newId, DAY_RE, addDays, riyadhToday, readDays, readGoal, targetsFor, CHALLENGE_KINDS, dayScore, pairDay, cleanAvatar, fairness,
+  groupDay, groupFairness,
 } from '../../_lib/friends.js';
+import { socialGet, socialPost, storiesOverview } from '../../_lib/social.js';
 import { validEndpoint } from '../../_lib/webpush.js';
 import { rateHit } from '../../_lib/rate.js';
 
@@ -69,9 +75,11 @@ async function overview(db, me, q) {
   }
   const challenges = [];
   for (const c of chs || []) challenges.push(await challengeView(db, me, c, P, today));
+  const groups = await groupsFor(db, me, today);
+  let stories = null; try { stories = await storiesOverview(db, me); } catch (e) { console.error('[friends] stories', e && e.message); }
   const pref = await db.prepare('SELECT nudges FROM friend_prefs WHERE google_sub = ?1').bind(me).first();
   const dev = await db.prepare('SELECT 1 AS ok FROM push_accounts WHERE google_sub = ?1 LIMIT 1').bind(me).first();
-  return json({ profile: publicProfile(profile), following, followers, requests, challenges, today, prefs: { nudges: pref ? !!pref.nudges : true, device: !!dev } });
+  return json({ profile: publicProfile(profile), following, followers, requests, challenges, groups, stories, today, prefs: { nudges: pref ? !!pref.nudges : true, device: !!dev } });
 }
 
 // ---------------- profile ----------------
@@ -172,7 +180,7 @@ function mealOut(m, share) {
   const o = { calories: Math.round(Number(m.calories) || 0), time: str(m.time, 12), at: Number(m.eatenAt) || Number(m.createdAt) || 0 };
   if (share.meals) {
     o.title = str(m.title, 120) || 'وجبة';
-    if (Array.isArray(m.breakdown)) o.items = m.breakdown.slice(0, 20).map((x) => ({ name: str(x && (x.name || x.item || x.food), 80), grams: Math.round(Number(x && (x.grams || x.weight_g || x.weight)) || 0) || undefined, calories: Math.round(Number(x && (x.calories || x.kcal)) || 0) || undefined })).filter((x) => x.name);
+    if (Array.isArray(m.breakdown)) o.items = m.breakdown.slice(0, 20).map((x) => ({ name: str(x && (x.name_ar || x.name || x.item || x.food || x.name_en), 80), grams: Math.round(Number(x && (x.grams || x.weight_g || x.weight)) || 0) || undefined, unit: x && x.unit === 'ml' ? 'ml' : undefined, calories: Math.round(Number(x && (x.calories || x.kcal)) || 0) || undefined })).filter((x) => x.name);
   }
   if (share.macros) { o.protein = Math.round((Number(m.protein) || 0) * 10) / 10; o.carbs = Math.round((Number(m.carbs) || 0) * 10) / 10; o.fats = Math.round((Number(m.fats) || 0) * 10) / 10; }
   if (share.photos && Array.isArray(m.photoIds)) o.photos = m.photoIds.filter((p) => /^ph_[A-Za-z0-9_-]{6,80}$/.test(p)).slice(0, 4);
@@ -290,6 +298,108 @@ async function challengeEnd(db, me, b) {
   return json({ ok: true });
 }
 
+// ---------------- group challenges (v17.8) ----------------
+const GROUP_MIN = 2, GROUP_MAX = 7, GROUP_JOIN_DAYS = 3, GROUP_OPEN_MAX = 3;
+async function groupsFor(db, me, today) {
+  const { results } = await db.prepare(
+    `SELECT g.* FROM gchallenges g JOIN gmembers m ON m.gid = g.id WHERE m.sub = ?1 AND m.status IN ('owner','joined','invited') AND g.status IN ('pending','active','ended') AND g.updated_at > ?2 ORDER BY g.created_at DESC LIMIT 10`
+  ).bind(me, Date.now() - 21 * 864e5).all();
+  const out = [];
+  for (const g of results || []) { try { const v = await groupView(db, me, g, today); if (v) out.push(v); } catch (e) { console.error('[friends] group', e && e.message); } }
+  return out;
+}
+async function groupView(db, me, g, today) {
+  const { results: ms } = await db.prepare(`SELECT sub, status, created_at FROM gmembers WHERE gid = ?1 ORDER BY created_at`).bind(g.id).all();
+  const members = (ms || []).filter((m) => ['owner', 'joined', 'invited'].includes(m.status));
+  const mine = members.find((m) => m.sub === me); if (!mine) return null;
+  const P = await profilesFor(db, members.map((m) => m.sub));
+  const end = g.start_day ? addDays(g.start_day, g.days - 1) : '';
+  let status = g.status;
+  if (status === 'active' && today > end) { status = 'ended'; await db.prepare(`UPDATE gchallenges SET status = 'ended', updated_at = ?2 WHERE id = ?1`).bind(g.id, Date.now()).run(); }
+  // An invite that nobody answered in time stops being joinable.
+  const joinBy = g.start_day ? addDays(g.start_day, GROUP_JOIN_DAYS - 1) : '';
+  const canJoin = mine.status === 'invited' && (status === 'pending' || (status === 'active' && today <= joinBy));
+  const playing = members.filter((m) => m.status !== 'invited');
+  const goals = await Promise.all((status === 'pending' ? members : playing).map((m) => readGoal(db, m.sub)));
+  const fair = groupFairness(goals);
+  const o = { id: g.id, group: true, kind: g.kind, status, start_day: g.start_day, end_day: end, days: g.days, fair, owner: who(P.get(g.owner_sub)), mine: g.owner_sub === me,
+    my_status: mine.status === 'owner' ? 'joined' : mine.status, can_join: canJoin, join_by: joinBy, members: [] };
+  const scored = (status === 'active' || status === 'ended') && g.start_day;
+  const to = scored ? (end < today ? end : today) : '';
+  const rows = [];
+  for (const m of members) {
+    const r = { ...who(P.get(m.sub)), me: m.sub === me, status: m.status === 'owner' ? 'joined' : m.status, points: 0, days: [] };
+    if (scored && m.status !== 'invited' && to >= g.start_day) {
+      const D = await readDays(db, m.sub, g.start_day, to);
+      r.days = Object.keys(D.days).sort().map((d) => ({ date: d, ...dayScore('all', D.days[d]) }));
+    }
+    rows.push(r);
+  }
+  if (scored) {
+    const players = rows.filter((r) => r.status === 'joined');
+    const n = players.reduce((a, r) => Math.max(a, r.days.length), 0);
+    for (let i = 0; i < n; i++) {
+      const list = players.map((r) => r.days[i] || { logged: false });
+      const date = (players.find((r) => r.days[i]) || {}).days[i].date;
+      const pts = groupDay(list, date === today && status === 'active', fair !== 'ok');
+      players.forEach((r, k) => { if (r.days[i]) { r.days[i].point = pts[k]; if (pts[k]) r.points++; } });
+    }
+  }
+  // Only closeness % and points leave the server, never what anyone ate.
+  o.members = rows.map((r) => ({ handle: r.handle, name: r.name, av: r.av, me: r.me, status: r.status, points: r.points,
+    days: r.days.map((x) => ({ date: x.date, logged: x.logged, point: !!x.point, closed: !!x.closed, close: x.close, exact: x.exact, parts: x.parts || null })) }));
+  return o;
+}
+async function groupCreate(db, me, b, q) {
+  if (!(await getProfile(db, me))) return err('profile_required', 409);
+  const handles = [...new Set((Array.isArray(b.handles) ? b.handles : []).map(cleanHandle).filter(Boolean))];
+  if (handles.length < GROUP_MIN) return err('group_too_small');
+  if (handles.length > GROUP_MAX) return err('group_too_big');
+  const open = await db.prepare(`SELECT count(*) AS n FROM gchallenges WHERE owner_sub = ?1 AND status IN ('pending','active')`).bind(me).first();
+  if (open && open.n >= GROUP_OPEN_MAX) return err('group_open_max', 429);
+  const subs = [];
+  for (const h of handles) {
+    const t = await db.prepare('SELECT google_sub FROM profiles WHERE handle = ?1').bind(h).first();
+    if (!t || t.google_sub === me) return json({ error: 'not_found', handle: h }, 404);
+    if (!(await connected(db, me, t.google_sub))) return json({ error: 'not_friends', handle: h }, 403);
+    subs.push(t.google_sub);
+  }
+  const fair = groupFairness(await Promise.all([me, ...subs].map((s) => readGoal(db, s))));
+  if (fair === 'unfair' && !b.confirm_unfair) return json({ error: 'unfair_goals', fair }, 409);
+  const now = Date.now(), id = newId('gc');
+  await db.batch([
+    db.prepare(`INSERT INTO gchallenges (id, owner_sub, kind, start_day, days, status, created_at, updated_at) VALUES (?1, ?2, 'all', '', ?3, 'pending', ?4, ?4)`).bind(id, me, CHALLENGE_DAYS, now),
+    db.prepare(`INSERT INTO gmembers (gid, sub, status, created_at, updated_at) VALUES (?1, ?2, 'owner', ?3, ?3)`).bind(id, me, now),
+    ...subs.map((s, i) => db.prepare(`INSERT INTO gmembers (gid, sub, status, created_at, updated_at) VALUES (?1, ?2, 'invited', ?3, ?3)`).bind(id, s, now + i + 1)),
+  ]);
+  return json({ ok: true, id, status: 'pending', fair, invited: subs.length });
+}
+async function groupRespond(db, me, b, q) {
+  const id = String(b.id || '');
+  const g = await db.prepare(`SELECT * FROM gchallenges WHERE id = ?1 AND status IN ('pending','active')`).bind(id).first();
+  const m = g && await db.prepare(`SELECT status FROM gmembers WHERE gid = ?1 AND sub = ?2`).bind(id, me).first();
+  if (!g || !m || m.status !== 'invited') return err('not_found', 404);
+  const today = todayOf(q), now = Date.now();
+  if (!b.accept) { await db.prepare(`UPDATE gmembers SET status = 'declined', updated_at = ?3 WHERE gid = ?1 AND sub = ?2`).bind(id, me, now).run(); return json({ ok: true, status: 'declined' }); }
+  if (g.status === 'active' && today > addDays(g.start_day, GROUP_JOIN_DAYS - 1)) return err('group_join_closed', 409);
+  const st = [db.prepare(`UPDATE gmembers SET status = 'joined', updated_at = ?3 WHERE gid = ?1 AND sub = ?2`).bind(id, me, now)];
+  // The week starts the day the first friend joins.
+  if (g.status === 'pending') st.push(db.prepare(`UPDATE gchallenges SET status = 'active', start_day = ?2, updated_at = ?3 WHERE id = ?1`).bind(id, today, now));
+  else st.push(db.prepare(`UPDATE gchallenges SET updated_at = ?2 WHERE id = ?1`).bind(id, now));
+  await db.batch(st);
+  return json({ ok: true, status: 'joined', start_day: g.status === 'pending' ? today : g.start_day });
+}
+async function groupLeave(db, me, b) {
+  const id = String(b.id || '');
+  const g = await db.prepare(`SELECT * FROM gchallenges WHERE id = ?1 AND status IN ('pending','active')`).bind(id).first();
+  const m = g && await db.prepare(`SELECT status FROM gmembers WHERE gid = ?1 AND sub = ?2`).bind(id, me).first();
+  if (!g || !m || !['owner', 'joined'].includes(m.status)) return err('not_found', 404);
+  const now = Date.now();
+  if (m.status === 'owner') { await db.prepare(`UPDATE gchallenges SET status = 'cancelled', updated_at = ?2 WHERE id = ?1`).bind(id, now).run(); return json({ ok: true, status: 'cancelled' }); }
+  await db.batch([db.prepare(`UPDATE gmembers SET status = 'left', updated_at = ?3 WHERE gid = ?1 AND sub = ?2`).bind(id, me, now), db.prepare(`UPDATE gchallenges SET updated_at = ?2 WHERE id = ?1`).bind(id, now)]);
+  return json({ ok: true, status: 'left' });
+}
+
 // ---------------- device link for nudges ----------------
 async function device(db, me, b) {
   const endpoint = String(b.endpoint || '');
@@ -349,10 +459,12 @@ export async function handle(request, env) {
       if (path === 'view') return await view(db, me, q);
       if (path === 'photo') return await photo(db, me, q);
       if (path === 'avatar') return await getAvatar(db, me, q);
+      const sg = await socialGet(db, me, path, q); if (sg) return sg;
       return err('not_found', 404);
     }
     if (method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { allow: 'GET, POST' });
-    const r = await readJson(request, path === 'avatar' ? 130 * 1024 : undefined); if (r.error) return r.error;
+    const big = path === 'avatar' ? 130 * 1024 : (path === 'story' || path === 'recipe') ? 420 * 1024 : undefined;
+    const r = await readJson(request, big); if (r.error) return r.error;
     const b = r.body;
     switch (path) {
       case 'profile': return await saveProfile(db, me, b, u.name);
@@ -367,7 +479,10 @@ export async function handle(request, env) {
       case 'device': return await device(db, me, b);
       case 'prefs': return await prefs(db, me, b);
       case 'avatar': return await setAvatar(db, me, b);
-      default: return err('not_found', 404);
+      case 'group': return await groupCreate(db, me, b, q);
+      case 'group-respond': return await groupRespond(db, me, b, q);
+      case 'group-leave': return await groupLeave(db, me, b);
+      default: { const sp = await socialPost(db, me, path, b, q); return sp || err('not_found', 404); }
     }
   } catch (e) {
     console.error('[friends]', path, e && e.message);
