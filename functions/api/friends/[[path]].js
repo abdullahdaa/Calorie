@@ -18,7 +18,7 @@
 import { json } from '../../_lib/auth.js';
 import {
   requireFriendUser, readJson, cleanHandle, handleError, cleanName, getProfile, publicProfile, cleanShare, parseShare,
-  newId, DAY_RE, addDays, riyadhToday, readDays, readGoal, targetsFor, CHALLENGE_KINDS, dayScore,
+  newId, DAY_RE, addDays, riyadhToday, readDays, readGoal, targetsFor, CHALLENGE_KINDS, dayScore, pairDay,
 } from '../../_lib/friends.js';
 import { validEndpoint } from '../../_lib/webpush.js';
 
@@ -222,6 +222,17 @@ async function challengeView(db, me, c, P, today) {
       return { points: days.filter((x) => x.point).length, days };
     };
     o.me = await score(me); o.other = await score(other);
+    if (c.kind === 'all') {
+      // Head to head: closing everything wins the day; if nobody closed, the closer one wins it once the day is over.
+      o.me.points = 0; o.other.points = 0;
+      o.me.days.forEach((x, i) => {
+        const y = o.other.days[i]; if (!y) return;
+        const [pa, pb] = pairDay(x, y, x.date === today);
+        x.point = pa; y.point = pb; if (pa) o.me.points++; if (pb) o.other.points++;
+      });
+    }
+    // Only pass/fail and closeness % leave the server, never what anyone ate.
+    for (const side of [o.me, o.other]) side.days = side.days.map((x) => ({ date: x.date, logged: x.logged, point: x.point, cal: x.cal, protein: x.protein, closed: !!x.closed, close: c.kind === 'all' ? x.close : undefined }));
     o.end_day = end;
     if (c.status === 'active' && today > end) {
       o.status = 'ended';
@@ -234,7 +245,7 @@ async function connected(db, a, b) {
   return db.prepare(`SELECT 1 AS ok FROM follows WHERE status = 'active' AND ((owner_sub = ?1 AND viewer_sub = ?2) OR (owner_sub = ?2 AND viewer_sub = ?1)) LIMIT 1`).bind(a, b).first();
 }
 async function challenge(db, me, b, q) {
-  const kind = CHALLENGE_KINDS.includes(b.kind) ? b.kind : 'calories';
+  const kind = CHALLENGE_KINDS.includes(b.kind) ? b.kind : 'all';
   const handle = cleanHandle(b.handle);
   const t = handle && await db.prepare('SELECT google_sub FROM profiles WHERE handle = ?1').bind(handle).first();
   if (!t || t.google_sub === me) return err('not_found', 404);
