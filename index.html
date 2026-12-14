@@ -8052,7 +8052,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       const src = AR_NUM(text || '').replace(/\s+/g, ' ').trim();
       const parts = src.split(/\s*[،,+\n]\s*|\s+مع\s+|\s+و(?=\s*\d)|\s+و(?=\s*(?:ملعق|ملاعق|حب|كوب|نص|نصف|ربع|رغيف|سكوب|شريح|قطع|بيض|زيت|خبز|صحن))/).map((s) => s.trim()).filter(Boolean)
         // «مجدرة وكبة لبنية»: split on «و» only when every piece is a dish we know.
-        .flatMap((p) => { const segs = p.split(/\s+و(?=[\u0600-\u06FF])/).map((x) => x.trim()).filter(Boolean); return segs.length > 1 && segs.every((x) => matchArabic(x)) ? segs : [p]; });
+        // a dish whose own name has «و» («كول واشكر») stays one piece: rejoin a piece with the next when only the two together name a dish
+        .flatMap((p) => { const segs = []; p.split(/\s+و(?=[\u0600-\u06FF])/).map((x) => x.trim()).filter(Boolean).forEach((x) => { const j = segs.length - 1; if (j >= 0 && (!matchArabic(x) || !matchArabic(segs[j])) && matchArabic(segs[j] + ' و' + x)) segs[j] = segs[j] + ' و' + x; else segs.push(x); }); return segs.length > 1 && segs.every((x) => matchArabic(x)) ? segs : [p]; });
       const items = [];
       for (let part of parts) {
         part = part.replace(/^و\s*/, '');
