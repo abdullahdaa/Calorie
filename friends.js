@@ -15,7 +15,7 @@
   const CACHE_KEY = 'su3rah_friends_cache_v1', DEVICE_KEY = 'su3rah_friends_device_v1';
   const TIMEOUT = 12000;
   const SHARE_LABELS = { meals: ['الوجبات وأسماؤها وأوقاتها', 'ما أكلته بالتفصيل'], macros: ['البروتين والكربوهيدرات والدهون', 'مع أهداف الماكروز'], exercise: ['الرياضة', 'ونتيجتها على هدف اليوم'], photos: ['صور الوجبات', ''] };
-  const KIND_NAMES = { calories: 'البقاء قرب هدف السعرات', protein: 'إكمال هدف البروتين', both: 'السعرات والبروتين معاً' };
+  const KIND_NAMES = { all: 'تقفيل اليوم كله', calories: 'البقاء قرب هدف السعرات', protein: 'إكمال هدف البروتين', both: 'السعرات والبروتين معاً' };
   const EX_NAMES = { walk: 'مشي', run: 'ركض', swim: 'سباحة', gym: 'حديد ومقاومة', bike: 'دراجة', football: 'كرة قدم', hiit: 'تمارين منزلية', other: 'رياضة أخرى' };
   const ERR = {
     handle_taken: 'اسم الحساب هذا مأخوذ، جرّب غيره.',
@@ -63,6 +63,11 @@
     const css = document.createElement('style');
     css.textContent = `
       #hdr-friends { position: relative; }
+      .fr-full { height: 100%; max-height: 100%; border-radius: 0; padding: calc(env(safe-area-inset-top, 0px) + 1.25rem) 1.25rem calc(env(safe-area-inset-bottom, 0px) + 1.5rem); }
+      @media (min-width: 640px) { .fr-full { height: auto; max-height: 94vh; padding: 1.5rem; } }
+      .fr-x { position: absolute; left: 1.25rem; top: calc(env(safe-area-inset-top, 0px) + 1.25rem); }
+      @media (min-width: 640px) { .fr-x { top: 1.25rem; } }
+      .fr-vs { display: flex; justify-content: center; gap: .75rem; font-size: 11px; color: var(--text-muted); margin-top: .35rem; } .fr-vs b { color: var(--text); direction: ltr; display: inline-block; }
       #hdr-friends .fr-dot { position: absolute; top: 5px; left: 5px; width: 9px; height: 9px; border-radius: 99px; background: var(--danger); box-shadow: 0 0 0 2px var(--bg); }
       .fr-sec { margin-top: 1.1rem; }
       .fr-sec > h4 { font-size: 12px; font-weight: 800; color: var(--text-muted); margin: 0 .25rem .5rem; display: flex; align-items: center; gap: .4rem; }
@@ -104,13 +109,17 @@
       .fr-dots { display: flex; justify-content: center; gap: 4px; margin-top: .3rem; } .fr-dots i { width: 9px; height: 9px; border-radius: 99px; background: rgb(var(--tint-rgb) / .12); } .fr-dots i.on { background: var(--success); } .fr-dots i.miss { background: rgb(var(--danger-rgb) / .55); }
     `;
     document.head.appendChild(css);
-    const sheet = (id, z, inner, label) => `<div id="${id}" class="hidden fixed inset-0 items-end sm:items-center justify-center sm:p-4 modal-backdrop" style="z-index:${z}" role="dialog" aria-modal="true" aria-label="${label}" onclick="if(event.target===this) Su3rahFriends.close('${id}')">
+    const sheet = (id, z, inner, label, full) => full
+      // Full screen on phones (v17.6): the whole page, with room for the notch; a tall centred card on wide screens.
+      ? `<div id="${id}" class="hidden fixed inset-0 items-stretch sm:items-center justify-center sm:p-4 modal-backdrop" style="z-index:${z}" role="dialog" aria-modal="true" aria-label="${label}" onclick="if(event.target===this) Su3rahFriends.close('${id}')">
+      <div class="glass-modal fr-full w-full sm:max-w-lg sm:rounded-3xl relative overflow-y-auto">${inner}</div></div>`
+      : `<div id="${id}" class="hidden fixed inset-0 items-end sm:items-center justify-center sm:p-4 modal-backdrop" style="z-index:${z}" role="dialog" aria-modal="true" aria-label="${label}" onclick="if(event.target===this) Su3rahFriends.close('${id}')">
       <div class="glass-modal sheet w-full max-w-md rounded-3xl p-5 sm:p-6 relative max-h-[94vh] overflow-y-auto">${inner}</div></div>`;
-    const close = (id) => `<button type="button" onclick="Su3rahFriends.close('${id}')" class="icon-btn absolute top-5 left-5 !w-9 !h-9" aria-label="إغلاق"><svg class="ico"><use href="#i-x"/></svg></button>`;
+    const close = (id, full) => `<button type="button" onclick="Su3rahFriends.close('${id}')" class="icon-btn ${full ? 'fr-x' : 'absolute top-5 left-5'} !w-9 !h-9" aria-label="إغلاق"><svg class="ico"><use href="#i-x"/></svg></button>`;
     const wrap = document.createElement('div');
     wrap.innerHTML =
-      sheet('modal-friends', 58, close('modal-friends') + `<h3 class="font-bold text-lg text-ink mb-1">الأصدقاء</h3><div id="fr-body"></div>`, 'الأصدقاء') +
-      sheet('modal-friend-day', 61, close('modal-friend-day') + `<div id="frd-body"></div>`, 'يوم صديقك') +
+      sheet('modal-friends', 58, close('modal-friends', true) + `<h3 class="font-bold text-lg text-ink mb-1">الأصدقاء</h3><div id="fr-body"></div>`, 'الأصدقاء', true) +
+      sheet('modal-friend-day', 61, close('modal-friend-day', true) + `<div id="frd-body"></div>`, 'يوم صديقك', true) +
       sheet('modal-friend-form', 64, close('modal-friend-form') + `<form id="frf-form" onsubmit="event.preventDefault(); Su3rahFriends.submitForm()"><div id="frf-body"></div></form>`, 'إعدادات الصديق');
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
   }
@@ -409,22 +418,30 @@
       : `<div class="fr-row">${av(c.them)}<div class="fr-main"><div class="fr-name">تحدٍّ مع ${esc(c.them.name)}</div><div class="fr-small">بانتظار قبوله · ${kind}</div></div><button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.challengeEnd('${esc(c.id)}')">إلغاء</button></div>`;
     const dots = (x) => { const out = []; for (let i = 0; i < c.days; i++) { const d = x && x.days[i]; out.push(`<i class="${d ? (d.point ? 'on' : d.logged ? 'miss' : '') : ''}"></i>`); } return `<div class="fr-dots">${out.join('')}</div>`; };
     const a = c.me ? c.me.points : 0, b = c.other ? c.other.points : 0;
+    const isAll = c.kind === 'all';
+    const todayOf = (x) => x && x.days && x.days.length ? x.days[x.days.length - 1] : null;
+    const tm = todayOf(c.me), to = todayOf(c.other);
+    const live = isAll && c.status === 'active' && tm && to && tm.date === (data && data.today)
+      ? `<div class="fr-vs"><span>اليوم: أنت <b>${n0(tm.close)}%</b>${tm.closed ? ' قفّلت' : ''}</span><span>${esc(c.them.name)} <b>${n0(to.close)}%</b>${to.closed ? ' قفّل' : ''}</span></div>` : '';
+    const rule = isAll ? 'من يقفّل يومه كله يكسب اليوم، وإن ما قفّل أحد يكسبه الأقرب عند نهايته.' : 'كل يوم تحقق فيه هدفك أنت = نقطة.';
     const head = c.status === 'ended' ? (a > b ? 'فزت بالتحدي' : a < b ? 'فاز ' + esc(c.them.name) : 'تعادل') : 'تحدٍّ مع ' + esc(c.them.name);
     return `<div class="tile rounded-2xl p-4 mb-2"><div class="flex justify-between items-center"><b class="text-sm text-ink">${head}</b><span class="fr-small">${kind}</span></div>
       <div class="fr-score"><div><div class="pts">${a}</div><div class="fr-small">أنت</div>${dots(c.me)}</div><span class="fr-small">مقابل</span><div><div class="pts">${b}</div><div class="fr-small">${esc(c.them.name)}</div>${dots(c.other)}</div></div>
-      <p class="fr-small text-center">كل يوم تحقق فيه هدفك أنت = نقطة. ${c.status === 'ended' ? 'انتهى في <span dir="ltr">' + esc(String(c.end_day || '').slice(5).replace('-', '/')) + '</span>' : 'ينتهي <span dir="ltr">' + esc(String(c.end_day || '').slice(5).replace('-', '/')) + '</span>'}</p>
+      ${live}
+      <p class="fr-small text-center mt-1">${rule} ${c.status === 'ended' ? 'انتهى في <span dir="ltr">' + esc(String(c.end_day || '').slice(5).replace('-', '/')) + '</span>' : 'ينتهي <span dir="ltr">' + esc(String(c.end_day || '').slice(5).replace('-', '/')) + '</span>'}</p>
       ${c.status === 'active' ? `<button type="button" class="w-full mt-2 text-[11px] font-bold text-muted" onclick="Su3rahFriends.challengeEnd('${esc(c.id)}')">إنهاء التحدي</button>` : ''}</div>`;
   }
   function challengeForm(handle, name) {
     injectUi(); form = { kind: 'challenge', handle };
     $('frf-body').innerHTML = `<h3 class="font-bold text-lg text-ink mb-1">تحدَّ ${esc(name)} لأسبوع</h3>
-      <p class="text-xs text-muted mb-3">كل واحد يُحسب على هدفه هو، فلا يهم من يأكل أكثر. يوم تحقق فيه هدفك = نقطة، والأكثر نقاطاً بعد 7 أيام يفوز. لا يرى أحدكما من الآخر في التحدي إلا نجح اليوم أو لا.</p>
-      ${Object.entries(KIND_NAMES).map(([k, n], i) => `<label class="fr-check"><input type="radio" name="fr-kind" value="${k}" ${i === 2 ? 'checked' : ''} /><span><b>${n}</b><small>${k === 'calories' ? 'بين 85% و105% من سعرات هدفك' : k === 'protein' ? 'تصل إلى بروتين هدفك' : 'الاثنان في اليوم نفسه'}</small></span></label>`).join('')}
+      <p class="text-xs text-muted mb-3">التحدي: تقفيل اليوم كله، يعني السعرات والبروتين والكارب والدهون كلها قريبة من هدفك. كل واحد يُحسب على هدفه هو، فلا يهم من يأكل أكثر.</p>
+      <div class="fr-check" style="cursor:default"><svg class="ico text-primary"><use href="#i-trophy"/></svg><span><b>كيف تُكسب النقطة؟</b><small>من يقفّل يومه كله يكسب نقطة اليوم، وإن قفّلتما الاثنان فلكل واحد نقطة. وإن ما قفّل أحد، يكسبها الأقرب لتقفيل كل شي عند نهاية اليوم. الأكثر نقاطاً بعد 7 أيام يفوز.</small></span></div>
+      <p class="fr-small mb-1">لا يرى أحدكما من الآخر في التحدي إلا كم قرّب من هدفه (نسبة مئوية)، لا ما أكل.</p>
       <div class="flex gap-2 mt-4"><button type="submit" class="btn-primary flex-1 rounded-2xl py-3 font-bold">أرسل التحدي</button><button type="button" onclick="Su3rahFriends.close('modal-friend-form')" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button></div>`;
     open('modal-friend-form');
   }
   async function sendChallenge() {
-    const k = (document.querySelector('#frf-body input[name=fr-kind]:checked') || {}).value || 'both';
+    const k = (document.querySelector('#frf-body input[name=fr-kind]:checked') || {}).value || 'all';
     const j = await api('/challenge', { handle: form.handle, kind: k });
     if (j.error) { notice(errText(j.error)); return; }
     close('modal-friend-form'); toast('أرسلت التحدي. يبدأ الأسبوع يوم يقبله.', { icon: 'trophy' });
