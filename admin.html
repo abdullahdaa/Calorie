@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<title>سُعرة</title>
+<style>
+  :root { --bg:#190C06; --card:#2a1a10; --card2:#33210f; --line:#4a3322; --tx:#F5E7D3; --mut:#bfa78c; --acc:#E8A54B; --ok:#7fbf7f; --bad:#e07a6a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); line-height:1.7; }
+  main { max-width: 760px; margin: 0 auto; padding: max(1rem, env(safe-area-inset-top)) 1rem 4rem; }
+  h1 { font-size:1.3rem; margin:.2rem 0 1rem; } h2 { font-size:1.05rem; margin:1.4rem 0 .6rem; } h3 { font-size:.98rem; margin:1rem 0 .4rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:.9rem 1rem; margin:.6rem 0; }
+  .mut { color:var(--mut); font-size:.88rem; } .bad { color:var(--bad); } .ok { color:var(--ok); }
+  button, .btn { font:inherit; background:var(--acc); color:#190C06; border:0; border-radius:12px; padding:.55rem 1rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.ghost, .btn.ghost { background:transparent; color:var(--tx); border:1px solid var(--line); font-weight:500; }
+  button:disabled { opacity:.5; }
+  input { font:inherit; width:100%; background:var(--card2); color:var(--tx); border:1px solid var(--line); border-radius:12px; padding:.6rem .8rem; }
+  input.code { font-size:1.6rem; letter-spacing:.4rem; text-align:center; direction:ltr; }
+  .row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:.5rem; }
+  .stat { background:var(--card2); border-radius:12px; padding:.6rem .7rem; } .stat b { display:block; font-size:1.35rem; color:var(--acc); }
+  .user { display:flex; justify-content:space-between; gap:.6rem; align-items:center; padding:.6rem 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .user:last-child { border-bottom:0; }
+  .tabs { display:flex; gap:.4rem; flex-wrap:wrap; margin:.6rem 0; } .tabs button { background:transparent; color:var(--tx); border:1px solid var(--line); font-weight:500; } .tabs button.on { background:var(--acc); color:#190C06; }
+  .meal { display:flex; justify-content:space-between; gap:.5rem; padding:.45rem 0; border-bottom:1px dashed var(--line); } .meal:last-child { border-bottom:0; }
+  .bubble { max-width:88%; padding:.55rem .8rem; border-radius:14px; margin:.35rem 0; white-space:pre-wrap; word-wrap:break-word; }
+  .b-user { background:var(--acc); color:#190C06; margin-inline-start:auto; border-end-start-radius:4px; }
+  .b-model { background:var(--card2); border-end-end-radius:4px; }
+  .secret { direction:ltr; font-family: ui-monospace, Menlo, monospace; background:var(--card2); padding:.5rem .7rem; border-radius:10px; word-break:break-all; user-select:all; }
+  .banner { background:#3a2410; border:1px solid var(--acc); border-radius:12px; padding:.5rem .8rem; font-size:.9rem; }
+  .hidden { display:none !important; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; } td { padding:.3rem .2rem; border-bottom:1px solid var(--line); vertical-align:top; }
+</style>
+</head>
+<body>
+<main id="app"><p class="mut">جارٍ التحقق…</p></main>
+<script>
+(() => {
+  'use strict';
+  const app = document.getElementById('app');
+  const API = '/api/admin/';
+  // Every piece of user data goes through el()/text nodes, never innerHTML, so nothing a user typed can run as code here.
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    return n;
+  }
+  const show = (...nodes) => { app.replaceChildren(...nodes); window.scrollTo(0, 0); };
+  const fmtTime = (ms) => { if (!ms) return '—'; try { return new Date(Number(ms)).toLocaleString('ar-SA-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return String(ms); } };
+  const num = (v) => (v == null ? '—' : Number(v).toLocaleString('en-US'));
+  async function call(path, opts) {
+    const r = await fetch(API + path, { credentials: 'same-origin', cache: 'no-store', ...(opts || {}), headers: { 'content-type': 'application/json', ...((opts && opts.headers) || {}) } });
+    let body = {}; try { body = await r.json(); } catch (_) {}
+    return { status: r.status, body };
+  }
+  const back = () => el('a', { class: 'btn ghost', href: '/' }, 'رجوع إلى سُعرة');
+
+  function notFound() {
+    // Same look for "not signed in" and "not the developer": the page says nothing about what it is.
+    show(el('h1', null, 'الصفحة غير موجودة'), el('p', { class: 'mut' }, 'لا يوجد شيء هنا.'), back());
+  }
+
+  async function start() {
+    let s;
+    try { s = await call('status'); } catch (_) { return show(el('h1', null, 'تعذر الاتصال'), el('p', { class: 'mut' }, 'تأكد من الإنترنت ثم أعد فتح الصفحة.'), back()); }
+    if (s.status !== 200 || !s.body.admin) return notFound();
+    if (!s.body.enrolled) return enrollScreen(s.body);
+    if (!s.body.unlocked) return codeScreen(s.body);
+    return dashboard();
+  }
+
+  async function enrollScreen(st) {
+    const msg = el('p', { class: 'mut' });
+    const box = el('div');
+    const go = el('button', { onclick: async () => {
+      go.disabled = true; msg.textContent = '';
+      const r = await call('enroll', { method: 'POST', body: '{}' });
+      if (r.status !== 200) { go.disabled = false; msg.textContent = 'تعذر بدء الإعداد (' + r.status + ').'; return; }
+      box.replaceChildren(
+        el('h3', null, '1. أضف سُعرة إلى تطبيق رموز التحقق'),
+        el('p', null, 'على هذا الجوال: اضغط الزر، فيفتح تطبيق الرموز (Google Authenticator أو كلمات السر في الآيفون).'),
+        el('a', { class: 'btn', href: r.body.uri }, 'افتح تطبيق الرموز'),
+        el('p', { class: 'mut' }, 'أو في Google Authenticator: + ← «إدخال مفتاح إعداد»، الاسم: سُعرة، والمفتاح:'),
+        el('div', { class: 'secret' }, r.body.secret),
+        el('p', { class: 'mut' }, 'لا تشارك هذا المفتاح مع أحد، ولا تصوّره في محادثة. بعد هذه الخطوة لن يظهر مرة أخرى.'),
+        el('h3', null, '2. اكتب الرمز المكوّن من 6 أرقام'),
+        codeForm()
+      );
+    } }, 'ابدأ إعداد رمز التحقق');
+    show(el('h1', null, 'حساب المطور'), el('div', { class: 'card' },
+      el('p', null, 'مرحباً ' + (st.email || '') + '. قبل الدخول أول مرة، اربط الحساب بتطبيق رموز التحقق. بعدها كل دخول يحتاج رمزاً جديداً من جوالك، وتنتهي الجلسة بعد ساعة.'),
+      go, msg, box), back());
+  }
+
+  function codeForm() {
+    const inp = el('input', { class: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '••••••' });
+    const msg = el('p', { class: 'mut' });
+    const btn = el('button', { type: 'submit' }, 'دخول');
+    const form = el('form', { onsubmit: async (e) => {
+      e.preventDefault();
+      const code = inp.value.replace(/\D/g, '');
+      if (code.length !== 6) { msg.textContent = 'اكتب 6 أرقام.'; return; }
+      btn.disabled = true; msg.textContent = '';
+      const r = await call('verify', { method: 'POST', body: JSON.stringify({ code }) });
+      btn.disabled = false;
+      if (r.status === 200) return dashboard();
+      if (r.status === 429) msg.textContent = 'محاولات خاطئة كثيرة. انتظر 15 دقيقة.';
+      else msg.textContent = 'الرمز غير صحيح أو انتهى وقته. جرّب الرمز الحالي.';
+      inp.value = ''; inp.focus();
+    } }, inp, el('div', { class: 'row', style: 'margin-top:.6rem' }, btn), msg);
+    setTimeout(() => inp.focus(), 50);
+    return form;
+  }
+
+  function codeScreen(st) {
+    show(el('h1', null, 'حساب المطور'), el('div', { class: 'card' },
+      el('p', null, 'اكتب الرمز الحالي من تطبيق رموز التحقق.'), el('p', { class: 'mut' }, st.email || ''), codeForm()), back());
+  }
+
+  // ---------- dashboard ----------
+  let lastQ = '';
+  async function guard(r) {
+    if (r.status === 401) { codeScreen({}); return false; }
+    if (r.status === 404 && r.body && !r.body.error) { notFound(); return false; }
+    return true;
+  }
+
+  async function dashboard() {
+    const statsBox = el('div', { class: 'grid' }, el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    const note = el('p', { class: 'mut' });
+    const q = el('input', { type: 'search', placeholder: 'ابحث بالاسم أو البريد أو @المعرّف', value: lastQ });
+    const list = el('div', { class: 'card' }, el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    let t = 0;
+    q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadUsers(q.value.trim()), 450); });
+    show(
+      el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', null, 'حساب المطور'),
+        el('div', { class: 'row' }, el('button', { class: 'ghost', onclick: logScreen }, 'سجل الاطلاع'), el('button', { class: 'ghost', onclick: logout }, 'خروج'))),
+      el('p', { class: 'banner' }, 'للقراءة فقط. كل فتح لحساب يُسجَّل مع سببه، ومن أوقف «مراجعة بياناتي» تظهر أعداده فقط.'),
+      el('h2', null, 'نظرة عامة'), statsBox, note,
+      el('h2', null, 'المستخدمون'), q, list, back()
+    );
+    const r = await call('stats'); if (!(await guard(r))) return;
+    const b = r.body;
+    const S = [['الحسابات', b.accounts], ['نشطون اليوم', b.active_1d], ['نشطون هذا الأسبوع', b.active_7d], ['نشطون هذا الشهر', b.active_30d], ['جدد هذا الأسبوع', b.new_7d],
+      ['يزامنون وجبات', b.synced_users], ['وجبات كلها', b.meals_total], ['وجبات هذا الأسبوع', b.meals_7d], ['محادثات الكابتن', b.chats_total], ['تمارين هذا الأسبوع', b.exercises_7d],
+      ['ملفات أصدقاء', b.profiles], ['متابعات', b.follows], ['تحديات', b.challenges], ['أجهزة إشعارات', b.push_devices], ['وافقوا على الشروط', b.terms_accepted], ['أوقفوا المراجعة', b.review_off]];
+    if (b.reports != null) S.push(['بلاغات', b.reports]);
+    statsBox.replaceChildren(...S.map(([k, v]) => el('div', { class: 'stat' }, el('b', null, num(v)), el('span', { class: 'mut' }, k))));
+    note.textContent = b.note_accounts || '';
+    loadUsers(lastQ);
+
+    async function loadUsers(text) {
+      lastQ = text;
+      const r2 = await call('users?q=' + encodeURIComponent(text)); if (!(await guard(r2))) return;
+      const us = r2.body.users || [];
+      if (!us.length) return list.replaceChildren(el('p', { class: 'mut' }, 'لا أحد.'));
+      list.replaceChildren(...us.map((u) => el('div', { class: 'user', onclick: () => askReason(u) },
+        el('div', null, el('div', null, u.name || '(بدون اسم)', u.handle ? el('span', { class: 'mut' }, '  @' + u.handle) : null), el('div', { class: 'mut' }, u.email || '')),
+        el('div', { class: 'mut', style: 'text-align:left' }, el('div', null, 'آخر استخدام: ' + fmtTime(u.last_seen)), el('div', null, num(u.meals) + ' وجبة' + (u.review_ok ? '' : ' · أوقف المراجعة'))))));
+    }
+  }
+
+  function askReason(u) {
+    const inp = el('input', { placeholder: 'مثال: بلّغ عن خطأ في حساب السعرات' });
+    const msg = el('p', { class: 'mut' });
+    show(el('h1', null, u.name || u.email || 'مستخدم'), el('div', { class: 'card' },
+      el('p', null, 'لماذا تفتح هذا الحساب؟ يُحفظ السبب في سجل الاطلاع.'), inp, msg,
+      el('div', { class: 'row', style: 'margin-top:.6rem' },
+        el('button', { onclick: () => { const r = inp.value.trim(); if (r.length < 3) { msg.textContent = 'اكتب سبباً واضحاً.'; return; } openUser(u, r); } }, 'افتح للقراءة'),
+        el('button', { class: 'ghost', onclick: dashboard }, 'رجوع'))));
+    setTimeout(() => inp.focus(), 50);
+  }
+
+  async function openUser(u, reason) {
+    show(el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    const qs = 'sub=' + encodeURIComponent(u.sub) + '&reason=' + encodeURIComponent(reason);
+    const r = await call('user?' + qs); if (!(await guard(r))) return;
+    if (r.status !== 200) return show(el('p', { class: 'bad' }, 'تعذر الفتح (' + (r.body.error || r.status) + ').'), el('button', { class: 'ghost', onclick: dashboard }, 'رجوع'));
+    const d = r.body, a = d.account || {}, c = d.counts || {};
+    const head = [
+      el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', null, a.name || '(بدون اسم)'), el('button', { class: 'ghost', onclick: dashboard }, 'رجوع')),
+      el('p', { class: 'mut' }, (a.email || '') + ' · انضم ' + fmtTime(a.created_at) + ' · آخر استخدام ' + fmtTime(a.last_seen)),
+      el('div', { class: 'grid' }, ...[['وجبات', c.meals], ['محادثات', c.chats], ['أوزان', c.weights], ['تمارين', c.exercises]].map(([k, v]) => el('div', { class: 'stat' }, el('b', null, num(v)), el('span', { class: 'mut' }, k))))
+    ];
+    if (d.blocked) return show(...head, el('p', { class: 'banner' }, d.message || 'أوقف هذا المستخدم مراجعة بياناته.'));
+    const body = el('div');
+    const tabs = el('div', { class: 'tabs' });
+    const T = [['الوجبات', () => mealsView(d.meals || [])], ['محادثات الكابتن', () => chatsView(u, qs, body)], ['الوزن والرياضة', () => bodyView(d)], ['الأهداف', () => goalsView(d.settings || {})]];
+    T.forEach(([name, fn], i) => tabs.append(el('button', { class: i ? '' : 'on', onclick: (e) => { [...tabs.children].forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); const v = fn(); if (v) body.replaceChildren(v); } }, name)));
+    show(...head, el('p', { class: 'banner' }, 'عرض للقراءة فقط، كما يراه داخل حسابه. لا يمكن تعديل أو حذف أي شيء من هنا.'), tabs, body);
+    body.replaceChildren(mealsView(d.meals || []));
+  }
+
+  function mealsView(meals) {
+    if (!meals.length) return el('p', { class: 'mut' }, 'لا وجبات.');
+    const by = {};
+    meals.forEach((m) => { (by[m.date || '—'] = by[m.date || '—'] || []).push(m); });
+    return el('div', null, ...Object.keys(by).sort().reverse().map((day) => {
+      const ms = by[day].sort((x, y) => String(x.time || '').localeCompare(String(y.time || '')));
+      const sum = (k) => Math.round(ms.reduce((s, m) => s + (Number(m[k]) || 0), 0));
+      return el('div', { class: 'card' },
+        el('div', { class: 'row', style: 'justify-content:space-between' }, el('b', null, day), el('span', { class: 'mut' }, sum('calories') + ' سعرة · ب ' + sum('protein') + ' · ك ' + sum('carbs') + ' · د ' + sum('fats'))),
+        ...ms.map((m) => el('div', { class: 'meal' },
+          el('div', null, el('div', null, m.title || 'وجبة'), m.notes ? el('div', { class: 'mut' }, String(m.notes).slice(0, 300)) : null,
+            Array.isArray(m.items) && m.items.length ? el('div', { class: 'mut' }, m.items.map((it) => (it && (it.name || it.title)) || '').filter(Boolean).join('، ').slice(0, 300)) : null),
+          el('div', { class: 'mut', style: 'text-align:left;white-space:nowrap' }, el('div', null, (m.calories ?? '—') + ' سعرة'), el('div', null, m.time || '')))));
+    }));
+  }
+
+  async function chatsView(u, qs, body) {
+    body.replaceChildren(el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    const r = await call('chats?' + qs); if (!(await guard(r))) return;
+    const chats = r.body.chats || [];
+    if (r.body.blocked) return body.replaceChildren(el('p', { class: 'banner' }, r.body.message || ''));
+    if (!chats.length) return body.replaceChildren(el('p', { class: 'mut' }, 'لا محادثات.'));
+    body.replaceChildren(...chats.map((c) => {
+      const det = el('details', { class: 'card' }, el('summary', null, (c.title || 'محادثة') + ' · ' + (c.date || fmtTime(c.updated_at)) + ' · ' + c.messages.length + ' رسالة'));
+      det.addEventListener('toggle', () => {
+        if (!det.open || det.dataset.done) return; det.dataset.done = '1';
+        c.messages.forEach((m) => det.append(el('div', { class: 'bubble ' + (m.role === 'user' ? 'b-user' : 'b-model') }, m.text || '')));
+      });
+      return det;
+    }));
+  }
+
+  function bodyView(d) {
+    const w = d.weights || [], x = d.exercises || [];
+    return el('div', null,
+      el('h3', null, 'الوزن'),
+      w.length ? el('table', null, ...w.map((r) => el('tr', null, el('td', null, r.date || ''), el('td', null, (r.weight ?? r.value ?? '—') + ' كغ')))) : el('p', { class: 'mut' }, 'لا أوزان.'),
+      el('h3', null, 'الرياضة'),
+      x.length ? el('table', null, ...x.map((r) => el('tr', null, el('td', null, r.date || ''), el('td', null, r.title || r.kind || r.type || 'رياضة'), el('td', null, (r.minutes ? r.minutes + ' د · ' : '') + (r.kcal ?? r.calories ?? '—') + ' سعرة')))) : el('p', { class: 'mut' }, 'لا تمارين.'));
+  }
+
+  function goalsView(s) {
+    const keys = Object.keys(s);
+    if (!keys.length) return el('p', { class: 'mut' }, 'لا إعدادات محفوظة.');
+    return el('table', null, ...keys.sort().map((k) => el('tr', null, el('td', { class: 'mut', style: 'direction:ltr;text-align:right' }, k), el('td', null, typeof s[k] === 'object' ? JSON.stringify(s[k]).slice(0, 200) : String(s[k])))));
+  }
+
+  const ACT = { sign_in: 'دخول', enrolled_and_sign_in: 'ربط الرمز ودخول', code_wrong: 'رمز خاطئ', enroll_started: 'بدء الربط', sign_out: 'خروج', list_users: 'عرض المستخدمين',
+    view_user: 'فتح حساب', view_chats: 'قراءة محادثات', view_user_counts_only: 'فتح حساب (أعداد فقط)', view_chats_refused: 'محادثات (موقوفة)' };
+  async function logScreen() {
+    show(el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    const r = await call('log'); if (!(await guard(r))) return;
+    const rows = r.body.log || [];
+    show(el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', null, 'سجل الاطلاع'), el('button', { class: 'ghost', onclick: dashboard }, 'رجوع')),
+      el('p', { class: 'mut' }, 'كل دخول وكل فتح لحساب يُسجَّل هنا، ولا يمكن حذفه من التطبيق.'),
+      el('div', { class: 'card' }, rows.length ? el('table', null, ...rows.map((l) => el('tr', null, el('td', { class: 'mut' }, fmtTime(l.at)), el('td', null, ACT[l.action] || l.action),
+        el('td', null, l.target_sub ? (l.target_name || l.target_email || 'مستخدم') : ''), el('td', { class: 'mut' }, l.detail || '')))) : el('p', { class: 'mut' }, 'فارغ.')));
+  }
+
+  async function logout() { await call('logout', { method: 'POST', body: '{}' }); location.href = '/'; }
+  start();
+})();
+</script>
+</body>
+</html>

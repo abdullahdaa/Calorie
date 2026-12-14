@@ -1881,12 +1881,14 @@
             <button type="button" class="ui-set-row" data-set-open="set-account"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span><span class="ui-set-name">الحساب</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-sync" onclick="setTimeout(() => window.Su3rahSync && Su3rahSync.syncNow({ interactive: true }), 50)"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="ui-set-name">المزامنة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-backup"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></span><span class="ui-set-name">تصدير واسترجاع نسخة</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row" data-set-open="set-privacy"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span><span class="ui-set-name">الخصوصية والشروط</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
           <p class="ui-group-title" role="heading" aria-level="2">متقدم</p>
           <div class="ui-set-card">
             <button type="button" class="ui-set-row" data-set-open="set-keys"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg></span><span class="ui-set-name">المفاتيح ومصادر البيانات</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-diag"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="ui-set-name">تشخيص الاتصال</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
             <button type="button" class="ui-set-row" data-set-open="set-usage"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="ui-set-name">استهلاك اليوم</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+            <button type="button" class="ui-set-row hidden" id="dev-row" onclick="location.href='/admin.html'"><span class="ui-set-ico"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="ui-set-name">حساب المطور<span class="ui-set-sub">يظهر لحسابك فقط</span></span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
           </div>
         </div>
 
@@ -1920,6 +1922,21 @@
                 </div>
               </div>
             </section>
+          </div>
+        </section>
+
+        <section class="ui-set-page" id="set-privacy" aria-labelledby="set-privacy-t">
+          <div class="ui-set-head"><button type="button" class="ui-set-back" data-set-back aria-label="رجوع">›</button><h2 id="set-privacy-t" class="ui-set-title">الخصوصية والشروط</h2></div>
+          <div class="ui-set-body">
+            <div class="ui-set-card">
+              <label class="ui-set-row" for="review-toggle"><span class="ui-set-name">مراجعة بياناتي لتحسين التطبيق<small class="ui-set-sub" id="review-sub">يقدر فريق سُعرة يطّلع على محادثاتك مع الكابتن وبياناتك ليتأكد أن التطبيق يعمل ويحسّنه. كل اطّلاع يُسجَّل.</small></span><span class="switch"><input type="checkbox" id="review-toggle" checked onchange="Su3rahTerms.setReview(this.checked)" aria-label="مراجعة بياناتي لتحسين التطبيق" /><span></span></span></label>
+              <p class="text-[12px] text-muted px-1 py-2" id="review-note"></p>
+            </div>
+            <div class="ui-set-card">
+              <button type="button" class="ui-set-row" onclick="Su3rahTerms.read('terms')"><span class="ui-set-name">الشروط والأحكام</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+              <button type="button" class="ui-set-row" onclick="Su3rahTerms.read('privacy')"><span class="ui-set-name">سياسة الخصوصية</span><span class="ui-set-chev" aria-hidden="true">‹</span></button>
+              <p class="text-[12px] text-muted px-1 py-2" id="terms-accepted-note"></p>
+            </div>
           </div>
         </section>
 
@@ -5947,7 +5964,8 @@ ${search ? `- عند الحاجة لمعلومة حديثة أو مصدر أو �
 - الأصدقاء: أيقونة الشخص مع علامة + أعلى الشاشة بجانب صورة الحساب (تحتاج تسجيل الدخول بجوجل). تفتح صفحة كاملة داخل التطبيق برأسها وزر الرجوع «›» (وزر الرجوع في الجوال يرجع أيضاً). أعلاها بطاقته: صورته واسمه واسم حسابه، وتحتها «يتابعونني» و«أتابعهم» بعددهما، والضغط على أي منهما يفتح صفحة القائمتين؛ ثم البحث، ثم طلبات المتابعة، ثم «أصدقائي» (من يتابعهم، والضغط على صديق يفتح بروفايله: صورته، تحديه معه، يومه وأسبوعه ووجباته، وماذا يرى منه)، ثم «التحديات». اسمه وصورته الشخصية من الإعدادات ← الحساب (الصورة: يضغط الدائرة ويختار صورة، أو من إعدادات الأصدقاء بالترس أعلى صفحة الأصدقاء، وفيها أيضاً اسم الحساب والظهور في البحث والتنبيهات الودّية)، ويراهما أصدقاؤه. يختار اسم حساب، ويبحث عن صديقه باسم حسابه ويطلب متابعته، أو يرسل له اسم حسابه. الصديق يوافق ويختار ما يشاركه: السعرات وهدف اليوم دائماً، والوجبات والماكروز والرياضة والصور باختياره، والملاحظات لا تُشارك أبداً. التحديات أسبوعية «تقفيل اليوم كله» (السعرات والبروتين والكارب والدهون قريبة من هدفه): من يقفّل يومه كله يكسب نقطة اليوم، وإن ما قفّل أحد يكسبها الأقرب لهدفه عند نهاية اليوم، وكل واحد يُحسب بنسبة من هدفه هو. القرب يُحسب لكل هدف على حدة، فمن قفّل سعراته وأغلبها دهون يأخذ درجة منخفضة. إن كان الفرق بين هدفيهما 500 سعرة أو أكثر فالحساب أدق: يكسب اليوم الأدق في الوصول لهدفه بالنسبة حتى لو قفّلا الاثنان. وإن كان ألف سعرة أو أكثر يُنبَّه قبل الإرسال وعلى البطاقة أن التحدي غير عادل. يضغط نقطة أي يوم في التحدي ليرى حكمه، وسطر الحكم يكتبه Gemini عن من يومه أفضل ولماذا، لكن النقاط من الحساب نفسه عند الاثنين. التحدي القديم (سعرات أو بروتين أو الاثنين) عليه زر «حوّله إلى تقفيل اليوم كله» يراجع كل أيامه بالحساب الجديد، فالأيام التي ما فاز فيها أحد تذهب للأفضل. وتنبيهات ودّية تصله إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وهو لم يكمل بعد، يشغّلها أو يوقفها من إعدادات الأصدقاء (الترس)، وتحتاج تفعيل التذكيرات على جهازه. اعتمد فقط على ما في بياناته أدناه عن أصدقائه، ولا تخترع أرقامهم.
 - زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض». إذا خرج من التطبيق وهو يضيف وجبة أو رياضة أو منتجاً أو وصفة ثم رجع خلال 5 دقائق يجد ما كتبه كما تركه، ومعه زر «ابدأ من جديد».
 - المدرب: هذه المحادثة، زر الموجة للمكالمة الصوتية، وأيقونة إعدادات المدرب أعلى اليمين، وسجل المحادثات أعلى اليسار.
-- الإعدادات (قائمة بمجموعات، وكل صف يفتح صفحته): خطتي (الأهداف والماكروز · وضع رمضان) · كابتن سُعرة (إعدادات المدرب) · أطعمتي (منتجاتي ووصفاتي · السناك السريع · الجدول العربي) · الإشعارات والأصوات (الإشعارات · المؤثرات الصوتية) · المظهر واللغة (شكل الرئيسية · المظهر والألوان: داكن أو بيج · اللغة) · الحساب والمزامنة (الحساب: اسمه وصورته الشخصية وتسجيل الدخول · المزامنة · تصدير واسترجاع نسخة) · متقدم (المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم). وفي أسفلها رقم نسخة التطبيق وزر «تحقق من التحديث».
+- الإعدادات (قائمة بمجموعات، وكل صف يفتح صفحته): خطتي (الأهداف والماكروز · وضع رمضان) · كابتن سُعرة (إعدادات المدرب) · أطعمتي (منتجاتي ووصفاتي · السناك السريع · الجدول العربي) · الإشعارات والأصوات (الإشعارات · المؤثرات الصوتية) · المظهر واللغة (شكل الرئيسية · المظهر والألوان: داكن أو بيج · اللغة) · الحساب والمزامنة (الحساب: اسمه وصورته الشخصية وتسجيل الدخول · المزامنة · تصدير واسترجاع نسخة · الخصوصية والشروط) · متقدم (المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم). وفي أسفلها رقم نسخة التطبيق وزر «تحقق من التحديث».
+- الخصوصية والشروط: كل مستخدم يوافق على «الشروط والأحكام» و«سياسة الخصوصية» مرة واحدة. من صفحة «الخصوصية والشروط» يقرأ النصين كاملين، ويشغّل أو يوقف «مراجعة بياناتي لتحسين التطبيق»: إذا كانت مفعّلة قد يطّلع فريق سُعرة على محادثاته معك وبياناته ليتأكد أن التطبيق يعمل ويحسّنه، وكل اطّلاع يُسجَّل؛ وإذا أوقفها لا يرى الفريق إلا أعداداً عامة. بدون تسجيل دخول تبقى البيانات على جهازه ولا يراها أحد. إذا سأل عن خصوصيته فأجبه بهذا بصدق وافتح له الصفحة (open_screen: privacy). سُعرة ليس نصيحة طبية.
 - الإشعارات (الإعدادات › الإشعارات): تذكيرات تصله حتى والتطبيق مغلق، أربعة تذكيرات في اليوم (الفطور، الغداء، العشاء، وقبل النوم) يشغّل كل واحد منها أو يوقفه ويختار وقته، وفيها زر «جرّب إشعاراً الآن». في وضع رمضان تأتي التذكيرات عند الإفطار وقبل السحور بنصف ساعة. إذا لم تصله فليتأكد أن الإشعارات مسموحة لسُعرة في إعدادات الجوال، وعلى الآيفون يجب أن يكون التطبيق مضافاً للشاشة الرئيسية.
 - إضافة صديق من هنا: إذا قال «ضيف صديقي @ali» أو «تابع فلان» فاستخدم propose_action بنوع add_friend واسم الحساب في friend_query؛ ستظهر النتائج وبجانب كل منها زر «اطلب المتابعة» يضغطه هو بنفسه. لا تقل أبداً إنك أرسلت الطلب، ولا تطلب المتابعة إلا إذا طلب هو ذلك في هذه المحادثة.
 ${tools ? `- أداة «propose_action» تجهّز بطاقة بزر يضغطه المستخدم بنفسه: منتج جديد، وصفة جديدة، تغيير الهدف أو الخطة أو الاسم، مزامنة الآن، تصدير نسخة، تسجيل رياضة (إذا قال تمرّنت أو مشيت أو سبحت أو ركضت فجهّز بطاقة log_exercise بما ذكره، واسأل سؤالاً واحداً فقط إن نقصت المدة أو المسافة)، أو فتح شاشة (وإذا قال «افتح كذا» أو سأل «وين أغيّر كذا» فجهّز زر «افتح» للشاشة نفسها مع جملة تدلّه)، أو البحث عن صديق (add_friend). أنت لا تنفّذ شيئاً بنفسك أبداً: بعد استدعائها قل جملة قصيرة أن البطاقة جاهزة وعليه أن يضغط. إذا نقصت بيانات المنتج (السعرات أو الكمية) فاسأل سؤالاً واحداً بدل التخمين. لا تقترح أبداً استعادة أو حذف بيانات أو تغيير مفاتيح أو الحساب أو تسجيل الخروج أو فاصل المزامنة؛ دلّه على مكانها في الإعدادات. وتغيير العمر أو الوزن أو الطول أو النشاط يتم من «الأهداف والماكروز › تعديل الخطة»: قدّم له زر «افتح» للأهداف.
@@ -5999,7 +6017,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           items: { type: 'ARRAY', items: COACH_ITEM, description: 'مكونات الوصفة (add_recipe)' },
           calories: { type: 'NUMBER', description: 'السعرات اليومية الجديدة (set_goal)' }, protein_g: { type: 'NUMBER' }, carbs_g: { type: 'NUMBER' }, fat_g: { type: 'NUMBER' },
           plan: { type: 'STRING', enum: ['cut', 'maintain', 'bulk'] }, new_name: { type: 'STRING' },
-          screen: { type: 'STRING', enum: ['today', 'progress', 'friends', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage', 'notifications', 'exercise'] },
+          screen: { type: 'STRING', enum: ['today', 'progress', 'friends', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage', 'notifications', 'exercise', 'privacy'] },
           friend_query: { type: 'STRING', description: 'اسم حساب الصديق كما كتبه المستخدم مثل @ali أو اسمه (add_friend)' } },
           required: ['type'] } }
     ];
@@ -6081,7 +6099,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     const COACH_SCREENS = {
       today: ['الرئيسية', () => switchTab('dashboard')], progress: ['التقدم', () => switchTab('history')], friends: ['الأصدقاء', () => { try { window.Su3rahFriends.open(); } catch (_) {} }], add_meal: ['إضافة وجبة', () => openMealModal()],
       coach_settings: ['إعدادات المدرب', () => coachOpenSettings('set-coach')], settings: ['الإعدادات', () => switchTab('settings')],
-      account: ['الحساب', () => coachOpenSettings('set-account')], sync: ['المزامنة', () => coachOpenSettings('set-sync')], backup: ['النسخ الاحتياطي', () => coachOpenSettings('set-backup')],
+      account: ['الحساب', () => coachOpenSettings('set-account')], sync: ['المزامنة', () => coachOpenSettings('set-sync')], backup: ['النسخ الاحتياطي', () => coachOpenSettings('set-backup')], privacy: ['الخصوصية والشروط', () => coachOpenSettings('set-privacy')],
       goals: ['الأهداف والماكروز', () => coachOpenSettings('set-goals')], ramadan: ['وضع رمضان', () => coachOpenSettings('set-ramadan')], language: ['اللغة', () => coachOpenSettings('set-lang')],
       my_foods: ['منتجاتي ووصفاتي', () => coachOpenSettings('set-myfoods')], snacks: ['السناك السريع', () => coachOpenSettings('set-snacks')], arabic_table: ['الجدول العربي', () => coachOpenSettings('set-table')],
       home_style: ['شكل الرئيسية', () => coachOpenSettings('set-home')], appearance: ['المظهر والألوان', () => coachOpenSettings('set-appearance')], keys: ['المفاتيح ومصادر البيانات', () => coachOpenSettings('set-keys')],
@@ -10600,7 +10618,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   C.stepsFor = function (ctx) {
     ctx = ctx || {};
     return C.STEPS.filter((s) => {
-      if (s === 'consent') return !!ctx.newGoogle;          // only after a NEW Google sign-in
+      if (s === 'consent') return !!ctx.newGoogle || ctx.termsOk === false;   // after a NEW Google sign-in, or whenever the current terms are not accepted yet
       if (s === 'inbody') return !ctx.inbodyAnswered;         // «do you have an InBody?» is asked once
       if (s === 'duration') return ctx.goal === 'cut' || ctx.goal === 'bulk';   // «how many months» only makes sense for losing / gaining
       if (s === 'basics') return !ctx.basicsValid;          // never asked again once valid basics are saved
@@ -10752,8 +10770,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       acct_title: 'لنبدأ', acct_sub: 'سجّل الدخول بحسابك لتُحفظ بياناتك، أو تابع ضيفاً.',
       btn_google: 'تسجيل الدخول بجوجل', btn_guest: 'المتابعة ضيفاً', signing: 'جاري تسجيل الدخول', retry: 'أعد المحاولة',
       signed_msg: 'أهلاً بك في سُعرة! انت مسجل دخولك بالفعل. تبغى تغيّر الإيميل، ولا تكمل؟', btn_continue: 'أكمل', btn_change_email: 'تغيير الإيميل',
-      consent_title: 'قبل أن نتابع', consent_body: 'وجباتك ومحادثاتك وأوزانك ومنتجاتك ووصفاتك وصورك تُحفظ في السحابة مرتبطة بحسابك. ومفتاح Gemini يُحفظ مشفّراً على الخادم.',
-      consent_link: 'اقرأ السياسة كاملة', consent_check: 'فهمت وأوافق',
+      consent_title: 'قبل أن نتابع', consent_body: 'سُعرة يقدّر ويقترح، وليس نصيحة طبية. إذا سجّلت الدخول تُحفظ بياناتك في السحابة. وقد يطّلع فريق سُعرة على محادثاتك مع الكابتن وبياناتك لتحسين التطبيق، وتقدر توقف هذا من الإعدادات ← الخصوصية والشروط.',
+      consent_link: 'اقرأ الشروط والأحكام', consent_check: 'قرأت وأوافق على الشروط والأحكام وسياسة الخصوصية',
       name_title: 'بماذا نناديك؟', name_ph: 'اسمك', name_saved: 'اسمك {name}، تبغى تغيّره؟', name_keep: 'لا، تابع', name_change: 'أيوه، غيّره', err_name: 'اكتب اسمك',
       basics_title: 'عرّفنا بنفسك', basics_sub: 'نحتاج إليها لنحسب خطتك بدقة.', age: 'العمر', sex: 'الجنس', male: 'ذكر', female: 'أنثى', height: 'الطول (سم)', weight: 'الوزن (كجم)',
       err_age: 'يجب أن يكون العمر بين 13 و100', err_sex: 'اختر الجنس', err_height: 'يجب أن يكون الطول بين 100 و250 سم', err_weight: 'يجب أن يكون الوزن بين 30 و300 كجم',
@@ -10782,8 +10800,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       acct_title: "Let's get started", acct_sub: 'Sign in so your data is kept safe, or carry on as a guest.',
       btn_google: 'Sign in with Google', btn_guest: 'Continue as guest', signing: 'Signing you in', retry: 'Try again',
       signed_msg: "Welcome to سُعرة! You're already signed in. Want to change the email, or carry on?", btn_continue: 'Continue', btn_change_email: 'Change email',
-      consent_title: 'Before we go on', consent_body: 'Your meals, chats, weights, products, recipes and photos are saved in the cloud, linked to your account. Your Gemini key is stored encrypted on the server.',
-      consent_link: 'Read the full policy', consent_check: 'I understand and agree',
+      consent_title: 'Before we go on', consent_body: 'سُعرة estimates and suggests; it is not medical advice. If you sign in, your data is saved in the cloud. The سُعرة team may review your Captain chats and data to improve the app; you can turn this off in Settings → Privacy & terms.',
+      consent_link: 'Read the terms', consent_check: 'I have read and agree to the terms and the privacy policy',
       name_title: 'What should we call you?', name_ph: 'Your name', name_saved: 'Your name is {name}. Want to change it?', name_keep: 'No, continue', name_change: 'Yes, change it', err_name: 'Please enter your name',
       basics_title: 'Tell us about you', basics_sub: 'We need these to work out your plan accurately.', age: 'Age', sex: 'Sex', male: 'Male', female: 'Female', height: 'Height (cm)', weight: 'Weight (kg)',
       err_age: 'Age must be between 13 and 100', err_sex: 'Please choose your sex', err_height: 'Height must be between 100 and 250 cm', err_weight: 'Weight must be between 30 and 300 kg',
@@ -10844,7 +10862,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     return store(K.onboarding, Object.assign(o, extra || {}));
   }
   const basicsValid = () => C.isBasicsValid({ age: S.ans.age, sex: S.ans.sex, height: S.ans.height, weight: S.ans.weight });
-  const ctx = () => ({ newGoogle: S.newGoogle, basicsValid: basicsValid(), hasKey: hasKey(), goal: S.ans.goal, inbodyAnswered: !!(S.ans.inbody && typeof S.ans.inbody.has === 'boolean') });
+  const ctx = () => ({ newGoogle: S.newGoogle, termsOk: S.consentAt ? true : !(window.Su3rahTerms && !Su3rahTerms.accepted()), basicsValid: basicsValid(), hasKey: hasKey(), goal: S.ans.goal, inbodyAnswered: !!(S.ans.inbody && typeof S.ans.inbody.has === 'boolean') });
 
   // ---------- shell ----------
   function applyLang() {
@@ -10936,7 +10954,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   });
   R.consent = function () {
     frame(`<h1 class="onb-h">${esc(tr('consent_title'))}</h1><p class="onb-msg">${esc(tr('consent_body'))}</p>
-      <p class="onb-sub"><a href="privacy.html" target="_blank" rel="noopener" class="onb-link">${esc(tr('consent_link'))}</a></p>
+      <p class="onb-sub"><a href="terms.html" target="_blank" rel="noopener" class="onb-link" onclick="if(window.Su3rahTerms){event.preventDefault();Su3rahTerms.read('terms')}">${esc(tr('consent_link'))}</a> · <a href="privacy.html" target="_blank" rel="noopener" class="onb-link" onclick="if(window.Su3rahTerms){event.preventDefault();Su3rahTerms.read('privacy')}">${esc(S.lang === 'en' ? 'Privacy' : 'سياسة الخصوصية')}</a></p>
       <label class="onb-check"><input type="checkbox" id="f-consent" data-focus /><span>${esc(tr('consent_check'))}</span></label>
       <div class="onb-actions">${btn('consent-next', tr('next'), 'primary', 'id="onb-consent-go" disabled')}</div>`);
   };
@@ -11126,7 +11144,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       case 'guest': S.newGoogle = false; next(); break;
       case 'continue': next(); break;
       case 'change-email': hideForSettings(); break;
-      case 'consent-next': if (C.consentGate((document.getElementById('f-consent') || {}).checked).canContinue) { S.consentAt = Date.now(); next(); } break;
+      case 'consent-next': if (C.consentGate((document.getElementById('f-consent') || {}).checked).canContinue) { S.consentAt = Date.now(); try { window.Su3rahTerms && Su3rahTerms.accept(); } catch (_) {} next(); } break;
       case 'name-keep': S.wantChangeName = false; next(); break;
       case 'name-change': S.wantChangeName = true; R.name(); break;
       case 'name-save': {
@@ -11332,6 +11350,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       if (me && !fetchMe.stale) { try { localStorage.setItem(KEY_SUB, me.sub); localStorage.setItem(KEY_ME, JSON.stringify({ sub: me.sub, name: me.name || '', email: me.email || '' })); } catch (_) {} }
       if (!me && why === 'http_401') { try { localStorage.removeItem(KEY_ME); } catch (_) {} }
       paint(fresh);
+      try { if (me && !fetchMe.stale) window.dispatchEvent(new CustomEvent('su3rah-me', { detail: me })); } catch (_) {}
       fetchMe.why = why;
       return me;
     }
@@ -11505,5 +11524,116 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   <script src="sync-merge.js?v=14"></script>
   <script src="sync-client.js?v=15"></script>
   <script src="friends.js?v=6"></script>
+  <!-- Terms & privacy (v17.8): every person accepts the current terms once (new installs inside onboarding, existing installs on this screen).
+       The full texts open only when asked («اقرأ الشروط والأحكام»). Also: the «مراجعة بياناتي» choice and the hidden developer row. -->
+  <style id="terms-css">
+    #terms-gate { position: fixed; inset: 0; z-index: 9990; background: var(--bg); color: var(--text); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; justify-content: center; }
+    #terms-gate.hidden, #doc-sheet.hidden { display: none; }
+    #terms-gate .tg-card { width: 100%; max-width: 440px; min-height: 100%; padding: calc(2rem + var(--safe-t, 0px)) 1.4rem calc(1.5rem + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 14px; }
+    #terms-gate h1 { font-size: 24px; font-weight: 700; margin-top: auto; }
+    #terms-gate .tg-lead { font-size: 14px; color: var(--text-muted); }
+    #terms-gate ul { list-style: none; padding: 0; margin: 4px 0; display: flex; flex-direction: column; gap: 10px; }
+    #terms-gate li { font-size: 14.5px; line-height: 1.8; padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px; background: rgb(var(--text-rgb) / .025); }
+    #terms-gate li b { font-weight: 700; }
+    #terms-gate .tg-links { display: flex; gap: 16px; justify-content: center; font-size: 14px; }
+    #terms-gate .tg-links button { color: var(--primary-ink, var(--primary)); text-decoration: underline; text-underline-offset: 4px; }
+    #terms-gate .tg-go { margin-top: auto; width: 100%; min-height: 54px; border-radius: 18px; font-weight: 700; font-size: 16px; }
+    #terms-gate .tg-small { font-size: 12px; color: var(--text-muted); text-align: center; }
+    #doc-sheet { position: fixed; inset: 0; z-index: 9995; background: var(--bg); display: flex; flex-direction: column; }
+    #doc-sheet .ds-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(.6rem + var(--safe-t, 0px)) 1rem .6rem; border-bottom: 1px solid var(--border); }
+    #doc-sheet .ds-head b { font-size: 15px; }
+    #doc-sheet iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
+  </style>
+  <div id="terms-gate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tg-title">
+    <div class="tg-card" dir="rtl" lang="ar">
+      <h1 id="tg-title">قبل أن تكمل في سُعرة</h1>
+      <p class="tg-lead">حدّثنا شروط الاستخدام وسياسة الخصوصية. هذا أهم ما فيها:</p>
+      <ul>
+        <li><b>ليست نصيحة طبية.</b> سُعرة والكابتن يقدّران ويقترحان، وقد يخطئان. راجع طبيبك عند أي حالة صحية.</li>
+        <li><b>بياناتك.</b> بدون تسجيل دخول تبقى على جهازك. ومع تسجيل الدخول تُحفظ في السحابة لتصل إليها من أي جهاز.</li>
+        <li><b>مراجعة الفريق.</b> قد يطّلع فريق سُعرة على محادثاتك مع الكابتن وبياناتك ليتأكد أن التطبيق يعمل ويحسّنه، وكل اطّلاع يُسجَّل. تقدر توقف هذا متى شئت من الإعدادات ← الخصوصية والشروط.</li>
+        <li><b>ما تشاركه.</b> ما تشاركه مع أصدقائك أو تنشره مسؤوليتك، ونحذف ما يخالف الشروط.</li>
+      </ul>
+      <div class="tg-links"><button type="button" onclick="Su3rahTerms.read('terms')">اقرأ الشروط والأحكام</button><button type="button" onclick="Su3rahTerms.read('privacy')">سياسة الخصوصية</button></div>
+      <button type="button" class="btn-gold tg-go" id="tg-go" onclick="Su3rahTerms.accept()">أوافق وأكمل</button>
+      <p class="tg-small">بالضغط على «أوافق وأكمل» أنت توافق على الشروط والأحكام وسياسة الخصوصية.</p>
+    </div>
+  </div>
+  <div id="doc-sheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ds-title">
+    <div class="ds-head" dir="rtl"><b id="ds-title">الشروط والأحكام</b><button type="button" class="btn-ghost text-xs px-4 py-2 rounded-xl font-bold" onclick="Su3rahTerms.closeDoc()">إغلاق</button></div>
+    <iframe id="ds-frame" title="النص الكامل" src="about:blank"></iframe>
+  </div>
+  <script id="terms-core">
+  (function () {
+    var V = '2026-12-14', KEY = 'su3rah_terms_v', AT = 'su3rah_terms_at', RKEY = 'su3rah_review_ok';
+    function get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+    function put(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+    var me = null, waitMe = true;
+    try { waitMe = !!localStorage.getItem('su3rah_google_me'); } catch (_) {}
+    function el(id) { return document.getElementById(id); }
+    function onbOpen() { var o = el('onb'); return !!(o && !o.classList.contains('hidden')); }
+    function post(url, body) { return fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+    function fmt(ms) { try { return new Date(Number(ms)).toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (_) { return ''; } }
+    function paint() {
+      var g = el('terms-gate');
+      if (g) g.classList.toggle('hidden', T.accepted() || onbOpen());
+      var t = el('review-toggle'), signed = !!me;
+      if (t) { t.checked = get(RKEY) !== '0'; t.disabled = !signed; }
+      var n = el('review-note');
+      if (n) n.textContent = signed ? (t && t.checked ? 'مفعّل. أوقفه متى شئت، ويُطبَّق فوراً.' : 'متوقف. لا يرى الفريق إلا أعداداً عامة عن حسابك، مثل عدد الوجبات.') : 'بدون تسجيل دخول تبقى بياناتك على جهازك فقط، ولا يراها أحد.';
+      var a = el('terms-accepted-note');
+      if (a) a.textContent = T.accepted() ? 'وافقت على نسخة ' + V + (get(AT) ? ' في ' + fmt(get(AT)) : '') + '.' : '';
+      var d = el('dev-row');
+      if (d) d.classList.toggle('hidden', !(me && me.admin));
+    }
+    function sendTerms() {
+      if (!me || !T.accepted()) return;
+      if (me.terms && me.terms.version === V) return;
+      post('/api/me/terms', { version: V }).then(function (r) { if (r.ok && me) me.terms = { version: V }; }).catch(function () {});
+    }
+    var T = {
+      version: V,
+      accepted: function () { return get(KEY) === V; },
+      accept: function () { put(KEY, V); if (!get(AT) || get(KEY + '_was') !== V) put(AT, String(Date.now())); put(KEY + '_was', V); sendTerms(); paint(); },
+      read: function (which) {
+        var f = el('ds-frame'), s = el('doc-sheet'); if (!f || !s) return;
+        el('ds-title').textContent = which === 'privacy' ? 'سياسة الخصوصية' : 'الشروط والأحكام';
+        f.src = (which === 'privacy' ? 'privacy.html' : 'terms.html') + '?v=' + V;
+        s.classList.remove('hidden');
+      },
+      closeDoc: function () { var s = el('doc-sheet'); if (s) s.classList.add('hidden'); var f = el('ds-frame'); if (f) f.src = 'about:blank'; },
+      setReview: function (ok) {
+        var was = get(RKEY) !== '0';
+        put(RKEY, ok ? '1' : '0'); paint();
+        if (!me) return;
+        post('/api/me/privacy', { review_ok: !!ok }).then(function (r) {
+          if (!r.ok) throw new Error('http_' + r.status);
+          if (me) me.review_ok = !!ok;
+          try { window.showToast && showToast(ok ? 'سيُسمح للفريق بمراجعة بياناتك لتحسين التطبيق' : 'أوقفت مراجعة بياناتك'); } catch (_) {}
+        }).catch(function () {
+          put(RKEY, was ? '1' : '0'); paint();
+          try { window.showToast && showToast('ما قدرت أحفظ اختيارك الآن. تأكد من الإنترنت وجرّب مرة ثانية.'); } catch (_) {}
+        });
+      },
+    };
+    window.Su3rahTerms = T;
+    window.addEventListener('su3rah-me', function (e) {
+      me = e.detail || null; waitMe = false;
+      if (me && me.terms && me.terms.version === V && !T.accepted()) { put(KEY, V); put(KEY + '_was', V); if (me.terms.at) put(AT, String(me.terms.at)); }
+      if (me && typeof me.review_ok === 'boolean') put(RKEY, me.review_ok ? '1' : '0');
+      sendTerms(); paint();
+    });
+    window.addEventListener('su3rah-auth', function (e) { if (!(e.detail && e.detail.user)) { me = null; paint(); } });
+    // Existing installs: show the screen once the app is up (and, when signed in, after the account answered, so a
+    // device whose account already accepted never sees it). Onboarding asks inside its own «قبل أن نتابع» step instead.
+    var started = Date.now();
+    (function tick() {
+      if (T.accepted()) { paint(); return; }
+      if (!waitMe || Date.now() - started > 7000) paint();
+      setTimeout(tick, 1500);
+    })();
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') T.closeDoc(); });
+  })();
+  </script>
 </body>
 </html>

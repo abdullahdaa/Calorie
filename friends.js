@@ -10,6 +10,9 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A JS string argument inside an onclick="…" attribute: esc() alone is not enough there, because the browser turns
+  // &#39; back into ' before the code runs, so a name like  x');alert(1)//  could break out. JSON-quote it, then escape for the attribute.
+  const jsq = (s) => esc(JSON.stringify(String(s == null ? '' : s)));
   const toast = (m, o) => { try { showToast(m, o || {}); } catch (_) {} };
   const notice = (m) => { try { Ask.notice(m); } catch (_) { toast(m); } };
   const CACHE_KEY = 'su3rah_friends_cache_v1', DEVICE_KEY = 'su3rah_friends_device_v1';
@@ -609,7 +612,7 @@
     const c = challengeWith(fr.handle);
     const follower = (data && data.followers || []).find((x) => x.handle === fr.handle);
     $('frd-body').innerHTML = heroHtml(fr) + `
-      ${c ? sec('التحدي بينكما', 'trophy', challengeHtml(c)) : `<button type="button" class="btn-primary w-full rounded-2xl py-3 font-bold mt-4 flex items-center justify-center gap-2" onclick="Su3rahFriends.challenge('${esc(fr.handle)}', '${esc(fr.name)}')"><svg class="ico"><use href="#i-trophy"/></svg>تحدَّه لأسبوع</button>`}
+      ${c ? sec('التحدي بينكما', 'trophy', challengeHtml(c)) : `<button type="button" class="btn-primary w-full rounded-2xl py-3 font-bold mt-4 flex items-center justify-center gap-2" onclick="Su3rahFriends.challenge(${jsq(fr.handle)}, ${jsq(fr.name)})"><svg class="ico"><use href="#i-trophy"/></svg>تحدَّه لأسبوع</button>`}
       <div class="fr-sec"><h4><svg class="ico"><use href="#i-calendar"/></svg>${isToday ? 'يومه' : 'يوم ' + dayName(v.date)}</h4>
       <div class="flex items-center justify-between">
         <button type="button" class="icon-btn !w-9 !h-9" aria-label="الأسبوع السابق" onclick="Su3rahFriends.view('${esc(v.id)}', '${shift(end, -7)}')"><svg class="ico"><use href="#i-chev-r"/></svg></button>

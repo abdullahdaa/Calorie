@@ -8,7 +8,7 @@ const subscribe = await import(R + 'api/push/subscribe.js');
 const cron = await import(R + 'api/push/cron.js');
 const { runNudges } = await import(R + '_lib/nudges.js');
 const SECRET = 'z'.repeat(40);
-const env = { SESSION_SECRET: SECRET, DB: makeD1(), ENCRYPTION_KEY: A.bytesToB64u(crypto.getRandomValues(new Uint8Array(32))) };
+const env = { CRON_GAP_MS: 0, SESSION_SECRET: SECRET, DB: makeD1(), ENCRYPTION_KEY: A.bytesToB64u(crypto.getRandomValues(new Uint8Array(32))) };
 let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? '  — ' + x : '')); };
 const cookieFor = async (sub, name) => 'su3rah_session=' + (await A.signSession({ sub, name, email: sub + '@x' }, SECRET)).value;
 const req = (url, method, body, cookie) => new Request('http://x' + url, { method, headers: { ...(cookie ? { cookie } : {}), 'content-type': 'application/json' }, body: body == null ? undefined : JSON.stringify(body) });

@@ -11,11 +11,12 @@ const ca = await cookieFor('sub-A', 'A'), cb = await cookieFor('sub-B', 'B');
 const req = (url, method, body, cookie) => new Request('http://x' + url, { method, headers: { ...(cookie ? { cookie } : {}), 'content-type': 'application/json' }, body: body == null ? undefined : JSON.stringify(body) });
 const raw = (path, method, body, c) => F.onRequest({ request: req('/api/friends' + path, method, body, c), env });
 const call = async (...a) => { const r = await raw(...a); let j = null; try { j = await r.clone().json(); } catch (_) {} return { s: r.status, j, r }; };
-const png = 'data:image/jpeg;base64,' + Buffer.from(new Uint8Array(3000).map((_, i) => i % 251)).toString('base64');
+const png = 'data:image/jpeg;base64,' + Buffer.from(new Uint8Array(3000).map((_, i) => i < 3 ? [0xff, 0xd8, 0xff][i] : i % 251)).toString('base64');
 
 let r = await call('/avatar', 'POST', { data: png }, ca); t('no profile yet → profile_required', r.s === 409);
 await call('/profile', 'POST', { handle: 'aaa_one' }, ca); await call('/profile', 'POST', { handle: 'bbb_two' }, cb);
 r = await call('/avatar', 'POST', { data: 'data:text/html;base64,PGgxPg==' }, ca); t('non-image refused', r.s === 400 && r.j.error === 'photo_invalid');
+r = await call('/avatar', 'POST', { data: 'data:image/png;base64,' + Buffer.from('<svg onload=alert(1)>' + ' '.repeat(200)).toString('base64') }, ca); t('non-image bytes refused', r.s === 400, String(r.s));
 r = await call('/avatar', 'POST', { data: 'data:image/jpeg;base64,' + 'A'.repeat(200000) }, ca); t('too large refused', r.s === 413 || r.s === 400, String(r.s));
 r = await call('/avatar', 'POST', { data: png }, ca); t('A sets a photo', r.s === 200 && r.j.av > 0, JSON.stringify(r.j));
 const v = r.j.av;
