@@ -15,15 +15,17 @@ t('keys: exact new names', eq(C.KEYS, { onboarding: 'su3rah_onboarding_v1', lang
 
 // ---- step order ----
 const FULL = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'inbody', 'key', 'goal', 'training', 'plan'];
-t('order: fresh profile + new Google sign-in = full order', eq(C.stepsFor({ newGoogle: true }), FULL), C.stepsFor({ newGoogle: true }).join('>'));
+t('order: fresh profile + new Google sign-in, terms not yet accepted = full order', eq(C.stepsFor({ newGoogle: true, termsOk: false }), FULL), C.stepsFor({ newGoogle: true, termsOk: false }).join('>'));
+t('order: a signed-in account that already accepted the terms (server) is not asked again', !C.stepsFor({ signedIn: true, termsOk: true }).includes('consent') && !C.stepsFor({ newGoogle: true, termsOk: true }).includes('consent'));
+t('order: a guest is never asked the terms', !C.stepsFor({ termsOk: false }).includes('consent'));
 t('order: guest skips consent only', eq(C.stepsFor({ newGoogle: false }), FULL.filter((s) => s !== 'consent')));
 t('order: saved basics are not asked again', !C.stepsFor({ newGoogle: true, basicsValid: true }).includes('basics'));
 t('order: a saved Gemini key skips the key step', !C.stepsFor({ hasKey: true }).includes('key'));
 t('order: language already chosen → no welcome / language again', eq(C.stepsFor({ langSet: true }).slice(0, 2), ['account', 'name']));
-t('order: nextStep walks the full list', FULL.slice(0, -1).every((s, i) => C.nextStep(s, { newGoogle: true }) === FULL[i + 1]) && C.nextStep('plan', { newGoogle: true }) === null);
+t('order: nextStep walks the full list', FULL.slice(0, -1).every((s, i) => C.nextStep(s, { newGoogle: true, termsOk: false }) === FULL[i + 1]) && C.nextStep('plan', { newGoogle: true, termsOk: false }) === null);
 t('order: nextStep still works right after basics were saved (basics no longer apply)', C.nextStep('basics', { newGoogle: true, basicsValid: true }) === 'inbody' && C.nextStep('basics', { newGoogle: true, basicsValid: true, inbodyAnswered: true }) === 'key' && C.nextStep('key', { hasKey: true }) === 'goal' && C.nextStep('plan', {}) === null);
 t('restored: account with a cloud plan skips name/basics/inbody/goal/duration/training/plan', eq(C.stepsFor({ restored: true, newGoogle: true, langSet: true, hasKey: true, goal: 'cut' }), ['account']));
-t('restored: still asks the terms when not accepted, and the key when missing', eq(C.stepsFor({ restored: true, langSet: true, termsOk: false }), ['account', 'consent', 'key']));
+t('restored: still asks the terms when not accepted, and the key when missing', eq(C.stepsFor({ restored: true, signedIn: true, langSet: true, termsOk: false }), ['account', 'consent', 'key']));
 t('restored: a new Google sign-in alone does not re-ask consent', !C.stepsFor({ restored: true, newGoogle: true }).includes('consent'));
 t('restored: after account with nothing left → finish (nextStep null)', C.nextStep('account', { restored: true, hasKey: true }) === null);
 t('not restored: guest still gets every question', ['name', 'basics', 'goal', 'training', 'plan'].every((s) => C.stepsFor({ restored: false }).includes(s)));
