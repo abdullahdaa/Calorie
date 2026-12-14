@@ -518,7 +518,8 @@
 
   // Publish (or edit) a recipe. From «وصفاتي»: pick one, how many servings it makes, steps, a photo and who sees it.
   let PD = null;
-  function myRecipes() { try { return (state.x && state.x.recipes) || []; } catch (_) { return []; } }
+  // Recipes saved from someone else's post stay out: those are theirs to publish.
+  function myRecipes() { try { return ((state.x && state.x.recipes) || []).filter((x) => !x.sharedFrom); } catch (_) { return []; } }
   function publishRecipe(pickId) {
     const k = K(); if (!k || !ui() || needProfile()) return;
     const list = myRecipes();
