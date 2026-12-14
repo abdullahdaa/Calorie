@@ -9,8 +9,8 @@
     followers: [{ id: 'f3', handle: 'khaled.s', name: 'خالد', share: { meals: true, macros: false, exercise: true, photos: false } }],
     requests: [{ id: 'r1', handle: 'mona.k', name: 'منى', at: Date.now() }],
     challenges: [{ id: 'c1', kind: 'all', status: 'active', start_day: shift(today, -3), days: 7, end_day: shift(today, 3), incoming: false, them: { handle: 'khaled.s', name: 'خالد' },
-      me: { points: 2, days: [{ point: true, logged: true }, { point: false, logged: true }, { point: true, logged: true }, { date: today, point: false, logged: true, close: 82 }] },
-      other: { points: 1, days: [{ point: false, logged: true }, { point: true, logged: true }, { point: false, logged: true }, { date: today, point: false, logged: true, close: 74 }] } },
+      me: { points: 2, days: [{ point: true, logged: true }, { point: false, logged: true }, { point: true, logged: true }, { date: today, point: false, logged: true, close: 82, parts: { cal: 100, p: 88, c: 100, f: 40 } }] },
+      other: { points: 1, days: [{ point: false, logged: true }, { point: true, logged: true }, { point: false, logged: true }, { date: today, point: false, logged: true, close: 74, parts: { cal: 100, p: 52, c: 70, f: 74 } }] } },
       { id: 'c2', kind: 'protein', status: 'pending', incoming: true, them: { handle: 'mona.k', name: 'منى' } }],
   };
   const people = [{ handle: 'khaled.s', name: 'خالد' }, { handle: 'khalid_r', name: 'Khalid R' }, { handle: 'sami99', name: 'سامي' }];
