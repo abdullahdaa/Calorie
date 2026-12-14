@@ -741,6 +741,8 @@
         let t = performance.now();
         await syncSecrets(); times.secrets = Math.round(performance.now() - t);
         t = performance.now(); const remote = await pullAll(0); times.pull = Math.round(performance.now() - t);
+        // Onboarding reads this: an account that already has a plan in the cloud is not asked its height / goal again.
+        S.cloudPlan = remote.some((r) => r && r.type === 'settings' && !r.deleted && r.payload && r.payload.goal && typeof r.payload.goal === 'object');
         t = performance.now();
         let counts;
         if (m.first && m.first.done) counts = (await mergeAndApply(localRecords(m), remote, m)).counts;

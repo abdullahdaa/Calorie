@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.11.0';
+        const BUILD = '17.11.1';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2426,7 +2426,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.11.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.11.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -4101,7 +4101,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.11.0', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.11.1', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -7795,7 +7795,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.11.0';
+    const SU3RAH_APP_VERSION = '17.11.1';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
@@ -10639,12 +10639,16 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   // ---------- step order ----------
   C.STEPS = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'inbody', 'key', 'goal', 'duration', 'training', 'plan'];
   C.MONTHS = [1, 2, 3, 6];
+  C.RESTORED_SKIP = ['name', 'basics', 'inbody', 'goal', 'duration', 'training', 'plan'];
   C.MAX_ASKS = 5;                                       // Gemini may ask up to this many follow-up questions before it plans
   // ctx: { newGoogle, basicsValid, hasKey, langSet }
   C.stepsFor = function (ctx) {
     ctx = ctx || {};
     return C.STEPS.filter((s) => {
-      if (s === 'consent') return !!ctx.newGoogle || ctx.termsOk === false;   // after a NEW Google sign-in, or whenever the current terms are not accepted yet
+      // An account that already has a plan in the cloud (new phone, new address) is never asked its height, goal or plan again:
+      // only the terms (when this account has not accepted the current ones) and, if missing, the Gemini key.
+      if (ctx.restored && C.RESTORED_SKIP.indexOf(s) >= 0) return false;
+      if (s === 'consent') return ctx.restored ? ctx.termsOk === false : (!!ctx.newGoogle || ctx.termsOk === false);   // after a NEW Google sign-in, or whenever the current terms are not accepted yet
       if (s === 'inbody') return !ctx.inbodyAnswered;         // «do you have an InBody?» is asked once
       if (s === 'duration') return ctx.goal === 'cut' || ctx.goal === 'bulk';   // «how many months» only makes sense for losing / gaining
       if (s === 'basics') return !ctx.basicsValid;          // never asked again once valid basics are saved
@@ -10818,7 +10822,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       plan_edit: 'يمكنك تعديل الخطة أو المدة في أي وقت من الإعدادات ← الأهداف.',
       ask_title: 'سؤال سريع', ask_ph: 'جوابك', ask_send: 'إرسال',
       rec_gym: 'ركّز على تمارين المقاومة {days} أيام في الأسبوع، واجعل يوم راحة بين الجلسات الثقيلة، وامشِ يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين في الأسبوع، وزِد تدريجياً.',
-      resume: 'متابعة الإعداد', done_toast: 'تمّ! حُفظت خطتك.', empty_name: 'صديقي'
+      resume: 'متابعة الإعداد', done_toast: 'تمّ! حُفظت خطتك.', restored_toast: 'أهلاً بعودتك! رجّعنا خطتك وبياناتك من حسابك.', empty_name: 'صديقي'
     },
     en: {
       skip_hint: 'Tap to continue', start: 'Start', next: 'Continue', back: 'Back', loading: 'One moment…',
@@ -10848,7 +10852,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       plan_edit: 'You can change the plan or the time frame any time in Settings → Goals.',
       ask_title: 'Quick question', ask_ph: 'Your answer', ask_send: 'Send',
       rec_gym: 'Focus on resistance training {days} days a week, keep a rest day between heavy sessions, and walk daily.', rec_nogym: 'Start with a 30-minute daily walk and bodyweight training twice a week, then build up gradually.',
-      resume: 'Resume setup', done_toast: "You're all set! Your plan is saved.", empty_name: 'friend'
+      resume: 'Resume setup', done_toast: "You're all set! Your plan is saved.", restored_toast: 'Welcome back! Your plan and data are back from your account.', empty_name: 'friend'
     }
   };
   C.t = function (lang, key, vars) {
@@ -10888,7 +10892,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     return store(K.onboarding, Object.assign(o, extra || {}));
   }
   const basicsValid = () => C.isBasicsValid({ age: S.ans.age, sex: S.ans.sex, height: S.ans.height, weight: S.ans.weight });
-  const ctx = () => ({ newGoogle: S.newGoogle, termsOk: S.consentAt ? true : !(window.Su3rahTerms && !Su3rahTerms.accepted()), basicsValid: basicsValid(), hasKey: hasKey(), goal: S.ans.goal, inbodyAnswered: !!(S.ans.inbody && typeof S.ans.inbody.has === 'boolean') });
+  const ctx = () => ({ restored: !!S.restored, newGoogle: S.newGoogle, termsOk: S.consentAt ? true : !(window.Su3rahTerms && !Su3rahTerms.accepted()), basicsValid: basicsValid(), hasKey: hasKey(), goal: S.ans.goal, inbodyAnswered: !!(S.ans.inbody && typeof S.ans.inbody.has === 'boolean') });
 
   // ---------- shell ----------
   function applyLang() {
@@ -10975,9 +10979,19 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     // wait until the existing sign-in sheet finished its own work (restore) and closed, then go on
     const t0 = Date.now(); const iv = setInterval(() => {
       const m = document.getElementById('modal-signin');
-      if ((m && m.classList.contains('hidden')) || Date.now() - t0 > 60000) { clearInterval(iv); clearInterval(S.waitG && S.waitG.poll); S.waitG = null; S.signedIn = true; S.newGoogle = true; if (S.step === 'account') next(); }
+      if ((m && m.classList.contains('hidden')) || Date.now() - t0 > 60000) { clearInterval(iv); clearInterval(S.waitG && S.waitG.poll); S.waitG = null; S.signedIn = true; S.newGoogle = true; if (S.step === 'account') afterAccount(); }
     }, 300);
   });
+  // Does this account already have a plan? Yes when the cloud restore brought one, or this device already has a saved goal.
+  const hasPlan = () => !!((window.Su3rahSync && Su3rahSync._state && Su3rahSync._state.cloudPlan) || (typeof state !== 'undefined' && state.hasSavedGoal));
+  async function afterAccount() {
+    const tok = S.tok;
+    try { const p = window.Su3rahSync && Su3rahSync.whenRestored && Su3rahSync.whenRestored(); if (p) await Promise.race([p, new Promise((r) => setTimeout(r, 20000))]); } catch (_) {}
+    if (S.tok !== tok || S.step !== 'account') return;
+    S.restored = !!S.signedIn && hasPlan();
+    if (S.restored) { const lang = S.lang; await loadSaved(); S.lang = lang; }
+    next();
+  }
   R.consent = function () {
     frame(`<h1 class="onb-h">${esc(tr('consent_title'))}</h1><p class="onb-msg">${esc(tr('consent_body'))}</p>
       <p class="onb-sub"><a href="terms.html" target="_blank" rel="noopener" class="onb-link" onclick="if(window.Su3rahTerms){event.preventDefault();Su3rahTerms.read('terms')}">${esc(tr('consent_link'))}</a> · <a href="privacy.html" target="_blank" rel="noopener" class="onb-link" onclick="if(window.Su3rahTerms){event.preventDefault();Su3rahTerms.read('privacy')}">${esc(S.lang === 'en' ? 'Privacy' : 'سياسة الخصوصية')}</a></p>
@@ -11133,7 +11147,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     await store(K.intro, { v: 2, at: Date.now() });
     close(); S.edit = false;
     try { renderApp(); } catch (_) {}
-    try { showToast(tr('done_toast'), { icon: 'check' }); } catch (_) {}
+    try { showToast(tr(S.restored ? 'restored_toast' : 'done_toast'), { icon: 'check' }); } catch (_) {}
   }
 
   // ---------- render + events ----------
@@ -11168,7 +11182,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       case 'lang': S.lang = v === 'en' ? 'en' : 'ar'; await store(K.lang, S.lang); S.langSet = true; applyLang(); next(); break;
       case 'google': startGoogle(); break;
       case 'guest': S.newGoogle = false; next(); break;
-      case 'continue': next(); break;
+      case 'continue': afterAccount(); break;
       case 'change-email': hideForSettings(); break;
       case 'consent-next': if (C.consentGate((document.getElementById('f-consent') || {}).checked).canContinue) { S.consentAt = Date.now(); try { window.Su3rahTerms && Su3rahTerms.accept(); } catch (_) {} next(); } break;
       case 'name-keep': S.wantChangeName = false; next(); break;
@@ -11548,7 +11562,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   </script>
   <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
   <script src="sync-merge.js?v=14"></script>
-  <script src="sync-client.js?v=15"></script>
+  <script src="sync-client.js?v=16"></script>
   <script src="friends.js?v=8"></script>
   <script src="social.js?v=2"></script>
   <!-- Terms & privacy (v17.8): every person accepts the current terms once (new installs inside onboarding, existing installs on this screen).
