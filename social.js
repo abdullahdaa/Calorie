@@ -60,7 +60,7 @@
       .soc-it { position: relative; flex-shrink: 0; width: 66px; text-align: center; }
       .soc-it > button.face { width: 62px; height: 62px; border-radius: 99px; padding: 3px; display: block; margin: 0 auto; background: rgb(var(--tint-rgb) / .12); }
       .soc-it > button.face.new { background: var(--ring-gradient); } .soc-it > button.face.seen { background: rgb(var(--tint-rgb) / .2); }
-      .soc-it .fr-av { width: 56px; height: 56px; font-size: 20px; border: 2px solid var(--bg); }
+      .soc-it .fr-av { width: 56px; height: 56px; font-size: 20px; border: 2px solid var(--bg); background: linear-gradient(rgb(var(--primary-rgb) / .14), rgb(var(--primary-rgb) / .14)), var(--bg); }
       .soc-it small { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: .25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .soc-it .plus { position: absolute; top: 40px; left: 2px; width: 22px; height: 22px; border-radius: 99px; background: rgb(var(--primary-rgb)); color: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
       .soc-it .plus .ico { width: 12px; height: 12px; }

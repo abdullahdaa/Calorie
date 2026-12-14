@@ -210,7 +210,7 @@
   });
   function back() { popPages(1); }
   function closeForm() { const m = $('modal-friend-form'); if (!m) return; try { hideModal('modal-friend-form'); } catch (_) { m.classList.add('hidden'); m.classList.remove('flex'); } settle(); }
-  function openForm() { injectUi(); try { showModal('modal-friend-form'); } catch (_) { const m = $('modal-friend-form'); m.classList.remove('hidden'); m.classList.add('flex'); } document.body.classList.add('modal-open'); }
+  function openForm() { injectUi(); { const m = $('modal-friend-form'), h = document.querySelector('#frf-body h3'); if (m) m.setAttribute('aria-label', (h && h.textContent.trim()) || 'الأصدقاء'); } try { showModal('modal-friend-form'); } catch (_) { const m = $('modal-friend-form'); m.classList.remove('hidden'); m.classList.add('flex'); } document.body.classList.add('modal-open'); }
   // Older callers close by id: the form sheet, or a page (and the pages above it).
   function close(id) {
     if (id === 'modal-friend-form') return closeForm();
