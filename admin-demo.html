@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<title>سُعرة</title>
+<style>
+  :root { --bg:#190C06; --card:#2a1a10; --card2:#33210f; --line:#4a3322; --tx:#F5E7D3; --mut:#bfa78c; --acc:#E8A54B; --ok:#7fbf7f; --bad:#e07a6a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); line-height:1.7; }
+  main { max-width: 760px; margin: 0 auto; padding: max(1rem, env(safe-area-inset-top)) 1rem 4rem; }
+  h1 { font-size:1.3rem; margin:.2rem 0 1rem; } h2 { font-size:1.05rem; margin:1.4rem 0 .6rem; } h3 { font-size:.98rem; margin:1rem 0 .4rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:.9rem 1rem; margin:.6rem 0; }
+  .mut { color:var(--mut); font-size:.88rem; } .bad { color:var(--bad); } .ok { color:var(--ok); }
+  button, .btn { font:inherit; background:var(--acc); color:#190C06; border:0; border-radius:12px; padding:.55rem 1rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.ghost, .btn.ghost { background:transparent; color:var(--tx); border:1px solid var(--line); font-weight:500; }
+  button:disabled { opacity:.5; }
+  input { font:inherit; width:100%; background:var(--card2); color:var(--tx); border:1px solid var(--line); border-radius:12px; padding:.6rem .8rem; }
+  .row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:.5rem; }
+  .stat { background:var(--card2); border-radius:12px; padding:.6rem .7rem; } .stat b { display:block; font-size:1.35rem; color:var(--acc); }
+  .user { display:flex; justify-content:space-between; gap:.6rem; align-items:center; padding:.6rem 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .user:last-child { border-bottom:0; }
+  .tabs { display:flex; gap:.4rem; flex-wrap:wrap; margin:.6rem 0; } .tabs button { background:transparent; color:var(--tx); border:1px solid var(--line); font-weight:500; } .tabs button.on { background:var(--acc); color:#190C06; }
+  .meal { display:flex; justify-content:space-between; gap:.5rem; padding:.45rem 0; border-bottom:1px dashed var(--line); } .meal:last-child { border-bottom:0; }
+  .bubble { max-width:88%; padding:.55rem .8rem; border-radius:14px; margin:.35rem 0; white-space:pre-wrap; word-wrap:break-word; }
+  .b-user { background:var(--acc); color:#190C06; margin-inline-start:auto; border-end-start-radius:4px; }
+  .b-model { background:var(--card2); border-end-end-radius:4px; }
+  .banner { background:#3a2410; border:1px solid var(--acc); border-radius:12px; padding:.5rem .8rem; font-size:.9rem; }
+  /* app-style user view */
+  .top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:.6rem; padding:.6rem 0; margin-bottom:.4rem; background:var(--bg); }
+  .top h1 { margin:0; font-size:1.15rem; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .iconbtn { width:40px; height:40px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--card); border:1px solid var(--line); color:var(--tx); padding:0; font-size:1.4rem; line-height:1; font-weight:500; }
+  .uhead { display:flex; gap:.9rem; align-items:center; background:linear-gradient(160deg, #3a2410, var(--card)); border:1px solid var(--line); border-radius:22px; padding:1rem; }
+  .avatar { width:62px; height:62px; flex:none; border-radius:50%; background:var(--acc); color:#190C06; display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:800; }
+  .uhead .nm { font-size:1.2rem; font-weight:800; line-height:1.3; }
+  .chips { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.35rem; }
+  .chip { font-size:.78rem; background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:.1rem .6rem; color:var(--mut); }
+  .chip.acc { color:var(--acc); border-color:var(--acc); }
+  .tiles { display:grid; gap:.7rem; margin:1rem 0; }
+  .tile { display:flex; align-items:center; gap:.9rem; width:100%; text-align:start; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:20px; padding:1rem; font-weight:500; }
+  .tile:active { transform:scale(.99); }
+  .tile .ic { width:48px; height:48px; flex:none; border-radius:16px; background:#3a2410; color:var(--acc); display:flex; align-items:center; justify-content:center; }
+  .tile .t1 { font-size:1.05rem; font-weight:800; } .tile .t2 { font-size:.85rem; color:var(--mut); }
+  .tile .chev { margin-inline-start:auto; color:var(--mut); font-size:1.4rem; }
+  .ro { text-align:center; font-size:.78rem; color:var(--mut); margin:.4rem 0 1rem; }
+  .daynav { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin:.2rem 0 .8rem; }
+  .daynav b { font-size:1rem; text-align:center; flex:1; }
+  .hero { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:1rem; display:flex; flex-direction:column; align-items:center; }
+  .ring { position:relative; width:170px; height:170px; }
+  .ring .mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring .mid b { font-size:2rem; line-height:1.1; } .ring .mid span { font-size:.8rem; color:var(--mut); }
+  .macros { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; width:100%; margin-top:.8rem; }
+  .mac { background:var(--card2); border-radius:14px; padding:.5rem .6rem; font-size:.8rem; }
+  .mac .bar { height:6px; border-radius:6px; background:#4a3322; margin-top:.35rem; overflow:hidden; } .mac .bar i { display:block; height:100%; border-radius:6px; }
+  .mcard { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:.8rem .9rem; margin:.55rem 0; }
+  .mcard .r1 { display:flex; justify-content:space-between; gap:.6rem; align-items:baseline; }
+  .mcard .ttl { font-weight:700; } .mcard .kc { color:var(--acc); font-weight:800; white-space:nowrap; }
+  .pills { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.35rem; }
+  .pill { font-size:.75rem; border-radius:999px; padding:.05rem .55rem; background:var(--card2); }
+  .sec { font-size:1rem; font-weight:800; margin:1.1rem 0 .3rem; }
+  .dayrow { display:block; width:100%; text-align:start; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:18px; padding:.75rem .9rem; margin:.5rem 0; font-weight:500; }
+  .dayrow .r1 { display:flex; justify-content:space-between; gap:.5rem; }
+  .dayrow .bar { height:7px; border-radius:7px; background:#4a3322; margin:.45rem 0 .3rem; overflow:hidden; } .dayrow .bar i { display:block; height:100%; border-radius:7px; background:var(--acc); }
+  .chatrow { display:block; width:100%; text-align:start; background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:18px; padding:.75rem .9rem; margin:.5rem 0; font-weight:500; }
+  .chatrow .pv { color:var(--mut); font-size:.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .thread { display:flex; flex-direction:column; gap:.2rem; padding-bottom:4.5rem; }
+  .msg-u { align-self:flex-end; max-width:85%; background:var(--acc); color:#190C06; border-radius:20px 20px 6px 20px; padding:.55rem .85rem; white-space:pre-wrap; word-wrap:break-word; margin:.35rem 0; }
+  .msg-m { align-self:stretch; padding:.2rem .1rem .6rem; word-wrap:break-word; border-bottom:1px solid #2d1d12; }
+  .msg-m p { margin:.25rem 0; } .msg-m ul, .msg-m ol { margin:.25rem 0; padding-inline-start:1.2rem; } .msg-m h4 { margin:.6rem 0 .2rem; font-size:1rem; color:var(--acc); }
+  .msg-who { font-size:.72rem; color:var(--mut); }
+  .robar { position:fixed; inset-inline:0; bottom:0; padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); background:linear-gradient(transparent, var(--bg) 35%); text-align:center; }
+  .robar span { display:inline-block; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:.45rem 1rem; font-size:.82rem; color:var(--mut); }
+  .hidden { display:none !important; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; } td { padding:.3rem .2rem; border-bottom:1px solid var(--line); vertical-align:top; }
+</style>
+</head>
+<body>
+<script>
+// DEMO ONLY (preview branch): fake API so the screens can be checked without signing in.
+(() => {
+  const today = new Date(); const iso = (k) => { const d = new Date(); d.setDate(d.getDate() + k); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+  const goal = { calories: 2250, protein: 141, carbs: 248, fats: 78, label: 'تنشيف' };
+  const D = {
+    status: { admin: true, unlocked: true },
+    stats: { accounts: 3, active_1d: 2 },
+    users: { users: [{ sub: 'u1', name: 'أحمد التجربة', email: 'demo@example.com', last_seen: Date.now(), meals: 42, handle: 'ahmad' }] },
+    overview: { account: { name: 'أحمد التجربة', email: 'demo@example.com', created_at: Date.now() - 9e8, last_seen: Date.now() }, counts: { meals: 42, chats: 3, weights: 4, exercises: 2 }, handle: 'ahmad', goal, last_meal_date: iso(0), days: 12 },
+    day: { goal, meals: [
+      { time: '08:30', title: 'فول بالزيت مع خبز', calories: 520, protein: 22, carbs: 64, fats: 19, items: [{ name: 'فول مدمس', grams: 250 }, { name: 'زيت زيتون', grams: 10 }, { name: 'خبز عربي', grams: 80 }], notes: '' },
+      { time: '14:10', title: 'كبسة دجاج', calories: 780, protein: 48, carbs: 90, fats: 22, photo: true, items: [{ name: 'رز مطبوخ', grams: 250 }, { name: 'دجاج', grams: 180 }] },
+      { time: '18:00', title: 'سكوب بروتين', calories: 120, protein: 24, carbs: 3, fats: 1, items: [] }],
+      exercises: [{ name: 'مشي', level: 'متوسط', minutes: 40, km: 3.2, steps: 4800, kcal: 190 }] },
+    history: { goal, weights: [{ date: iso(0), kg: 82.4 }, { date: iso(-3), kg: 82.9 }, { date: iso(-7), kg: 83.6 }],
+      days: [0,1,2,3,5,6].map((k, i) => ({ date: iso(-k), meals: 3 + (i % 2), calories: [1420, 2310, 1980, 2105, 1760, 2550][i], protein: 120 + i * 5, carbs: 200, fats: 60, burned: i === 0 ? 190 : 0 })) },
+    chatlist: { chats: [{ id: 'c1', title: 'عشاء خفيف بعد التمرين', count: 6, preview: 'شو آكل بعد الحديد وأنا باقي لي 500 سعرة؟', updated_at: Date.now() - 3600e3 }, { id: 'c2', title: 'كم سعرة بالكبة', count: 2, preview: 'كم سعرة في كبة مقلية؟', updated_at: Date.now() - 86400e3 }] },
+    chat: { title: 'عشاء خفيف بعد التمرين', updated_at: Date.now() - 3600e3, messages: [
+      { role: 'user', text: 'شو آكل بعد الحديد وأنا باقي لي 500 سعرة؟' },
+      { role: 'model', text: 'ممتاز يا أحمد! باقي لك **500 سعرة** وبروتينك ناقص شوي.\n\n### اقتراحي\n- صدر دجاج مشوي 150 جم\n- رز مطبوخ 100 جم\n- سلطة خضار\n\n| المكون | سعرات |\n|---|---|\n| دجاج | 248 |\n| رز | 130 |\n\nتبيني أسجلها لك؟' },
+      { role: 'user', text: 'ايه سجلها', photo: true },
+      { role: 'model', text: 'سجّلتها ✅ صار باقي لك **122 سعرة**.' }] },
+    log: { log: [] }
+  };
+  const real = window.fetch;
+  window.fetch = async (u, o) => { const m = String(u).match(/\/api\/admin\/([a-z]+)/); if (!m) return real(u, o); await new Promise((r) => setTimeout(r, 150)); return new Response(JSON.stringify(D[m[1]] || { ok: true }), { status: 200, headers: { 'content-type': 'application/json' } }); };
+})();
+</script>
+<main id="app"><p class="mut">جارٍ التحقق…</p></main>
+<script>
+(() => {
+  'use strict';
+  const app = document.getElementById('app');
+  const API = '/api/admin/';
+  // Every piece of user data goes through el()/text nodes, never innerHTML, so nothing a user typed can run as code here.
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    return n;
+  }
+  const show = (...nodes) => { app.replaceChildren(...nodes); window.scrollTo(0, 0); };
+  const fmtTime = (ms) => { if (!ms) return '—'; try { return new Date(Number(ms)).toLocaleString('ar-SA-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return String(ms); } };
+  const num = (v) => (v == null ? '—' : Number(v).toLocaleString('en-US'));
+  async function call(path, opts) {
+    const r = await fetch(API + path, { credentials: 'same-origin', cache: 'no-store', ...(opts || {}), headers: { 'content-type': 'application/json', ...((opts && opts.headers) || {}) } });
+    let body = {}; try { body = await r.json(); } catch (_) {}
+    return { status: r.status, body };
+  }
+  const back = () => el('a', { class: 'btn ghost', href: '/' }, 'رجوع إلى سُعرة');
+
+  function notFound() {
+    // Same look for "not signed in" and "not the developer": the page says nothing about what it is.
+    show(el('h1', null, 'الصفحة غير موجودة'), el('p', { class: 'mut' }, 'لا يوجد شيء هنا.'), back());
+  }
+
+  // Google sign-in is the only check (owner's choice). Opening the page signs in to the developer area for 1 hour;
+  // the server logs it and sends an alert to the developer's phone.
+  async function enter() {
+    const r = await call('enter', { method: 'POST', body: '{}' });
+    if (r.status === 200) return dashboard();
+    if (r.status === 404) return notFound();
+    show(el('h1', null, 'تعذر الدخول'), el('p', { class: 'mut' }, 'أعد فتح الصفحة بعد قليل (' + r.status + ').'), back());
+  }
+
+  async function start() {
+    let s;
+    try { s = await call('status'); } catch (_) { return show(el('h1', null, 'تعذر الاتصال'), el('p', { class: 'mut' }, 'تأكد من الإنترنت ثم أعد فتح الصفحة.'), back()); }
+    if (s.status !== 200 || !s.body.admin) return notFound();
+    if (!s.body.unlocked) return enter();
+    return dashboard();
+  }
+
+  // ---------- dashboard ----------
+  let lastQ = '';
+  async function guard(r) {
+    if (r.status === 401) { enter(); return false; }
+    if (r.status === 404 && r.body && !r.body.error) { notFound(); return false; }
+    return true;
+  }
+
+  async function dashboard() {
+    const statsBox = el('div', { class: 'grid' }, el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    const note = el('p', { class: 'mut' });
+    const q = el('input', { type: 'search', placeholder: 'ابحث بالاسم أو البريد أو @المعرّف', value: lastQ });
+    const list = el('div', { class: 'card' }, el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    let t = 0;
+    q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadUsers(q.value.trim()), 450); });
+    show(
+      el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', null, 'حساب المطور'),
+        el('div', { class: 'row' }, el('button', { class: 'ghost', onclick: logScreen }, 'سجل الاطلاع'), el('button', { class: 'ghost', onclick: logout }, 'خروج'))),
+      el('p', { class: 'banner' }, 'للقراءة فقط. كل دخول وكل فتح لحساب يُسجَّل مع سببه، وتنتهي الجلسة بعد ساعة.'),
+      el('h2', null, 'نظرة عامة'), statsBox, note,
+      el('h2', null, 'المستخدمون'), q, list, back()
+    );
+    const r = await call('stats'); if (!(await guard(r))) return;
+    const b = r.body;
+    const S = [['الحسابات', b.accounts], ['نشطون اليوم', b.active_1d], ['نشطون هذا الأسبوع', b.active_7d], ['نشطون هذا الشهر', b.active_30d], ['جدد هذا الأسبوع', b.new_7d],
+      ['يزامنون وجبات', b.synced_users], ['وجبات كلها', b.meals_total], ['وجبات هذا الأسبوع', b.meals_7d], ['محادثات الكابتن', b.chats_total], ['تمارين هذا الأسبوع', b.exercises_7d],
+      ['ملفات أصدقاء', b.profiles], ['متابعات', b.follows], ['تحديات', b.challenges], ['أجهزة إشعارات', b.push_devices], ['وافقوا على الشروط', b.terms_accepted], ['وافقوا على آخر نسخة', b.terms_current]];
+    if (b.reports != null) S.push(['بلاغات', b.reports]);
+    statsBox.replaceChildren(...S.map(([k, v]) => el('div', { class: 'stat' }, el('b', null, num(v)), el('span', { class: 'mut' }, k))));
+    note.textContent = b.note_accounts || '';
+    loadUsers(lastQ);
+
+    async function loadUsers(text) {
+      lastQ = text;
+      const r2 = await call('users?q=' + encodeURIComponent(text)); if (!(await guard(r2))) return;
+      const us = r2.body.users || [];
+      if (!us.length) return list.replaceChildren(el('p', { class: 'mut' }, 'لا أحد.'));
+      list.replaceChildren(...us.map((u) => el('div', { class: 'user', onclick: () => askReason(u) },
+        el('div', null, el('div', null, u.name || '(بدون اسم)', u.handle ? el('span', { class: 'mut' }, '  @' + u.handle) : null), el('div', { class: 'mut' }, u.email || '')),
+        el('div', { class: 'mut', style: 'text-align:left' }, el('div', null, 'آخر استخدام: ' + fmtTime(u.last_seen)), el('div', null, num(u.meals) + ' وجبة')))));
+    }
+  }
+
+  function askReason(u) {
+    const inp = el('input', { placeholder: 'مثال: بلّغ عن خطأ في حساب السعرات' });
+    const msg = el('p', { class: 'mut' });
+    show(el('h1', null, u.name || u.email || 'مستخدم'), el('div', { class: 'card' },
+      el('p', null, 'لماذا تفتح هذا الحساب؟ يُحفظ السبب في سجل الاطلاع.'), inp, msg,
+      el('div', { class: 'row', style: 'margin-top:.6rem' },
+        el('button', { onclick: () => { const r = inp.value.trim(); if (r.length < 3) { msg.textContent = 'اكتب سبباً واضحاً.'; return; } openUser(u, r); } }, 'افتح للقراءة'),
+        el('button', { class: 'ghost', onclick: dashboard }, 'رجوع'))));
+    setTimeout(() => inp.focus(), 50);
+  }
+
+  // ---------- one user, app style: header + 3 buttons, each opens its own page ----------
+  // Pages stack like the app: in-page back «›» and the phone's back gesture both go one step back.
+  let stack = [];
+  function go(render, replace) {
+    if (!replace) { stack.push(render); try { history.pushState({ d: stack.length }, ''); } catch (_) {} }
+    else stack[stack.length - 1] = render;
+    render();
+  }
+  function goBack() { if (stack.length > 1) { try { history.back(); } catch (_) { popPage(); } } else { stack = []; dashboard(); } }
+  function popPage() { stack.pop(); if (stack.length) stack[stack.length - 1](); else dashboard(); }
+  window.addEventListener('popstate', () => { if (stack.length) popPage(); });
+  const top = (title, extra) => el('div', { class: 'top' }, el('button', { class: 'iconbtn', 'aria-label': 'رجوع', onclick: goBack }, '›'), el('h1', null, title), extra || null);
+  const ro = () => el('p', { class: 'ro' }, 'للقراءة فقط · كل فتح يُسجَّل في سجل الاطلاع');
+  const loading = (title) => show(top(title), el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+  const failed = (title, r) => show(top(title), el('p', { class: 'bad' }, 'تعذر الفتح (' + ((r.body && r.body.error) || r.status) + ').'));
+  const svg = (paths) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('width', '26'); n.setAttribute('height', '26'); n.setAttribute('fill', 'none'); n.setAttribute('stroke', 'currentColor'); n.setAttribute('stroke-width', '1.8'); n.setAttribute('stroke-linecap', 'round'); n.setAttribute('stroke-linejoin', 'round'); paths.forEach((d) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); n.append(p); }); return n; };
+  const ICON = {
+    chat: ['M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z', 'M8.5 11h7', 'M8.5 14.5h4.5'],
+    meal: ['M4 3v8a3 3 0 0 0 3 3v7', 'M7 3v6', 'M10 3v8a3 3 0 0 1-3 3', 'M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17'],
+    hist: ['M3 12a9 9 0 1 0 3-6.7L3 8', 'M3 3v5h5', 'M12 7v5l3 2']
+  };
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const todayIso = () => isoOf(new Date());
+  const shiftIso = (iso, k) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + k); return isoOf(d); };
+  const dayName = (iso) => { if (iso === todayIso()) return 'اليوم'; if (iso === shiftIso(todayIso(), -1)) return 'أمس';
+    try { return new Date(iso + 'T12:00:00').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return iso; } };
+  const fullDay = (iso) => { try { return new Date(iso + 'T12:00:00').toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return iso; } };
+
+  async function openUser(u, reason) {
+    const qs = 'sub=' + encodeURIComponent(u.sub) + '&reason=' + encodeURIComponent(reason);
+    stack = [];
+    go(() => overviewPage(u, qs));
+  }
+
+  async function overviewPage(u, qs) {
+    loading(u.name || 'مستخدم');
+    const r = await call('overview?' + qs); if (!(await guard(r))) return;
+    if (r.status !== 200) return failed(u.name || 'مستخدم', r);
+    const d = r.body, a = d.account || {}, c = d.counts || {}, g = d.goal;
+    const name = a.name || '(بدون اسم)';
+    const tile = (icon, t1, t2, fn) => el('button', { class: 'tile', onclick: fn }, el('span', { class: 'ic' }, svg(ICON[icon])), el('span', null, el('div', { class: 't1' }, t1), el('div', { class: 't2' }, t2)), el('span', { class: 'chev' }, '‹'));
+    show(
+      top('حساب مستخدم'),
+      el('div', { class: 'uhead' }, el('div', { class: 'avatar' }, (name.trim()[0] || '؟')),
+        el('div', { style: 'min-width:0' }, el('div', { class: 'nm' }, name), el('div', { class: 'mut', style: 'overflow-wrap:anywhere' }, (d.handle ? '@' + d.handle + ' · ' : '') + (a.email || '')),
+          el('div', { class: 'chips' }, g ? el('span', { class: 'chip acc' }, (g.label || 'خطته') + ' · ' + num(g.calories) + ' سعرة') : el('span', { class: 'chip' }, 'بدون خطة محفوظة'),
+            el('span', { class: 'chip' }, 'انضم ' + fmtTime(a.created_at).split('،')[0]), el('span', { class: 'chip' }, 'آخر استخدام ' + fmtTime(a.last_seen))))),
+      el('div', { class: 'tiles' },
+        tile('chat', 'كابتن سُعرة', num(c.chats) + ' محادثة', () => go(() => chatListPage(qs))),
+        tile('meal', 'وجبات اليوم', d.last_meal_date ? 'آخر وجبة: ' + dayName(d.last_meal_date) : 'لا وجبات بعد', () => go(() => dayPage(qs, todayIso()))),
+        tile('hist', 'السجل', num(d.days) + ' يوم مسجّل · ' + num(c.meals) + ' وجبة', () => go(() => historyPage(qs)))),
+      ro());
+  }
+
+  // --- Captain: list of conversations, then one conversation in the app's chat look (no input box) ---
+  async function chatListPage(qs) {
+    loading('كابتن سُعرة');
+    const r = await call('chatlist?' + qs); if (!(await guard(r))) return;
+    if (r.status !== 200) return failed('كابتن سُعرة', r);
+    const chats = r.body.chats || [];
+    show(top('كابتن سُعرة'), ro(),
+      chats.length ? el('div', null, ...chats.map((ch) => el('button', { class: 'chatrow', onclick: () => go(() => chatPage(qs, ch.id, ch.title)) },
+        el('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, el('b', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, ch.title || 'محادثة'), el('span', { class: 'mut', style: 'white-space:nowrap' }, ch.count + ' رسالة')),
+        el('div', { class: 'pv' }, ch.preview || '—'),
+        el('div', { class: 'mut', style: 'font-size:.75rem' }, fmtTime(ch.updated_at)))))
+      : el('p', { class: 'mut' }, 'لا محادثات مع الكابتن.'));
+  }
+  // Light markdown for the Captain's replies, built from text nodes only (never innerHTML).
+  function inline(text) {
+    const out = []; const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+    parts.forEach((p) => { if (/^\*\*[^*]+\*\*$/.test(p)) out.push(el('b', null, p.slice(2, -2))); else if (p) out.push(p.replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$)/g, '$1$2')); });
+    return out;
+  }
+  function md(text) {
+    const box = el('div'); let list = null;
+    String(text || '').split('\n').forEach((line) => {
+      const t = line.trim();
+      if (!t) { list = null; return; }
+      let m;
+      if ((m = t.match(/^#{1,6}\s+(.*)$/))) { list = null; box.append(el('h4', null, ...inline(m[1]))); return; }
+      if ((m = t.match(/^[-*•]\s+(.*)$/))) { if (!list || list.tagName !== 'UL') { list = el('ul'); box.append(list); } list.append(el('li', null, ...inline(m[1]))); return; }
+      if ((m = t.match(/^\d+[.)]\s+(.*)$/))) { if (!list || list.tagName !== 'OL') { list = el('ol'); box.append(list); } list.append(el('li', null, ...inline(m[1]))); return; }
+      if (/^\|?[\s:-]+\|[\s|:-]*$/.test(t)) return;
+      list = null; box.append(el('p', null, ...inline(t.replace(/^\||\|$/g, '').replace(/\s*\|\s*/g, ' · '))));
+    });
+    return box;
+  }
+  async function chatPage(qs, id, title) {
+    loading(title || 'محادثة');
+    const r = await call('chat?' + qs + '&id=' + encodeURIComponent(id)); if (!(await guard(r))) return;
+    if (r.status !== 200) return failed(title || 'محادثة', r);
+    const c = r.body;
+    show(top(c.title || 'محادثة'), el('p', { class: 'ro' }, fmtTime(c.updated_at) + ' · للقراءة فقط'),
+      el('div', { class: 'thread' }, ...(c.messages || []).map((m) => m.role === 'user'
+        ? el('div', { class: 'msg-u' }, m.photo ? el('div', { style: 'font-size:.75rem;opacity:.75' }, '📷 أرفق صورة') : null, m.text || '')
+        : el('div', { class: 'msg-m' }, el('div', { class: 'msg-who' }, 'سُعرة'), md(m.text)))),
+      el('div', { class: 'robar' }, el('span', null, 'قراءة فقط، لا يمكن الكتابة أو التعديل')));
+  }
+
+  // --- one day, like the home screen: ring, macros, exercise, meals ---
+  function ringSvg(eaten, target) {
+    const NS = 'http://www.w3.org/2000/svg', R = 70, C = 2 * Math.PI * R, k = target > 0 ? Math.min(eaten / target, 1) : 0;
+    const n = document.createElementNS(NS, 'svg'); n.setAttribute('viewBox', '0 0 170 170'); n.setAttribute('width', '170'); n.setAttribute('height', '170');
+    const mk = (stroke, dash) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', '85'); c.setAttribute('cy', '85'); c.setAttribute('r', String(R)); c.setAttribute('fill', 'none'); c.setAttribute('stroke', stroke); c.setAttribute('stroke-width', '12'); c.setAttribute('stroke-linecap', 'round'); if (dash != null) { c.setAttribute('stroke-dasharray', dash + ' ' + C); c.setAttribute('transform', 'rotate(-90 85 85)'); } return c; };
+    n.append(mk('#3a2716'), mk(eaten > target && target > 0 ? '#e07a6a' : '#E8A54B', Math.max(0.01, k * C)));
+    return n;
+  }
+  async function dayPage(qs, date) {
+    loading('وجبات ' + dayName(date));
+    const r = await call('day?' + qs + '&date=' + date); if (!(await guard(r))) return;
+    if (r.status !== 200) return failed('وجبات اليوم', r);
+    const d = r.body, g = d.goal || { calories: 2000, protein: 175, carbs: 200, fats: 56 };
+    const sum = (k) => d.meals.reduce((s, m) => s + (Number(m[k]) || 0), 0);
+    const burned = d.exercises.reduce((s, x) => s + (Number(x.kcal) || 0), 0);
+    const eaten = Math.round(sum('calories')), left = g.calories - eaten;
+    const mac = (n, k, tgt, color) => { const v = Math.round(sum(k)); return el('div', { class: 'mac' }, el('div', null, el('b', null, n)), el('div', { class: 'mut' }, v + ' / ' + tgt + ' جم'),
+      el('div', { class: 'bar' }, el('i', { style: 'width:' + Math.min(100, tgt ? v / tgt * 100 : 0) + '%;background:' + color }))); };
+    const nav = (k) => () => go(() => dayPage(qs, shiftIso(date, k)), true);
+    show(
+      top('وجبات اليوم'),
+      el('div', { class: 'daynav' }, el('button', { class: 'iconbtn', 'aria-label': 'اليوم السابق', onclick: nav(-1) }, '›'), el('b', null, fullDay(date)),
+        el('button', { class: 'iconbtn', 'aria-label': 'اليوم التالي', onclick: nav(1), disabled: date >= todayIso() }, '‹')),
+      el('div', { class: 'hero' },
+        el('div', { class: 'ring' }, ringSvg(eaten, g.calories), el('div', { class: 'mid' }, el('b', null, num(eaten)), el('span', null, 'من ' + num(g.calories) + ' سعرة'))),
+        el('div', { class: left >= 0 ? 'mut' : 'bad', style: 'margin-top:.3rem' }, left >= 0 ? 'باقي ' + num(left) + ' سعرة' : 'زاد ' + num(-left) + ' سعرة'),
+        el('div', { class: 'macros' }, mac('بروتين', 'protein', g.protein, '#7fbf7f'), mac('كارب', 'carbs', g.carbs, '#E8A54B'), mac('دهون', 'fats', g.fats, '#d98c6a'))),
+      d.exercises.length ? el('div', null, el('div', { class: 'sec' }, 'رياضة اليوم · ' + num(burned) + ' سعرة'),
+        ...d.exercises.map((x) => el('div', { class: 'mcard' }, el('div', { class: 'r1' }, el('span', { class: 'ttl' }, x.name + (x.level ? ' · ' + x.level : '')), el('span', { class: 'kc' }, num(x.kcal) + ' سعرة')),
+          el('div', { class: 'mut' }, [x.minutes ? x.minutes + ' دقيقة' : '', x.km ? x.km + ' كم' : '', x.steps ? num(x.steps) + ' خطوة' : ''].filter(Boolean).join(' · '))))) : null,
+      el('div', { class: 'sec' }, 'الوجبات (' + d.meals.length + ')'),
+      d.meals.length ? el('div', null, ...d.meals.map((m) => el('div', { class: 'mcard' },
+        el('div', { class: 'r1' }, el('span', { class: 'ttl' }, (m.photo ? '📷 ' : '') + (m.title || 'وجبة')), el('span', { class: 'kc' }, num(m.calories) + ' سعرة')),
+        el('div', { class: 'pills' }, el('span', { class: 'pill' }, 'ب ' + m.protein), el('span', { class: 'pill' }, 'ك ' + m.carbs), el('span', { class: 'pill' }, 'د ' + m.fats), m.time ? el('span', { class: 'pill mut' }, m.time) : null),
+        m.items && m.items.length ? el('div', { class: 'mut', style: 'font-size:.82rem;margin-top:.3rem' }, m.items.map((it) => it.name + (it.grams ? ' ' + Math.round(it.grams) + ' جم' : '')).join('، ')) : null,
+        m.notes ? el('div', { class: 'mut', style: 'font-size:.82rem;margin-top:.2rem' }, m.notes) : null)))
+      : el('p', { class: 'mut' }, 'لا توجد وجبات مسجلة في هذا اليوم.'),
+      ro());
+  }
+
+  // --- history: one row per day with totals against the plan; a tap opens that day ---
+  async function historyPage(qs) {
+    loading('السجل');
+    const r = await call('history?' + qs); if (!(await guard(r))) return;
+    if (r.status !== 200) return failed('السجل', r);
+    const d = r.body, tgt = (d.goal && d.goal.calories) || 2000;
+    const w = d.weights || [];
+    show(top('السجل'), ro(),
+      w.length ? el('div', { class: 'mcard' }, el('div', { class: 'r1' }, el('span', { class: 'ttl' }, 'الوزن'), el('span', { class: 'kc' }, w[0].kg + ' كغ')),
+        el('div', { class: 'mut', style: 'font-size:.82rem' }, w.slice(0, 8).map((x) => x.kg + ' (' + x.date.slice(5) + ')').join(' · '))) : null,
+      d.days.length ? el('div', null, ...d.days.map((day) => {
+        const pct = Math.min(100, day.calories / tgt * 100);
+        return el('button', { class: 'dayrow', onclick: () => go(() => dayPage(qs, day.date)) },
+          el('div', { class: 'r1' }, el('b', null, dayName(day.date)), el('span', null, el('b', { style: 'color:var(--acc)' }, num(day.calories)), el('span', { class: 'mut' }, ' / ' + num(tgt)))),
+          el('div', { class: 'bar' }, el('i', { style: 'width:' + pct + '%' + (day.calories > tgt ? ';background:var(--bad)' : '') })),
+          el('div', { class: 'mut', style: 'font-size:.8rem' }, day.meals + ' وجبة · ب ' + day.protein + ' · ك ' + day.carbs + ' · د ' + day.fats + (day.burned ? ' · رياضة ' + day.burned : '')));
+      })) : el('p', { class: 'mut' }, 'لا أيام مسجلة.'));
+  }
+
+  const ACT = { sign_in: 'دخول', enrolled_and_sign_in: 'ربط الرمز ودخول', code_wrong: 'رمز خاطئ', enroll_started: 'بدء الربط', sign_out: 'خروج', list_users: 'عرض المستخدمين',
+    view_user: 'فتح حساب', view_chats: 'قائمة المحادثات', view_chat: 'قراءة محادثة', view_day: 'فتح يوم', view_history: 'فتح السجل', view_user_counts_only: 'فتح حساب (أعداد فقط)', view_chats_refused: 'محادثات (موقوفة)' };
+  async function logScreen() {
+    show(el('p', { class: 'mut' }, 'جارٍ التحميل…'));
+    const r = await call('log'); if (!(await guard(r))) return;
+    const rows = r.body.log || [];
+    show(el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', null, 'سجل الاطلاع'), el('button', { class: 'ghost', onclick: dashboard }, 'رجوع')),
+      el('p', { class: 'mut' }, 'كل دخول وكل فتح لحساب يُسجَّل هنا، ولا يمكن حذفه من التطبيق.'),
+      el('div', { class: 'card' }, rows.length ? el('table', null, ...rows.map((l) => el('tr', null, el('td', { class: 'mut' }, fmtTime(l.at)), el('td', null, ACT[l.action] || l.action),
+        el('td', null, l.target_sub ? (l.target_name || l.target_email || 'مستخدم') : ''), el('td', { class: 'mut' }, l.detail || '')))) : el('p', { class: 'mut' }, 'فارغ.')));
+  }
+
+  async function logout() { await call('logout', { method: 'POST', body: '{}' }); location.href = '/'; }
+  start();
+})();
+</script>
+</body>
+</html>
