@@ -9,7 +9,7 @@ import * as cron from '../functions/api/push/cron.js';
 import * as test from '../functions/api/push/test.js';
 import * as unsub from '../functions/api/push/unsubscribe.js';
 
-const env = { DB: makeD1(), ENCRYPTION_KEY: bytesToB64u(crypto.getRandomValues(new Uint8Array(32))) };
+const env = { CRON_GAP_MS: 0, DB: makeD1(), ENCRYPTION_KEY: bytesToB64u(crypto.getRandomValues(new Uint8Array(32))) };
 const post = (body) => new Request('https://x/api', { method: 'POST', body: JSON.stringify(body) });
 
 // Device keys (what the browser would make).

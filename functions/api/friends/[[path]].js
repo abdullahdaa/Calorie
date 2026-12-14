@@ -25,6 +25,7 @@ import {
   newId, DAY_RE, addDays, riyadhToday, readDays, readGoal, targetsFor, CHALLENGE_KINDS, dayScore, pairDay, cleanAvatar, fairness,
 } from '../../_lib/friends.js';
 import { validEndpoint } from '../../_lib/webpush.js';
+import { rateHit } from '../../_lib/rate.js';
 
 const MAX_FRIENDS = 200, MAX_PENDING_OUT = 50, CHALLENGE_DAYS = 7;
 const err = (code, status = 400) => json({ error: code }, status);
@@ -335,6 +336,12 @@ export async function handle(request, env) {
   const u = await requireFriendUser(request, env);
   if (u.error) return u.error;
   const db = env.DB, me = u.sub, q = url.searchParams;
+  // Per-account limits: stop scripts that page through every @handle or spam requests (normal use never comes near these).
+  const LIMITS = { search: [40, 60e3], request: [20, 60e3], challenge: [10, 60e3], avatar: [10, 60e3], profile: [20, 60e3] };
+  if (LIMITS[path] && (path === 'search' ? method === 'GET' : method === 'POST')) {
+    const rl = rateHit('friends:' + path, me, LIMITS[path][0], LIMITS[path][1]);
+    if (!rl.ok) return json({ error: 'rate_limited' }, 429, { 'retry-after': String(rl.retry) });
+  }
   try {
     if (method === 'GET') {
       if (path === '') return await overview(db, me, q);

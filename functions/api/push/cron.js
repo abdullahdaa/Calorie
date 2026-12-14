@@ -1,6 +1,7 @@
 // GET|POST /api/push/cron → sends every reminder that is due now, once. Called on a schedule (GitHub Actions, every
 // 10 minutes). Safe to call by anyone and any number of times: an item is sent at most once (recorded in `sent`),
-// only on its own local day, and at most 90 minutes after its time.
+// only on its own local day, and at most 90 minutes after its time. A call less than 50 s after the last full run does
+// nothing (so a script calling it in a loop cannot make it read the whole table again and again).
 import { json, configured, ensureSchema } from './_common.js';
 import { sendPush, dueItems, localNow } from '../../_lib/webpush.js';
 import { runNudges } from '../../_lib/nudges.js';
@@ -10,6 +11,14 @@ const MAX_SUBS = 2000;
 async function run(env) {
   const bad = configured(env); if (bad) return bad;
   await ensureSchema(env.DB);
+  const gap = env.CRON_GAP_MS !== undefined ? Number(env.CRON_GAP_MS) : 50e3;
+  if (gap > 0) {
+    const t = Date.now();
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS cron_runs (name TEXT PRIMARY KEY, at INTEGER NOT NULL)').run();
+    const got = await env.DB.prepare('INSERT INTO cron_runs (name, at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET at = excluded.at WHERE cron_runs.at <= ?3')
+      .bind('push', t, t - gap).run();
+    if (!got.meta || !got.meta.changes) return json({ ok: true, skipped: 'too_soon' });
+  }
   const { results } = await env.DB.prepare('SELECT * FROM push_subs ORDER BY updated_at DESC LIMIT ?').bind(MAX_SUBS).all();
   const now = new Date();
   let sentCount = 0, gone = 0, failed = 0;

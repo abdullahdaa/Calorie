@@ -71,6 +71,12 @@ export const AVATAR_MAX = 120000;
 export function cleanAvatar(d) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(d || ''));
   if (!m || d.length > AVATAR_MAX || m[2].length < 100) return null;
+  // The first bytes must match the declared type (JPEG FF D8 FF, PNG 89 50 4E 47, WebP RIFF....WEBP).
+  let head;
+  try { head = Uint8Array.from(atob(m[2].slice(0, 24)), (c) => c.charCodeAt(0)); } catch (_) { return null; }
+  const at = (i, ...v) => v.every((x, k) => head[i + k] === x);
+  const ok = m[1] === 'image/jpeg' ? at(0, 0xff, 0xd8, 0xff) : m[1] === 'image/png' ? at(0, 0x89, 0x50, 0x4e, 0x47) : (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50));
+  if (!ok) return null;
   return { type: m[1], b64: m[2] };
 }
 
