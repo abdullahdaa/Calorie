@@ -12,3 +12,13 @@
   Cache-Control: no-store
 /update
   Cache-Control: no-store
+/admin.html
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+/admin
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
