@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.6.2';
+        const BUILD = '17.7.0';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -299,6 +299,9 @@
     .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     /* .icon-btn / .btn-ghost set display and would otherwise beat Tailwind's .hidden: keep the two auth buttons truly hidden. */
     #hdr-signin.hidden, #hdr-avatar.hidden { display: none; }
+    #hdr-avatar { overflow: hidden; position: relative; } #hdr-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    .me-photo { width: 56px; height: 56px; border-radius: 99px; overflow: hidden; position: relative; border: 1px solid rgb(var(--primary-rgb) / .4); background: rgb(var(--primary-rgb) / .12); color: var(--primary-ink); font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+    .me-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     #btn-sound-toggle.hidden, #nav-brand-img.hidden { display: none !important; }
     /* label tiers so «سُعرة» is never clipped: ≥400px full, 340–399px short, <340px shortest (aria-label is always the full text) */
     #hdr-signin .lbl-long, #hdr-signin .lbl-short { display: none; }
@@ -1896,6 +1899,16 @@
                 <p class="eyebrow" dir="ltr">Account</p>
                 <h2 id="h-account" class="section-title text-2xl font-bold text-ink mt-1">الحساب</h2>
               </div>
+              <!-- Your profile (v17.7): one place for your name and photo. The name is used across the app and by your friends. -->
+              <div class="lux-card rounded-3xl p-4 space-y-3" id="me-card">
+                <div class="flex items-center gap-3">
+                  <button type="button" id="me-photo" onclick="window.Su3rahFriends && Su3rahFriends.editPhoto()" class="me-photo flex-shrink-0" aria-label="صورتك الشخصية"><span id="me-photo-in"></span></button>
+                  <div class="min-w-0 flex-1"><p class="text-sm font-bold text-ink">صورتك الشخصية</p><p id="me-photo-hint" class="text-[11px] text-muted">تظهر لأصدقائك وأعلى الشاشة. تحتاج تسجيل الدخول.</p></div>
+                </div>
+                  <div><label class="label" for="set-name-input">اسمك</label><p class="text-[11px] text-muted mb-1.5">يناديك به التطبيق والمدرب، ويراه أصدقاؤك.</p>
+                    <div class="flex gap-2"><input id="set-name-input" onchange="updateName()" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="done" class="field font-bold" /><button type="button" onclick="updateName()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
+                <p id="me-handle" class="hidden text-[12px] text-muted"></p>
+              </div>
               <div class="lux-card rounded-3xl p-4">
                 <div id="account-out" class="flex items-center justify-between gap-3">
                   <span class="text-sm text-ink min-w-0">سجّل الدخول لتفعيل الحساب</span>
@@ -1993,7 +2006,7 @@
                 <h2 id="h-plan" class="section-title text-2xl font-bold text-ink mt-1">الخطة واللغة</h2>
               </div>
               <div class="lux-card rounded-3xl p-4 space-y-3">
-                <p class="text-[12px] text-muted">اسمك يتغيّر من «الاسم الشخصي» تحت. هنا تعدّل خطة السعرات والماكروز، أو الإيميل، أو اللغة.</p>
+                <p class="text-[12px] text-muted">اسمك وصورتك في «الحساب». هنا تعدّل خطة السعرات والماكروز، أو الإيميل، أو اللغة.</p>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" id="btn-edit-plan" onclick="Su3rahOnb.editPlan()" class="btn-gold text-xs px-4 py-2.5 rounded-xl">تعديل الخطة</button>
                   <button type="button" id="btn-change-email" onclick="Su3rahOnb.changeEmail()" class="btn-ghost text-xs px-4 py-2.5 rounded-xl font-bold">تغيير الإيميل</button>
@@ -2008,8 +2021,6 @@
               </div>
               <div class="lux-card rounded-3xl p-5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-                  <div><label class="label" for="set-name-input">اسمك</label>
-                    <div class="flex gap-2"><input id="set-name-input" onchange="updateName()" type="text" maxlength="40" autocomplete="given-name" enterkeyhint="done" class="field font-bold" /><button type="button" onclick="updateName()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
                   <div><label class="label" for="goal-label-input">اسم هدفك (يظهر في الرئيسية)</label>
                     <div class="flex gap-2"><input id="goal-label-input" onchange="updateGoalLabel()" type="text" maxlength="40" enterkeyhint="done" placeholder="مثال: تنشيف، تضخيم، ريجيم رمضان" class="field font-bold" /><button type="button" onclick="updateGoalLabel()" class="btn-gold text-xs px-4 rounded-xl">حفظ</button></div></div>
                 </div>
@@ -2399,7 +2410,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.6.2 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.7.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -4074,7 +4085,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.6.2', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.7.0', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5870,7 +5881,8 @@
       const friendsLine = (() => { try {
         const fd = window.Su3rahFriends && window.Su3rahFriends._state().data; if (!fd || !fd.profile) return '';
         const fl = (fd.following || []).filter((f) => f.status === 'active' && f.today).slice(0, 6).map((f) => `${f.name} (@${f.handle}) ${Math.round(num(f.today.kcal))} من ${Math.round(num(f.today.target))} سعرة، ${f.today.meals || 0} وجبات`);
-        const ch = (fd.challenges || []).filter((c) => c.status === 'active' && c.me && c.other).slice(0, 3).map((c) => `تحدٍّ مع ${c.them.name}: نقاطه ${c.me.points} ونقاط صديقه ${c.other.points}`);
+        const KN = { all: 'تقفيل اليوم كله', calories: 'السعرات', protein: 'البروتين', both: 'السعرات والبروتين (نوع قديم، يمكن تحويله)' };
+        const ch = (fd.challenges || []).filter((c) => c.status === 'active' && c.me && c.other).slice(0, 3).map((c) => `تحدٍّ مع ${c.them.name} (${KN[c.kind] || c.kind}${c.fair === 'unfair' ? '، غير عادل لفرق كبير بين الهدفين' : c.fair === 'strict' ? '، حساب أدق لاختلاف الهدفين' : ''}): نقاطه ${c.me.points} ونقاط صديقه ${c.other.points}`);
         const parts = [`- حسابه في الأصدقاء: @${fd.profile.handle}، يتابع ${(fd.following || []).filter((f) => f.status === 'active').length} ويتابعه ${(fd.followers || []).length}.`];
         if (fl.length) parts.push(`- أصدقاؤه اليوم (مما يشاركونه فقط): ${fl.join('؛ ')}.`);
         if (ch.length) parts.push(`- تحديات الأسبوع: ${ch.join('؛ ')}.`);
@@ -5932,10 +5944,10 @@ ${search ? `- عند الحاجة لمعلومة حديثة أو مصدر أو �
 - الشريط السفلي: اللوحة · التقدم · زر «+» (ماذا أكلت) · المدرب · الإعدادات.
 - اللوحة: الحلقات والماكروز، بطاقة «رياضة اليوم» (زر «سجّل رياضة»: مشي، ركض، سباحة، حديد، دراجة، كرة قدم، تمارين منزلية، بالمدة والشدة أو المسافة أو الخطوات أو رقم ساعته؛ يُحسب الحرق من وزنه ويُضاف كل الحرق لهدف ذلك اليوم)، السناك السريع (أضف بضغطة)، ووجبات اليوم (اضغط الوجبة لعرض المكونات والتفاصيل).
 - التقدم: الملخص، السعرات هذا الأسبوع، الوزن، خريطة الالتزام، الإنجازات، التقرير الأسبوعي، الأرشيف.
-- الأصدقاء: أيقونة الشخص مع علامة + أعلى الشاشة بجانب صورة الحساب (تحتاج تسجيل الدخول بجوجل). يختار اسم حساب، ويبحث عن صديقه باسم حسابه ويطلب متابعته، أو يرسل له اسم حسابه. الصديق يوافق ويختار ما يشاركه: السعرات وهدف اليوم دائماً، والوجبات والماكروز والرياضة والصور باختياره، والملاحظات لا تُشارك أبداً. يضغط صديقه ليرى يومه وأسبوعه كاملاً. فيها تحديات أسبوعية «تقفيل اليوم كله» (السعرات والبروتين والكارب والدهون قريبة من هدفه): من يقفّل يومه كله يكسب نقطة اليوم، وإن ما قفّل أحد يكسبها الأقرب عند نهاية اليوم، وكل واحد يُحسب على هدفه هو. القرب يُحسب لكل هدف على حدة، فمن قفّل سعراته وأغلبها دهون يأخذ درجة منخفضة. تحت كل تحدٍّ سطر حكم يكتبه Gemini عن من يومه أفضل ولماذا، لكن النقاط من الحساب نفسه عند الاثنين. وتنبيهات ودّية تصله إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وهو لم يكمل بعد، يشغّلها أو يوقفها من أسفل صفحة الأصدقاء (وتحتاج تفعيل التذكيرات على جهازه). اعتمد فقط على ما في بياناته أدناه عن أصدقائه، ولا تخترع أرقامهم.
+- الأصدقاء: أيقونة الشخص مع علامة + أعلى الشاشة بجانب صورة الحساب (تحتاج تسجيل الدخول بجوجل). تفتح صفحة كاملة داخل التطبيق برأسها وزر الرجوع «›» (وزر الرجوع في الجوال يرجع أيضاً). أعلاها بطاقته: صورته واسمه واسم حسابه، وتحتها «يتابعونني» و«أتابعهم» بعددهما، والضغط على أي منهما يفتح صفحة القائمتين؛ ثم البحث، ثم طلبات المتابعة، ثم «أصدقائي» (من يتابعهم، والضغط على صديق يفتح بروفايله: صورته، تحديه معه، يومه وأسبوعه ووجباته، وماذا يرى منه)، ثم «التحديات». اسمه وصورته الشخصية من الإعدادات ← الحساب (الصورة: يضغط الدائرة ويختار صورة، أو من إعدادات الأصدقاء بالترس أعلى صفحة الأصدقاء، وفيها أيضاً اسم الحساب والظهور في البحث والتنبيهات الودّية)، ويراهما أصدقاؤه. يختار اسم حساب، ويبحث عن صديقه باسم حسابه ويطلب متابعته، أو يرسل له اسم حسابه. الصديق يوافق ويختار ما يشاركه: السعرات وهدف اليوم دائماً، والوجبات والماكروز والرياضة والصور باختياره، والملاحظات لا تُشارك أبداً. التحديات أسبوعية «تقفيل اليوم كله» (السعرات والبروتين والكارب والدهون قريبة من هدفه): من يقفّل يومه كله يكسب نقطة اليوم، وإن ما قفّل أحد يكسبها الأقرب لهدفه عند نهاية اليوم، وكل واحد يُحسب بنسبة من هدفه هو. القرب يُحسب لكل هدف على حدة، فمن قفّل سعراته وأغلبها دهون يأخذ درجة منخفضة. إن كان الفرق بين هدفيهما 500 سعرة أو أكثر فالحساب أدق: يكسب اليوم الأدق في الوصول لهدفه بالنسبة حتى لو قفّلا الاثنان. وإن كان ألف سعرة أو أكثر يُنبَّه قبل الإرسال وعلى البطاقة أن التحدي غير عادل. يضغط نقطة أي يوم في التحدي ليرى حكمه، وسطر الحكم يكتبه Gemini عن من يومه أفضل ولماذا، لكن النقاط من الحساب نفسه عند الاثنين. التحدي القديم (سعرات أو بروتين أو الاثنين) عليه زر «حوّله إلى تقفيل اليوم كله» يراجع كل أيامه بالحساب الجديد، فالأيام التي ما فاز فيها أحد تذهب للأفضل. وتنبيهات ودّية تصله إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وهو لم يكمل بعد، يشغّلها أو يوقفها من إعدادات الأصدقاء (الترس)، وتحتاج تفعيل التذكيرات على جهازه. اعتمد فقط على ما في بياناته أدناه عن أصدقائه، ولا تخترع أرقامهم.
 - زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض». إذا خرج من التطبيق وهو يضيف وجبة أو رياضة أو منتجاً أو وصفة ثم رجع خلال 5 دقائق يجد ما كتبه كما تركه، ومعه زر «ابدأ من جديد».
 - المدرب: هذه المحادثة، زر الموجة للمكالمة الصوتية، وأيقونة إعدادات المدرب أعلى اليمين، وسجل المحادثات أعلى اليسار.
-- الإعدادات (قائمة بمجموعات، وكل صف يفتح صفحته): خطتي (الأهداف والماكروز · وضع رمضان) · كابتن سُعرة (إعدادات المدرب) · أطعمتي (منتجاتي ووصفاتي · السناك السريع · الجدول العربي) · الإشعارات والأصوات (الإشعارات · المؤثرات الصوتية) · المظهر واللغة (شكل الرئيسية · المظهر والألوان: داكن أو بيج · اللغة) · الحساب والمزامنة (الحساب · المزامنة · تصدير واسترجاع نسخة) · متقدم (المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم). وفي أسفلها رقم نسخة التطبيق وزر «تحقق من التحديث».
+- الإعدادات (قائمة بمجموعات، وكل صف يفتح صفحته): خطتي (الأهداف والماكروز · وضع رمضان) · كابتن سُعرة (إعدادات المدرب) · أطعمتي (منتجاتي ووصفاتي · السناك السريع · الجدول العربي) · الإشعارات والأصوات (الإشعارات · المؤثرات الصوتية) · المظهر واللغة (شكل الرئيسية · المظهر والألوان: داكن أو بيج · اللغة) · الحساب والمزامنة (الحساب: اسمه وصورته الشخصية وتسجيل الدخول · المزامنة · تصدير واسترجاع نسخة) · متقدم (المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم). وفي أسفلها رقم نسخة التطبيق وزر «تحقق من التحديث».
 - الإشعارات (الإعدادات › الإشعارات): تذكيرات تصله حتى والتطبيق مغلق، أربعة تذكيرات في اليوم (الفطور، الغداء، العشاء، وقبل النوم) يشغّل كل واحد منها أو يوقفه ويختار وقته، وفيها زر «جرّب إشعاراً الآن». في وضع رمضان تأتي التذكيرات عند الإفطار وقبل السحور بنصف ساعة. إذا لم تصله فليتأكد أن الإشعارات مسموحة لسُعرة في إعدادات الجوال، وعلى الآيفون يجب أن يكون التطبيق مضافاً للشاشة الرئيسية.
 - إضافة صديق من هنا: إذا قال «ضيف صديقي @ali» أو «تابع فلان» فاستخدم propose_action بنوع add_friend واسم الحساب في friend_query؛ ستظهر النتائج وبجانب كل منها زر «اطلب المتابعة» يضغطه هو بنفسه. لا تقل أبداً إنك أرسلت الطلب، ولا تطلب المتابعة إلا إذا طلب هو ذلك في هذه المحادثة.
 ${tools ? `- أداة «propose_action» تجهّز بطاقة بزر يضغطه المستخدم بنفسه: منتج جديد، وصفة جديدة، تغيير الهدف أو الخطة أو الاسم، مزامنة الآن، تصدير نسخة، تسجيل رياضة (إذا قال تمرّنت أو مشيت أو سبحت أو ركضت فجهّز بطاقة log_exercise بما ذكره، واسأل سؤالاً واحداً فقط إن نقصت المدة أو المسافة)، أو فتح شاشة (وإذا قال «افتح كذا» أو سأل «وين أغيّر كذا» فجهّز زر «افتح» للشاشة نفسها مع جملة تدلّه)، أو البحث عن صديق (add_friend). أنت لا تنفّذ شيئاً بنفسك أبداً: بعد استدعائها قل جملة قصيرة أن البطاقة جاهزة وعليه أن يضغط. إذا نقصت بيانات المنتج (السعرات أو الكمية) فاسأل سؤالاً واحداً بدل التخمين. لا تقترح أبداً استعادة أو حذف بيانات أو تغيير مفاتيح أو الحساب أو تسجيل الخروج أو فاصل المزامنة؛ دلّه على مكانها في الإعدادات. وتغيير العمر أو الوزن أو الطول أو النشاط يتم من «الأهداف والماكروز › تعديل الخطة»: قدّم له زر «افتح» للأهداف.
@@ -6889,6 +6901,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       if (!v) { $id('set-name-input').value = state.userName; return; }
       state.userName = v; state.hasSavedName = true;
       StorageEngine.set('su3rah_username', v); renderApp();
+      try { if (window.Su3rahFriends) Su3rahFriends.syncName(); } catch (_) {}
       showToast('تم تغيير الاسم إلى ' + v, { icon: 'check' });
     }
     function setGoalMode(key) {
@@ -7738,7 +7751,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.6.2';
+    const SU3RAH_APP_VERSION = '17.7.0';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
@@ -11490,6 +11503,6 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   <!-- Cloud sync (D1). Additive: new storage keys only; does nothing while signed out. -->
   <script src="sync-merge.js?v=14"></script>
   <script src="sync-client.js?v=15"></script>
-  <script src="friends.js?v=5"></script>
+  <script src="friends.js?v=6"></script>
 </body>
 </html>
