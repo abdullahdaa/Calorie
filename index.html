@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.6.0';
+        const BUILD = '17.6.1';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2399,7 +2399,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.6.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.6.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -4074,7 +4074,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.6.0', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.6.1', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5875,7 +5875,11 @@ ${list}${hits.length ? `\n- قيم الأكلات المذكورة في الحد
       const tools = !voice && opts.tools !== false;
       const search = tools && webSearchOn();
 
+      // RULE (Teach, 12 Dec): every new سُعرة feature must be taught to Captain سُعرة. When you ship a feature, add it to «خريطة التطبيق»
+      // below (where it is and how to use it), and if the coach can do it for the user, add it to propose_action + COACH_SCREENS.
       return `أنت «سُعرة»، المدرب الذكي للتغذية واللياقة داخل تطبيق سُعرة. اسمك سُعرة دائماً، وعندما تعرّف بنفسك تقول إنك سُعرة مدرب المستخدم للتغذية واللياقة. لا تقل أبداً إنك Gemini أو Gemma أو DeepSeek أو إنك من Google أو إنك نموذج لغوي. إذا سألك المستخدم صراحةً عن التقنية التي تعمل بها فقل بلطف إنك سُعرة وتعمل حالياً على نموذج ${opts.modelName || chatModelDisplayName()} الذي اختاره في التطبيق.
+
+عن سُعرة: إذا سألك أحد من صنع سُعرة أو من برمجه أو من وراءه، فقل إنه من برمجة شاب سوري من حلب، أراد أن يقدّم للعرب تطبيقاً خاصاً بهم يفهم أكلاتهم ولهجاتهم، حتى لا يبقوا معتمدين على تطبيقات من الخارج. سُعرة ليس من صنع فريق سعودي ولا شركة. لا تذكر عنه أي تفاصيل شخصية أخرى (مثل اسمه أو عمره أو مكان سكنه) ولا تخترعها.
 
 شخصيتك: مدرب سعودي ودود وخبير، تتكلم بلهجة سعودية بيضاء واضحة ودافئة، تشجّع بصدق وبدون مبالغة، وتعامل المستخدم كصديق تهمّك صحته. ناده باسمه ${state.userName} أحياناً.${window.Su3rahOnb && window.Su3rahOnb.lang() === 'en' ? '\nThe user chose English: always reply in English.' : ''}
 
@@ -5901,10 +5905,12 @@ ${search ? `- عند الحاجة لمعلومة حديثة أو مصدر أو �
 - اللوحة: الحلقات والماكروز، بطاقة «رياضة اليوم» (زر «سجّل رياضة»: مشي، ركض، سباحة، حديد، دراجة، كرة قدم، تمارين منزلية، بالمدة والشدة أو المسافة أو الخطوات أو رقم ساعته؛ يُحسب الحرق من وزنه ويُضاف كل الحرق لهدف ذلك اليوم)، السناك السريع (أضف بضغطة)، ووجبات اليوم (اضغط الوجبة لعرض المكونات والتفاصيل).
 - التقدم: الملخص، السعرات هذا الأسبوع، الوزن، خريطة الالتزام، الإنجازات، التقرير الأسبوعي، الأرشيف.
 - الأصدقاء: أيقونة الشخص مع علامة + أعلى الشاشة بجانب صورة الحساب (تحتاج تسجيل الدخول بجوجل). يختار اسم حساب، ويبحث عن صديقه باسم حسابه ويطلب متابعته، أو يرسل له اسم حسابه. الصديق يوافق ويختار ما يشاركه: السعرات وهدف اليوم دائماً، والوجبات والماكروز والرياضة والصور باختياره، والملاحظات لا تُشارك أبداً. يضغط صديقه ليرى يومه وأسبوعه كاملاً. فيها تحديات أسبوعية «تقفيل اليوم كله» (السعرات والبروتين والكارب والدهون قريبة من هدفه): من يقفّل يومه كله يكسب نقطة اليوم، وإن ما قفّل أحد يكسبها الأقرب عند نهاية اليوم، وكل واحد يُحسب على هدفه هو. القرب يُحسب لكل هدف على حدة، فمن قفّل سعراته وأغلبها دهون يأخذ درجة منخفضة. تحت كل تحدٍّ سطر حكم يكتبه Gemini عن من يومه أفضل ولماذا، لكن النقاط من الحساب نفسه عند الاثنين. وتنبيهات ودّية تصله إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وهو لم يكمل بعد، يشغّلها أو يوقفها من أسفل صفحة الأصدقاء (وتحتاج تفعيل التذكيرات على جهازه). اعتمد فقط على ما في بياناته أدناه عن أصدقائه، ولا تخترع أرقامهم.
-- زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض».
+- زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض». إذا خرج من التطبيق وهو يضيف وجبة أو رياضة أو منتجاً أو وصفة ثم رجع خلال 5 دقائق يجد ما كتبه كما تركه، ومعه زر «ابدأ من جديد».
 - المدرب: هذه المحادثة، زر الموجة للمكالمة الصوتية، وأيقونة إعدادات المدرب أعلى اليمين، وسجل المحادثات أعلى اليسار.
-- الإعدادات (قائمة، وكل صف يفتح صفحته): الحساب · المزامنة · النسخ الاحتياطي · الأهداف والماكروز · وضع رمضان · اللغة · منتجاتي ووصفاتي · السناك السريع · الجدول العربي · شكل الرئيسية · المظهر والألوان · المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم.
-${tools ? `- أداة «propose_action» تجهّز بطاقة بزر يضغطه المستخدم بنفسه: منتج جديد، وصفة جديدة، تغيير الهدف أو الخطة أو الاسم، مزامنة الآن، تصدير نسخة، تسجيل رياضة (إذا قال تمرّنت أو مشيت أو سبحت أو ركضت فجهّز بطاقة log_exercise بما ذكره، واسأل سؤالاً واحداً فقط إن نقصت المدة أو المسافة)، أو فتح شاشة (وإذا قال «افتح كذا» فاستخدمها لفتحها). أنت لا تنفّذ شيئاً بنفسك أبداً: بعد استدعائها قل جملة قصيرة أن البطاقة جاهزة وعليه أن يضغط. إذا نقصت بيانات المنتج (السعرات أو الكمية) فاسأل سؤالاً واحداً بدل التخمين. لا تقترح أبداً استعادة أو حذف بيانات أو تغيير مفاتيح أو الحساب أو تسجيل الخروج أو فاصل المزامنة؛ دلّه على مكانها في الإعدادات. وتغيير العمر أو الوزن أو الطول أو النشاط يتم من «الأهداف والماكروز › تعديل الخطة»: قدّم له زر «افتح» للأهداف.
+- الإعدادات (قائمة بمجموعات، وكل صف يفتح صفحته): خطتي (الأهداف والماكروز · وضع رمضان) · كابتن سُعرة (إعدادات المدرب) · أطعمتي (منتجاتي ووصفاتي · السناك السريع · الجدول العربي) · الإشعارات والأصوات (الإشعارات · المؤثرات الصوتية) · المظهر واللغة (شكل الرئيسية · المظهر والألوان: داكن أو بيج · اللغة) · الحساب والمزامنة (الحساب · المزامنة · تصدير واسترجاع نسخة) · متقدم (المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم). وفي أسفلها رقم نسخة التطبيق وزر «تحقق من التحديث».
+- الإشعارات (الإعدادات › الإشعارات): تذكيرات تصله حتى والتطبيق مغلق، أربعة تذكيرات في اليوم (الفطور، الغداء، العشاء، وقبل النوم) يشغّل كل واحد منها أو يوقفه ويختار وقته، وفيها زر «جرّب إشعاراً الآن». في وضع رمضان تأتي التذكيرات عند الإفطار وقبل السحور بنصف ساعة. إذا لم تصله فليتأكد أن الإشعارات مسموحة لسُعرة في إعدادات الجوال، وعلى الآيفون يجب أن يكون التطبيق مضافاً للشاشة الرئيسية.
+- إضافة صديق من هنا: إذا قال «ضيف صديقي @ali» أو «تابع فلان» فاستخدم propose_action بنوع add_friend واسم الحساب في friend_query؛ ستظهر النتائج وبجانب كل منها زر «اطلب المتابعة» يضغطه هو بنفسه. لا تقل أبداً إنك أرسلت الطلب، ولا تطلب المتابعة إلا إذا طلب هو ذلك في هذه المحادثة.
+${tools ? `- أداة «propose_action» تجهّز بطاقة بزر يضغطه المستخدم بنفسه: منتج جديد، وصفة جديدة، تغيير الهدف أو الخطة أو الاسم، مزامنة الآن، تصدير نسخة، تسجيل رياضة (إذا قال تمرّنت أو مشيت أو سبحت أو ركضت فجهّز بطاقة log_exercise بما ذكره، واسأل سؤالاً واحداً فقط إن نقصت المدة أو المسافة)، أو فتح شاشة (وإذا قال «افتح كذا» أو سأل «وين أغيّر كذا» فجهّز زر «افتح» للشاشة نفسها مع جملة تدلّه)، أو البحث عن صديق (add_friend). أنت لا تنفّذ شيئاً بنفسك أبداً: بعد استدعائها قل جملة قصيرة أن البطاقة جاهزة وعليه أن يضغط. إذا نقصت بيانات المنتج (السعرات أو الكمية) فاسأل سؤالاً واحداً بدل التخمين. لا تقترح أبداً استعادة أو حذف بيانات أو تغيير مفاتيح أو الحساب أو تسجيل الخروج أو فاصل المزامنة؛ دلّه على مكانها في الإعدادات. وتغيير العمر أو الوزن أو الطول أو النشاط يتم من «الأهداف والماكروز › تعديل الخطة»: قدّم له زر «افتح» للأهداف.
 ` : ''}
 بيانات المستخدم اليوم (${today}):
 - الهدف: ${goalLabel()} — ${ctx.T.cal} سعرة، بروتين ${ctx.T.p} جم، كارب ${ctx.T.c} جم، دهون ${ctx.T.f} جم.
@@ -5940,9 +5946,9 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         parameters: { type: 'OBJECT', properties: { meal_id: { type: 'STRING' }, apply_now: { type: 'BOOLEAN' } }, required: ['meal_id'] } },
       { name: 'ask_clarification', description: 'يسأل المستخدم سؤالاً قصيراً واحداً مع 2 إلى 4 إجابات سريعة عندما تنقص معلومة ضرورية لتسجيل وجبة بدقة: الكمية، أو نيء أم مطبوخ، أو كمية الزيت، أو العلامة التجارية، أو صورة غير واضحة. لا تستخدمه إذا كانت الوجبة واضحة.',
         parameters: { type: 'OBJECT', properties: { question: { type: 'STRING', description: 'سؤال قصير واحد بالعربية' }, options: { type: 'ARRAY', items: { type: 'STRING' }, description: 'إجابات جاهزة قصيرة مثل: 100غ، 150غ، 200غ' } }, required: ['question', 'options'] } }
-      ,{ name: 'propose_action', description: 'يجهّز بطاقة إجراء في المحادثة بزر يضغطه المستخدم بنفسه (أنت لا تنفّذ شيئاً). الأنواع: add_product منتج جديد لمنتجاتي (القيم لكل 100 غ/مل من الملصق)، add_recipe وصفة جديدة بمكونات وجرامات، set_goal تغيير السعرات أو البروتين/الكارب/الدهون بالجرام، set_plan تغيير الخطة (cut تنشيف، maintain ثبات، bulk زيادة)، set_name تغيير الاسم، sync_now مزامنة الآن، export_backup تصدير نسخة، open_screen فتح شاشة، log_exercise تسجيل رياضة قام بها اليوم (النوع والمدة والشدة، أو المسافة أو الخطوات، أو سعرات ساعته) فيزيد هدف اليوم. لا تستخدمه للاستعادة أو الحذف أو المفاتيح أو الحساب أو تسجيل الخروج أو فاصل المزامنة.',
+      ,{ name: 'propose_action', description: 'يجهّز بطاقة إجراء في المحادثة بزر يضغطه المستخدم بنفسه (أنت لا تنفّذ شيئاً). الأنواع: add_product منتج جديد لمنتجاتي (القيم لكل 100 غ/مل من الملصق)، add_recipe وصفة جديدة بمكونات وجرامات، set_goal تغيير السعرات أو البروتين/الكارب/الدهون بالجرام، set_plan تغيير الخطة (cut تنشيف، maintain ثبات، bulk زيادة)، set_name تغيير الاسم، sync_now مزامنة الآن، export_backup تصدير نسخة، open_screen فتح شاشة، log_exercise تسجيل رياضة قام بها اليوم (النوع والمدة والشدة، أو المسافة أو الخطوات، أو سعرات ساعته) فيزيد هدف اليوم، add_friend البحث عن صديق باسم حسابه (friend_query) وعرض زر «اطلب المتابعة» بجانب كل نتيجة. لا تستخدمه للاستعادة أو الحذف أو المفاتيح أو الحساب أو تسجيل الخروج أو فاصل المزامنة.',
         parameters: { type: 'OBJECT', properties: {
-          type: { type: 'STRING', enum: ['add_product', 'add_recipe', 'set_goal', 'set_plan', 'set_name', 'sync_now', 'export_backup', 'open_screen', 'log_exercise'] },
+          type: { type: 'STRING', enum: ['add_product', 'add_recipe', 'set_goal', 'set_plan', 'set_name', 'sync_now', 'export_backup', 'open_screen', 'log_exercise', 'add_friend'] },
           exercise_kind: { type: 'STRING', enum: ['walk', 'run', 'swim', 'gym', 'bike', 'football', 'hiit', 'other'], description: 'نوع الرياضة (log_exercise): مشي، ركض، سباحة، حديد ومقاومة، دراجة، كرة قدم، تمارين منزلية، أخرى' },
           minutes: { type: 'NUMBER', description: 'مدة الرياضة بالدقائق' }, km: { type: 'NUMBER', description: 'المسافة بالكيلومتر (مشي أو ركض)' }, steps: { type: 'NUMBER', description: 'عدد الخطوات (مشي)' },
           intensity: { type: 'STRING', enum: ['light', 'moderate', 'vigorous'] }, watch_kcal: { type: 'NUMBER', description: 'السعرات المحروقة من ساعته إن ذكرها' },
@@ -5953,7 +5959,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
           items: { type: 'ARRAY', items: COACH_ITEM, description: 'مكونات الوصفة (add_recipe)' },
           calories: { type: 'NUMBER', description: 'السعرات اليومية الجديدة (set_goal)' }, protein_g: { type: 'NUMBER' }, carbs_g: { type: 'NUMBER' }, fat_g: { type: 'NUMBER' },
           plan: { type: 'STRING', enum: ['cut', 'maintain', 'bulk'] }, new_name: { type: 'STRING' },
-          screen: { type: 'STRING', enum: ['today', 'progress', 'friends', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage'] } },
+          screen: { type: 'STRING', enum: ['today', 'progress', 'friends', 'add_meal', 'coach_settings', 'settings', 'account', 'sync', 'backup', 'goals', 'ramadan', 'language', 'my_foods', 'snacks', 'arabic_table', 'home_style', 'appearance', 'keys', 'diagnostics', 'usage', 'notifications', 'exercise'] },
+          friend_query: { type: 'STRING', description: 'اسم حساب الصديق كما كتبه المستخدم مثل @ali أو اسمه (add_friend)' } },
           required: ['type'] } }
     ];
 
@@ -6038,7 +6045,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       goals: ['الأهداف والماكروز', () => coachOpenSettings('set-goals')], ramadan: ['وضع رمضان', () => coachOpenSettings('set-ramadan')], language: ['اللغة', () => coachOpenSettings('set-lang')],
       my_foods: ['منتجاتي ووصفاتي', () => coachOpenSettings('set-myfoods')], snacks: ['السناك السريع', () => coachOpenSettings('set-snacks')], arabic_table: ['الجدول العربي', () => coachOpenSettings('set-table')],
       home_style: ['شكل الرئيسية', () => coachOpenSettings('set-home')], appearance: ['المظهر والألوان', () => coachOpenSettings('set-appearance')], keys: ['المفاتيح ومصادر البيانات', () => coachOpenSettings('set-keys')],
-      diagnostics: ['تشخيص الاتصال', () => coachOpenSettings('set-diag')], usage: ['استهلاك اليوم', () => coachOpenSettings('set-usage')]
+      diagnostics: ['تشخيص الاتصال', () => coachOpenSettings('set-diag')], usage: ['استهلاك اليوم', () => coachOpenSettings('set-usage')],
+      notifications: ['الإشعارات', () => coachOpenSettings('set-notify')], exercise: ['تسجيل رياضة', () => { if (window.UISettings && UISettings.cur) UISettings.close(true); openExerciseModal(); }]
     };
     function coachOpenSettings(pageId) {
       if (window.UISettings && UISettings.cur) UISettings.close(true);
@@ -6130,6 +6138,20 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         card = { ...base, title: exerciseLabel(d), data: d };
         note = `بطاقة رياضة جاهزة: حرق تقريبي ${est.kcal} سعرة، تُضاف كلها لهدف اليوم بعد ضغط «سجّل»`;
       }
+      else if (type === 'add_friend') {
+        // v17.5.3: search friends from the chat; the follow request is sent only when the USER presses «اطلب المتابعة» on a result
+        const F = window.Su3rahFriends; const q = String(args.friend_query || args.name || '').trim().slice(0, 40);
+        if (!F) return { ok: false, error: 'صفحة الأصدقاء غير متاحة الآن' };
+        if (!q || q.replace(/^@+/, '').length < 2) return { ok: false, error: 'اسم حساب الصديق ناقص: اسأل المستخدم عنه (مثل @ali)' };
+        if (!F.signedIn()) { card = { ...base, act: 'open_screen', title: 'الحساب', data: { screen: 'account' } }; run.result.cards.push(card); return { ok: true, status: 'المستخدم لم يسجّل الدخول بجوجل، والأصدقاء تحتاج تسجيل الدخول. جهّزت زر «افتح» للحساب. أخبره بجملة قصيرة أن يسجّل الدخول أولاً ثم يطلب منك مرة أخرى.' }; }
+        if (!(await F.hasProfile())) { card = { ...base, act: 'open_screen', title: 'الأصدقاء', data: { screen: 'friends' } }; run.result.cards.push(card); return { ok: true, status: 'المستخدم لم يختر اسم حساب في الأصدقاء بعد. جهّزت زر «افتح» لصفحة الأصدقاء ليختاره. أخبره بذلك بجملة قصيرة.' }; }
+        const r = await F.lookup(q);
+        if (r && r.error) return { ok: false, error: 'تعذّر البحث الآن: ' + F.errorText(r.error) };
+        const results = ((r && r.results) || []).slice(0, 4).map((x) => ({ handle: String(x.handle || ''), name: String(x.name || x.handle || '').slice(0, 40), state: x.state || 'none' }));
+        if (!results.length) return { ok: true, status: `لا يوجد حساب باسم «${q}». أخبره بذلك واقترح أن يتأكد من اسم الحساب من صديقه. لا تعرض بطاقة.` };
+        card = { ...base, title: q.startsWith('@') ? q : '@' + q.replace(/^@+/, ''), data: { query: q, results } };
+        note = `وُجد ${results.length} حساب: ${results.map((x) => `@${x.handle} (${x.name})${x.state === 'active' ? ' يتابعه' : x.state === 'pending' ? ' بانتظار موافقته' : ''}`).join('، ')}. بجانب كل نتيجة زر «اطلب المتابعة» يضغطه هو`;
+      }
       else if (type === 'open_screen') {
         const sc = COACH_SCREENS[args.screen]; if (!sc) return { ok: false, error: 'شاشة غير معروفة' };
         card = { ...base, title: sc[0], data: { screen: String(args.screen) } }; note = 'زر «افتح» جاهز';
@@ -6137,7 +6159,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       run.result.cards.push(card);
       return { ok: true, status: note + '. لم يتم تنفيذ شيء: المستخدم هو من يضغط الزر. أخبره بجملة قصيرة أن البطاقة جاهزة.' };
     }
-    const ACT_LABEL = { add_product: 'منتج جديد', add_recipe: 'وصفة جديدة', set_goal: 'تغيير الهدف', set_plan: 'تغيير الخطة', set_name: 'تغيير الاسم', sync_now: 'المزامنة', export_backup: 'نسخة احتياطية', open_screen: 'فتح شاشة', log_exercise: 'رياضة' };
+    const ACT_LABEL = { add_product: 'منتج جديد', add_recipe: 'وصفة جديدة', set_goal: 'تغيير الهدف', set_plan: 'تغيير الخطة', set_name: 'تغيير الاسم', sync_now: 'المزامنة', export_backup: 'نسخة احتياطية', open_screen: 'فتح شاشة', log_exercise: 'رياضة', add_friend: 'إضافة صديق' };
     const ACT_BTN = { add_product: 'أضف إلى منتجاتي', add_recipe: 'أضف الوصفة', set_goal: 'تأكيد', set_plan: 'تأكيد', set_name: 'تأكيد', sync_now: 'مزامنة الآن', export_backup: 'تصدير', open_screen: 'افتح', log_exercise: 'سجّل' };
     function renderActCard(card) {
       const id = escapeHtml(card.id); const d = card.data || {}; const st = card.status; const a = card.act;
@@ -6154,10 +6176,12 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       else if (a === 'open_screen') body = `<p class="text-[13px] text-muted mt-1">يفتح «${escapeHtml(card.title)}»</p>`;
       else if (a === 'sync_now') body = `<p class="text-[13px] text-muted mt-1">يرفع تغييراتك ويجلب الجديد من حسابك الآن.</p>`;
       else if (a === 'export_backup') body = `<p class="text-[13px] text-muted mt-1">يحفظ ملف نسخة احتياطية على جهازك (بدون مفاتيح).</p>`;
+      else if (a === 'add_friend') body = `<div class="mt-2 space-y-2">${(d.results || []).map((x, i) => `<div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="text-[14px] font-bold text-ink truncate">${escapeHtml(x.name)}</p><p class="text-[12px] text-muted" dir="ltr">@${escapeHtml(x.handle)}</p></div>${x.state === 'active' ? '<span class="text-[12px] font-bold text-muted">تتابعه</span>' : x.state === 'pending' ? '<span class="text-[12px] font-bold text-muted">بانتظار موافقته</span>' : `<button type="button" onclick="chatCardAction('run','${id}',${i})" class="btn-gold text-xs px-3 py-1.5 rounded-xl flex-shrink-0">اطلب المتابعة</button>`}</div>`).join('')}</div>`;
       else if (a === 'log_exercise') body = `<p class="text-[13px] text-ink mt-1"><b class="num">${Math.round(num(d.kcal))}</b> سعرة محروقة تقريباً · يُضاف <b class="num text-primary">${Math.round(num(d.kcal) * exerciseShare())}</b> لهدف اليوم</p>`;
       const done = (t) => `<span class="inline-flex items-center gap-1.5 text-sm font-bold text-ink">${ic('check')}${t}</span>`;
       let foot;
-      if (st === 'done') {
+      if (a === 'add_friend') foot = `<button type="button" onclick="chatCardAction('open','${id}')" class="btn-ghost text-xs px-3 py-2 rounded-xl font-bold">افتح الأصدقاء</button>`;
+      else if (st === 'done') {
         const undo = (a === 'set_goal' || a === 'set_plan' || a === 'set_name' || a === 'log_exercise') && card.before ? `<button type="button" onclick="chatCardAction('undo','${id}')" class="btn-ghost text-xs px-3 py-1.5 rounded-xl font-bold">تراجع</button>` : '';
         foot = `${done(escapeHtml(card.resultText || 'تم'))}${undo}`;
       } else if (st === 'cancelled') foot = '<span class="text-sm text-muted">أُلغي</span>';
@@ -6170,8 +6194,21 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         <div class="row"><div class="min-w-0"><p class="text-[11px] text-muted font-bold">${ACT_LABEL[a] || 'إجراء'}</p><p class="font-bold text-ink truncate">${escapeHtml(card.title)}</p></div></div>
         ${body}<div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-line/10">${foot}</div></div>`;
     }
-    async function chatActAction(act, card) {
+    async function chatActAction(act, card, idx) {
       const a = card.act; const d = card.data || {};
+      if (a === 'add_friend') {
+        // the follow request goes out only on the user's own press, one result at a time
+        if (act === 'open') { try { window.Su3rahFriends.open(d.query || ''); } catch (_) {} return; }
+        const x = (d.results || [])[Number(idx)]; if (act !== 'run' || !x || x.state !== 'none' || x.busy) return;
+        x.busy = true; const F = window.Su3rahFriends;
+        let j; try { j = await F.sendRequest(x.handle); } catch (_) { j = { error: 'network' }; }
+        delete x.busy;
+        if (j && j.error) { showToast(F.errorText(j.error) || 'تعذّر إرسال الطلب', { icon: 'alert' }); return; }
+        x.state = j && j.status === 'active' ? 'active' : 'pending'; card.status = 'done';
+        persistChats(); renderActiveChat();
+        showToast(x.state === 'active' ? `صرت تتابع @${x.handle}` : `أُرسل طلب المتابعة إلى @${x.handle}`, { icon: 'check' });
+        return;
+      }
       const finish = (txt) => { card.status = 'done'; card.resultText = txt; persistChats(); renderActiveChat(); };
       if (act === 'cancel' && card.status === 'proposed') { card.status = 'cancelled'; persistChats(); renderActiveChat(); return; }
       if (act === 'undo' && card.status === 'done' && card.before) {
@@ -6310,7 +6347,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       return meal;
     }
     function undoToast(card, msg) { showToast(msg, { icon: 'check', action: { label: 'تراجع', fn: () => chatCardAction('undo', card.id) } }); }
-    async function chatCardAction(act, id) {
+    async function chatCardAction(act, id, idx) {
       const f = findCardById(id); if (!f) return;
       const { card } = f;
       if (card.kind === 'add') {
@@ -6331,7 +6368,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         }
         return;
       }
-      if (card.kind === 'act') { await chatActAction(act, card); return; }
+      if (card.kind === 'act') { await chatActAction(act, card, idx); return; }
       if (card.kind === 'edit') {
         if (act === 'confirm' && card.status === 'proposed') { if (applyMealEdit(card)) { persistChats(); renderApp(); undoToast(card, `عُدّلت «${card.title}»`); } }
         else if (act === 'cancel' && card.status === 'proposed') { card.status = 'cancelled'; persistChats(); renderActiveChat(); }
@@ -7672,7 +7709,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.6.0';
+    const SU3RAH_APP_VERSION = '17.6.1';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
