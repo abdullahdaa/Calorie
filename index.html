@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.12.0';
+        const BUILD = '17.12.1';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2426,7 +2426,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.12.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.12.1 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -4101,7 +4101,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.12.0', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.12.1', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -5974,7 +5974,8 @@ ${search ? `- عند الحاجة لمعلومة حديثة أو مصدر أو �
 - زر «+»: كتابة أو صوت (الميكروفون داخل الخانة)، صورة، باركود، إدخال يدوي؛ وتحته روابط «ملصق» و«وصفاتي» و«من المعرض». إذا خرج من التطبيق وهو يضيف وجبة أو رياضة أو منتجاً أو وصفة ثم رجع خلال 5 دقائق يجد ما كتبه كما تركه، ومعه زر «ابدأ من جديد».
 - المدرب: هذه المحادثة، زر الموجة للمكالمة الصوتية، وأيقونة إعدادات المدرب أعلى اليمين، وسجل المحادثات أعلى اليسار.
 - الإعدادات (قائمة بمجموعات، وكل صف يفتح صفحته): خطتي (الأهداف والماكروز · وضع رمضان) · كابتن سُعرة (إعدادات المدرب) · أطعمتي (منتجاتي ووصفاتي · السناك السريع · الجدول العربي) · الإشعارات والأصوات (الإشعارات · المؤثرات الصوتية) · المظهر واللغة (شكل الرئيسية · المظهر والألوان: داكن أو بيج · اللغة) · الحساب والمزامنة (الحساب: اسمه وصورته الشخصية وتسجيل الدخول · المزامنة · تصدير واسترجاع نسخة · الخصوصية والشروط) · متقدم (المفاتيح ومصادر البيانات · تشخيص الاتصال · استهلاك اليوم). وفي أسفلها رقم نسخة التطبيق وزر «تحقق من التحديث».
-- الخصوصية والشروط: كل مستخدم يوافق على «الشروط والأحكام» و«سياسة الخصوصية» مرة واحدة. من صفحة «الخصوصية والشروط» يقرأ النصين كاملين، ويعرف أن فريق سُعرة قد يطّلع على محادثاته معك وبياناته المحفوظة في السحابة، للقراءة فقط، ليتأكد أن التطبيق يعمل ويحسّنه، وكل اطّلاع يُسجَّل؛ وهذا جزء من الشروط وليس له زر إيقاف، فإذا لم يرد ذلك يستخدم التطبيق بدون تسجيل دخول. بدون تسجيل دخول تبقى البيانات على جهازه ولا يراها أحد. إذا سأل عن خصوصيته فأجبه بهذا بصدق وافتح له الصفحة (open_screen: privacy). سُعرة ليس نصيحة طبية.
+- الإعداد الأول: أسئلة البداية (الاسم، الطول والوزن، الهدف، التمرين، الخطة) فيها زر «تخطّي» أعلى الشاشة لأي أحد؛ من يتخطى يبدأ بخطة افتراضية (2000 سعرة) ويضبط خطته متى شاء من الإعدادات ← خطتي ← «تعديل الخطة». ومن سجّل الدخول بحساب له خطة محفوظة لا تُعاد عليه الأسئلة بل ترجع خطته تلقائياً على أي جهاز أو عنوان. الموافقة على الشروط تُطلب بعد تسجيل الدخول فقط ومرة واحدة لكل حساب. إذا قال إن خطته الحالية افتراضية أو تخطّى الأسئلة فاعرض عليه «تعديل الخطة».
+- الخصوصية والشروط: كل مستخدم يوافق على «الشروط والأحكام» و«سياسة الخصوصية» مرة واحدة بعد تسجيل الدخول. من صفحة «الخصوصية والشروط» يقرأ النصين كاملين، ويعرف أن فريق سُعرة قد يطّلع على محادثاته معك وبياناته المحفوظة في السحابة، للقراءة فقط، ليتأكد أن التطبيق يعمل ويحسّنه، وكل اطّلاع يُسجَّل؛ وهذا جزء من الشروط وليس له زر إيقاف، فإذا لم يرد ذلك يستخدم التطبيق بدون تسجيل دخول. بدون تسجيل دخول تبقى البيانات على جهازه ولا يراها أحد. إذا سأل عن خصوصيته فأجبه بهذا بصدق وافتح له الصفحة (open_screen: privacy). سُعرة ليس نصيحة طبية.
 - الإشعارات (الإعدادات › الإشعارات): تذكيرات تصله حتى والتطبيق مغلق، أربعة تذكيرات في اليوم (الفطور، الغداء، العشاء، وقبل النوم) يشغّل كل واحد منها أو يوقفه ويختار وقته، وفيها زر «جرّب إشعاراً الآن». في وضع رمضان تأتي التذكيرات عند الإفطار وقبل السحور بنصف ساعة. إذا لم تصله فليتأكد أن الإشعارات مسموحة لسُعرة في إعدادات الجوال، وعلى الآيفون يجب أن يكون التطبيق مضافاً للشاشة الرئيسية.
 - إضافة صديق من هنا: إذا قال «ضيف صديقي @ali» أو «تابع فلان» فاستخدم propose_action بنوع add_friend واسم الحساب في friend_query؛ ستظهر النتائج وبجانب كل منها زر «اطلب المتابعة» يضغطه هو بنفسه. لا تقل أبداً إنك أرسلت الطلب، ولا تطلب المتابعة إلا إذا طلب هو ذلك في هذه المحادثة.
 ${tools ? `- أداة «propose_action» تجهّز بطاقة بزر يضغطه المستخدم بنفسه: منتج جديد، وصفة جديدة، تغيير الهدف أو الخطة أو الاسم، مزامنة الآن، تصدير نسخة، تسجيل رياضة (إذا قال تمرّنت أو مشيت أو سبحت أو ركضت فجهّز بطاقة log_exercise بما ذكره، واسأل سؤالاً واحداً فقط إن نقصت المدة أو المسافة)، أو فتح شاشة (وإذا قال «افتح كذا» أو سأل «وين أغيّر كذا» فجهّز زر «افتح» للشاشة نفسها مع جملة تدلّه)، أو البحث عن صديق (add_friend). أنت لا تنفّذ شيئاً بنفسك أبداً: بعد استدعائها قل جملة قصيرة أن البطاقة جاهزة وعليه أن يضغط. إذا نقصت بيانات المنتج (السعرات أو الكمية) فاسأل سؤالاً واحداً بدل التخمين. لا تقترح أبداً استعادة أو حذف بيانات أو تغيير مفاتيح أو الحساب أو تسجيل الخروج أو فاصل المزامنة؛ دلّه على مكانها في الإعدادات. وتغيير العمر أو الوزن أو الطول أو النشاط يتم من «الأهداف والماكروز › تعديل الخطة»: قدّم له زر «افتح» للأهداف.
@@ -7795,7 +7796,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.12.0';
+    const SU3RAH_APP_VERSION = '17.12.1';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
@@ -10537,6 +10538,8 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     #onb.hidden { display: none; }
     #onb-card { width: 100%; max-width: 440px; min-height: 100%; padding: calc(1rem + var(--safe-t, 0px)) 1.25rem calc(1.5rem + var(--safe-b, 0px)); display: flex; flex-direction: column; }
     .onb-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: .75rem; gap: .75rem; }
+    .onb-skip { font-size: 14px; font-weight: 700; color: var(--text-muted); padding: 8px 12px; border-radius: 12px; min-height: 40px; }
+    .onb-skip:hover, .onb-skip:focus-visible { color: var(--text); background: rgb(var(--text-rgb) / .06); }
     .onb-back { font-size: 13px; font-weight: 700; color: var(--text-muted); padding: .5rem .25rem; min-height: 44px; }
     .onb-dots { display: flex; gap: 5px; margin-inline-start: auto; }
     .onb-dots i { width: 6px; height: 6px; border-radius: 99px; background: var(--border-strong); transition: width .25s var(--ease), background-color .25s var(--ease); }
@@ -10640,6 +10643,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   C.STEPS = ['welcome', 'lang', 'account', 'consent', 'name', 'basics', 'inbody', 'key', 'goal', 'duration', 'training', 'plan'];
   C.MONTHS = [1, 2, 3, 6];
   C.RESTORED_SKIP = ['name', 'basics', 'inbody', 'goal', 'duration', 'training', 'plan'];
+  C.SKIPPABLE = ['name', 'basics', 'inbody', 'key', 'goal', 'duration', 'training', 'plan'];   // the steps that show «تخطّي»
   C.MAX_ASKS = 5;                                       // Gemini may ask up to this many follow-up questions before it plans
   // ctx: { newGoogle, basicsValid, hasKey, langSet }
   C.stepsFor = function (ctx) {
@@ -10822,7 +10826,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       plan_edit: 'يمكنك تعديل الخطة أو المدة في أي وقت من الإعدادات ← الأهداف.',
       ask_title: 'سؤال سريع', ask_ph: 'جوابك', ask_send: 'إرسال',
       rec_gym: 'ركّز على تمارين المقاومة {days} أيام في الأسبوع، واجعل يوم راحة بين الجلسات الثقيلة، وامشِ يومياً.', rec_nogym: 'ابدأ بالمشي 30 دقيقة يومياً مع تمارين وزن الجسم مرتين في الأسبوع، وزِد تدريجياً.',
-      resume: 'متابعة الإعداد', done_toast: 'تمّ! حُفظت خطتك.', restored_toast: 'أهلاً بعودتك! رجّعنا خطتك وبياناتك من حسابك.', empty_name: 'صديقي'
+      resume: 'متابعة الإعداد', done_toast: 'تمّ! حُفظت خطتك.', restored_toast: 'أهلاً بعودتك! رجّعنا خطتك وبياناتك من حسابك.', skip_all: 'تخطّي', skip_toast: 'تخطّيت الأسئلة. عدّل خطتك متى شئت من الإعدادات ← خطتي ← تعديل الخطة.', empty_name: 'صديقي'
     },
     en: {
       skip_hint: 'Tap to continue', start: 'Start', next: 'Continue', back: 'Back', loading: 'One moment…',
@@ -10852,7 +10856,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       plan_edit: 'You can change the plan or the time frame any time in Settings → Goals.',
       ask_title: 'Quick question', ask_ph: 'Your answer', ask_send: 'Send',
       rec_gym: 'Focus on resistance training {days} days a week, keep a rest day between heavy sessions, and walk daily.', rec_nogym: 'Start with a 30-minute daily walk and bodyweight training twice a week, then build up gradually.',
-      resume: 'Resume setup', done_toast: "You're all set! Your plan is saved.", restored_toast: 'Welcome back! Your plan and data are back from your account.', empty_name: 'friend'
+      resume: 'Resume setup', done_toast: "You're all set! Your plan is saved.", restored_toast: 'Welcome back! Your plan and data are back from your account.', skip_all: 'Skip', skip_toast: 'Questions skipped. Set your plan any time in Settings → My plan → Edit plan.', empty_name: 'friend'
     }
   };
   C.t = function (lang, key, vars) {
@@ -10909,7 +10913,9 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
   function frame(inner, o) {
     o = o || {};
     const back = S.hist.length && !o.noBack ? `<button type="button" class="onb-back" data-act="back" aria-label="${esc(tr('back'))}">${S.lang === 'en' ? '&#8592;' : '&#8594;'} ${esc(tr('back'))}</button>` : '<span></span>';
-    card().innerHTML = `<div class="onb-top">${back}${o.noDots ? '' : dots()}</div><div class="onb-body" data-step="${S.step}">${inner}</div>`;
+    // 17.12.1: «تخطّي» on every question, for anyone (new or not): the app starts with its default plan, changeable later in Settings.
+    const skip = C.SKIPPABLE.indexOf(S.step) >= 0 ? `<button type="button" class="onb-skip" data-act="skip-all">${esc(tr('skip_all'))}</button>` : '';
+    card().innerHTML = `<div class="onb-top">${back}${o.noDots ? '' : dots()}${skip}</div><div class="onb-body" data-step="${S.step}">${inner}</div>`;
     const f = card().querySelector('[data-focus]'); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (_) {} }, 60);
   }
   const btn = (act, label, cls, extra) => `<button type="button" class="onb-btn ${cls === 'ghost' ? 'ghost btn-ghost' : 'primary btn-gold'}" data-act="${act}" ${extra || ''}>${esc(label)}</button>`;
@@ -10973,6 +10979,15 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     try { window.openSignIn(); } catch (_) {}
   }
   function cancelWait() { if (!S.waitG) return; clearTimeout(S.waitG.t); clearInterval(S.waitG.poll); S.waitG = null; if (S.step === 'account') R.account(); }
+  // 17.12.1: an account that signs in by another way while the questions are open (the header button, a retry in the sign-in
+  // sheet after the onboarding stopped waiting for it): if it already has a plan, the questions end and its plan comes back.
+  window.addEventListener('su3rah-auth', async (e) => {
+    const u = e.detail && e.detail.user;
+    if (!u || S.edit || S.waitG || !root() || root().classList.contains('hidden') || C.RESTORED_SKIP.concat(['key', 'consent']).indexOf(S.step) < 0) return;
+    const tok = S.tok; const m = await detectAuth(); if (S.tok !== tok || !m) return;
+    S.me = m; S.signedIn = true;
+    if (await applyCloudPlan(m)) { S.restored = true; if (S.step === 'consent') return; if (ctx().termsOk === false) go('consent'); else finish(); }
+  });
   window.addEventListener('su3rah-auth', (e) => {
     const u = e.detail && e.detail.user;
     if (!u || !S.waitG || S.step !== 'account' || S.waitG.got) return;
@@ -10984,12 +10999,25 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     }, 300);
   });
   // Does this account already have a plan? Yes when the cloud restore brought one, or this device already has a saved goal.
-  const hasPlan = () => !!((window.Su3rahSync && Su3rahSync._state && Su3rahSync._state.cloudPlan) || (typeof state !== 'undefined' && state.hasSavedGoal));
+  const hasPlan = () => !!((S.me && S.me.plan && S.me.plan.goal) || (window.Su3rahSync && Su3rahSync._state && Su3rahSync._state.cloudPlan) || (typeof state !== 'undefined' && state.hasSavedGoal));
+  // 17.12.1: the server tells the account's saved plan with the account itself (/api/me → plan). A phone with no plan of its own
+  // takes it straight away, so the questions are skipped even when the full restore is slow or fails. Nothing is sent to the cloud here,
+  // and a plan already on this phone is never replaced.
+  async function applyCloudPlan(me) {
+    const p = me && me.plan; if (!p || !p.goal || typeof p.goal !== 'object' || typeof state === 'undefined') return false;
+    try {
+      if (!state.hasSavedGoal) { state.goalConfig = Object.assign({}, state.goalConfig, p.goal); state.hasSavedGoal = true; await StorageEngine.set(KEY_GOAL, state.goalConfig); }
+      if (p.userName && !state.hasSavedName) { state.userName = String(p.userName); state.hasSavedName = true; await StorageEngine.set('su3rah_username', state.userName); }
+      try { renderApp(); } catch (_) {}
+    } catch (_) {}
+    return true;
+  }
   async function afterAccount() {
     const tok = S.tok;
     try { const p = window.Su3rahSync && Su3rahSync.whenRestored && Su3rahSync.whenRestored(); if (p) await Promise.race([p, new Promise((r) => setTimeout(r, 20000))]); } catch (_) {}
     if (S.tok !== tok || S.step !== 'account') return;
-    if (S.signedIn && !(S.me && S.me.terms)) { const m = await detectAuth(); if (S.tok !== tok || S.step !== 'account') return; if (m) S.me = m; }
+    if (S.signedIn) { const m = await detectAuth(); if (S.tok !== tok || S.step !== 'account') return; if (m) S.me = m; }
+    if (S.signedIn) await applyCloudPlan(S.me);
     S.restored = !!S.signedIn && hasPlan();
     if (S.restored) { const lang = S.lang; await loadSaved(); S.lang = lang; }
     next();
@@ -11144,6 +11172,16 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     await store(KEY_GOAL, state.goalConfig);
     await finish();
   }
+  // «تخطّي»: no more questions. The default plan stays (it is not saved as the person's plan, so it never goes to the cloud
+  // and never replaces a plan saved in their account); they set their own any time from Settings → «تعديل الخطة».
+  async function skipAll() {
+    if (S.edit) { close(); S.edit = false; return; }
+    await saveAnswers({ skipped: Date.now() });
+    await store(K.intro, { v: 2, at: Date.now(), skipped: true });
+    close();
+    try { renderApp(); } catch (_) {}
+    try { showToast(tr('skip_toast'), { icon: 'check' }); } catch (_) {}
+  }
   async function finish() {
     await saveAnswers();
     await store(K.intro, { v: 2, at: Date.now() });
@@ -11180,6 +11218,7 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
     const act = el.dataset.act, v = el.dataset.v;
     switch (act) {
       case 'skip': if (S.step === 'welcome') next(); break;
+      case 'skip-all': skipAll(); break;
       case 'back': back(); break;
       case 'lang': S.lang = v === 'en' ? 'en' : 'ar'; await store(K.lang, S.lang); S.langSet = true; applyLang(); next(); break;
       case 'google': startGoogle(); break;
@@ -11268,6 +11307,12 @@ ${ctx.length ? 'ذكريات مسترجعة بالتشابه الدلالي:\n' 
       const done = await StorageEngine.get(K.intro, null);
       if (done) return false;
       await loadSaved();
+      // 17.12.1: already signed in on this phone (session from before) and the account has a plan → no questions at all.
+      const me = await detectAuth();
+      if (me) {
+        S.me = me; S.signedIn = true;
+        if (await applyCloudPlan(me)) { S.restored = true; await store(K.intro, { v: 2, at: Date.now(), restored: true }); try { showToast(tr('restored_toast'), { icon: 'check' }); } catch (_) {} return true; }
+      }
       open(); S.hist = [];
       S.step = null;
       go(S.langSet ? 'account' : 'welcome', false);

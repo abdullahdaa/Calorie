@@ -28,6 +28,7 @@ t('restored: account with a cloud plan skips name/basics/inbody/goal/duration/tr
 t('restored: still asks the terms when not accepted, and the key when missing', eq(C.stepsFor({ restored: true, signedIn: true, langSet: true, termsOk: false }), ['account', 'consent', 'key']));
 t('restored: a new Google sign-in alone does not re-ask consent', !C.stepsFor({ restored: true, newGoogle: true }).includes('consent'));
 t('restored: after account with nothing left → finish (nextStep null)', C.nextStep('account', { restored: true, hasKey: true }) === null);
+t('skip: «تخطّي» is on every question step, never on welcome / language / account / consent', ['name','basics','inbody','key','goal','duration','training','plan'].every((s) => C.SKIPPABLE.includes(s)) && ['welcome','lang','account','consent'].every((s) => !C.SKIPPABLE.includes(s)));
 t('not restored: guest still gets every question', ['name', 'basics', 'goal', 'training', 'plan'].every((s) => C.stepsFor({ restored: false }).includes(s)));
 t('order: signed-in (no new Google) goes account → name', C.nextStep('account', { newGoogle: false }) === 'name');
 

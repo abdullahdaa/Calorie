@@ -22,6 +22,11 @@ const call = (path, cookie, opts = {}) => adm.onRequest({ request: new Request('
 for (const c of [cB, cBob, cEve]) await me.onRequestGet({ request: new Request('https://x/api/me', { headers: { cookie: c } }), env });
 let r = await me.onRequestGet({ request: new Request('https://x/api/me', { headers: { cookie: cBob } }), env }); let j = await r.json();
 t('me: account touched, terms not yet', r.status === 200 && j.sub === 'bob2' && j.terms && j.terms.current === AD.TERMS_VERSION && !j.terms.version && j.review_ok === undefined && !j.admin);
+t('me: no saved plan -> no plan field', j.plan === undefined);
+DB.raw.prepare('INSERT INTO settings (google_sub, payload, updated_at) VALUES (?, ?, ?)').run('eve3', JSON.stringify({ goal: { targetCalories: 2250, label: 'تنشيف', months: 6 }, userName: 'Eve', replyLength: 'detailed' }), 5);
+r = await me.onRequestGet({ request: new Request('https://x/api/me', { headers: { cookie: cEve } }), env }); j = await r.json();
+t('me: saved plan comes back (goal + name only)', j.plan && j.plan.goal.targetCalories === 2250 && j.plan.userName === 'Eve' && j.plan.replyLength === undefined);
+t('me: reading the plan writes nothing to settings', DB.raw.prepare('SELECT updated_at FROM settings WHERE google_sub = ?').get('eve3').updated_at === 5);
 r = await terms.onRequestPost({ request: new Request('https://x/api/me/terms', { method: 'POST', headers: { cookie: cBob }, body: JSON.stringify({ version: 'old' }) }), env });
 t('terms: wrong version refused', r.status === 409);
 r = await terms.onRequestPost({ request: new Request('https://x/api/me/terms', { method: 'POST', headers: { cookie: cBob }, body: JSON.stringify({ version: AD.TERMS_VERSION }) }), env });
