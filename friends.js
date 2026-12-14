@@ -33,6 +33,14 @@
     self: 'هذا حسابك أنت.',
     unfair_goals: 'الفرق بين هدفيكما كبير، والتحدي غير عادل.',
     photo_invalid: 'تعذّر قبول هذه الصورة. جرّب صورة أخرى.',
+    group_too_small: 'اختر صديقين على الأقل للتحدي الجماعي.',
+    group_too_big: 'التحدي الجماعي حتى 7 أصدقاء معك.',
+    group_open_max: 'عندك 3 تحديات جماعية قائمة. أنهِ واحداً أولاً.',
+    group_join_closed: 'فات وقت الانضمام: يمكن الانضمام في أول 3 أيام من التحدي.',
+    story_empty: 'اكتب شيئاً أو أضف صورة.',
+    recipe_invalid: 'الوصفة تحتاج اسماً ومكونات بجراماتها.',
+    too_many_posts: 'نشرت كثيراً اليوم. جرّب غداً.',
+    invalid_kind: 'تعذّر إكمال الطلب.',
     timeout: 'انتهت مهلة الاتصال، حاول مرة ثانية.',
     offline: 'لا يوجد اتصال بالإنترنت.',
   };
@@ -139,6 +147,16 @@
       .fr-dots { display: flex; justify-content: center; gap: 4px; margin-top: .3rem; direction: rtl; }
       .fr-dots i { width: 9px; height: 9px; border-radius: 99px; background: rgb(var(--tint-rgb) / .12); display: block; } .fr-dots i.on { background: var(--success); } .fr-dots i.miss { background: rgb(var(--danger-rgb) / .55); }
       .fr-dots.tap { gap: 0; } .fr-dots button { width: 17px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; background: none; border-radius: 6px; }
+      .fr-faces { display: flex; flex-shrink: 0; } .fr-faces .fr-av { width: 30px; height: 30px; font-size: 12px; border: 2px solid var(--bg); } .fr-faces .fr-av + .fr-av { margin-right: -10px; }
+      .fr-grow { display: flex; align-items: center; gap: .55rem; padding: .45rem .5rem; border-radius: 12px; }
+      .fr-grow.me { background: rgb(var(--primary-rgb) / .07); }
+      .fr-grow .fr-av { width: 32px; height: 32px; font-size: 13px; }
+      .fr-grow .pts { font-size: 1.15rem; font-weight: 800; color: var(--text); text-align: center; }
+      .fr-rank { width: 16px; text-align: center; font-size: 12px; color: var(--text-muted); }
+      .fr-grow .fr-dots { margin-top: .2rem; } .fr-grow .fr-dots i.sel { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px rgb(var(--primary-rgb) / .7); }
+      .fr-gdays { display: flex; gap: .3rem; overflow-x: auto; margin-top: .6rem; padding-bottom: 2px; scrollbar-width: none; }
+      .fr-gdays button { flex-shrink: 0; font-size: 11px; font-weight: 800; padding: .3rem .6rem; border-radius: 99px; color: var(--text-muted); background: rgb(var(--tint-rgb) / .05); border: 1px solid var(--border); }
+      .fr-gdays button.on { color: var(--primary-ink); background: rgb(var(--primary-rgb) / .12); border-color: rgb(var(--primary-rgb) / .45); }
       .fr-dots button.sel i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgb(var(--primary-rgb) / .8); }
     `;
     document.head.appendChild(css);
@@ -147,7 +165,7 @@
       <div class="fr-pg-body" id="${id === 'modal-friends' ? 'fr-body' : id === 'modal-friend-day' ? 'frd-body' : 'frl-body'}"></div></section>`;
     const wrap = document.createElement('div');
     wrap.innerHTML = page('modal-friends', 58) + page('modal-friend-lists', 60) + page('modal-friend-day', 62) +
-      `<div id="modal-friend-form" class="hidden fixed inset-0 items-end sm:items-center justify-center sm:p-4 modal-backdrop" style="z-index:64" role="dialog" aria-modal="true" aria-label="إعدادات الأصدقاء" onclick="if(event.target===this) Su3rahFriends.close('modal-friend-form')">
+      `<div id="modal-friend-form" class="hidden fixed inset-0 items-end sm:items-center justify-center sm:p-4 modal-backdrop" style="z-index:68" role="dialog" aria-modal="true" aria-label="إعدادات الأصدقاء" onclick="if(event.target===this) Su3rahFriends.close('modal-friend-form')">
       <div class="glass-modal sheet w-full max-w-md rounded-3xl p-5 sm:p-6 relative max-h-[94vh] overflow-y-auto"><button type="button" onclick="Su3rahFriends.close('modal-friend-form')" class="icon-btn absolute top-5 left-5 !w-9 !h-9" aria-label="إغلاق"><svg class="ico"><use href="#i-x"/></svg></button>
       <form id="frf-form" onsubmit="event.preventDefault(); Su3rahFriends.submitForm()"><div id="frf-body"></div></form></div></div>`;
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
@@ -192,7 +210,7 @@
   });
   function back() { popPages(1); }
   function closeForm() { const m = $('modal-friend-form'); if (!m) return; try { hideModal('modal-friend-form'); } catch (_) { m.classList.add('hidden'); m.classList.remove('flex'); } settle(); }
-  function openForm() { injectUi(); try { showModal('modal-friend-form'); } catch (_) { const m = $('modal-friend-form'); m.classList.remove('hidden'); m.classList.add('flex'); } document.body.classList.add('modal-open'); }
+  function openForm() { injectUi(); { const m = $('modal-friend-form'), h = document.querySelector('#frf-body h3'); if (m) m.setAttribute('aria-label', (h && h.textContent.trim()) || 'الأصدقاء'); } try { showModal('modal-friend-form'); } catch (_) { const m = $('modal-friend-form'); m.classList.remove('hidden'); m.classList.add('flex'); } document.body.classList.add('modal-open'); }
   // Older callers close by id: the form sheet, or a page (and the pages above it).
   function close(id) {
     if (id === 'modal-friend-form') return closeForm();
@@ -253,7 +271,7 @@
   function paintBadge() {
     const b = $('hdr-friends'); if (b) {
       b.classList.toggle('hidden', !me);
-      const n = data ? (data.requests || []).length + (data.challenges || []).filter((c) => c.incoming).length : 0;
+      const n = data ? (data.requests || []).length + (data.challenges || []).filter((c) => c.incoming).length + (data.groups || []).filter((g) => g.can_join).length : 0;
       const dot = b.querySelector('.fr-dot'); if (dot) dot.classList.toggle('hidden', !n);
       b.setAttribute('aria-label', n ? 'الأصدقاء، ' + n + ' بانتظارك' : 'الأصدقاء');
     }
@@ -308,8 +326,12 @@
     const active = following.filter((f) => f.status === 'active'), pendingOut = following.filter((f) => f.status === 'pending');
     const reqs = (data.requests || []).map((r) => `<div class="fr-row">${av(r)}<div class="fr-main"><div class="fr-name">${esc(r.name)}</div>${handleLine(r.handle)}<div class="fr-small">يريد متابعة يومك</div></div>
       <button type="button" class="btn-primary fr-btn" onclick="Su3rahFriends.accept('${esc(r.id)}')">قبول</button><button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.decline('${esc(r.id)}')">رفض</button></div>`).join('');
-    const chs = (data.challenges || []).filter((c) => c.status !== 'declined' && c.status !== 'cancelled')
+    const grs = (data.groups || []).filter((g) => g.my_status !== 'invited' || g.can_join)
+      .sort((a, b) => (b.can_join ? 1 : 0) - (a.can_join ? 1 : 0)).map(groupHtml).join('');
+    const chs = grs + (data.challenges || []).filter((c) => c.status !== 'declined' && c.status !== 'cancelled')
       .sort((a, b) => (b.incoming ? 1 : 0) - (a.incoming ? 1 : 0)).map(challengeHtml).join('');
+    const nConn = connections().length;
+    const groupBtn = nConn >= 2 ? `<button type="button" class="btn-ghost w-full rounded-2xl py-2.5 font-bold text-sm flex items-center justify-center gap-2 mb-2" onclick="Su3rahFriends.groupForm()"><svg class="ico"><use href="#i-trophy"/></svg>تحدٍّ جماعي مع أكثر من صديق</button>` : '';
     const friends = active.map(friendRow).join('');
     body.innerHTML = `
       <div class="fr-me">
@@ -317,16 +339,19 @@
         <div class="fr-main"><div class="fr-name" style="font-size:16px">${esc(P.name)}</div><div class="fr-sub">@${esc(P.handle)}</div>${P.searchable ? '' : '<div class="fr-small">مخفي من البحث</div>'}
           <div class="fr-counts"><button type="button" onclick="Su3rahFriends.lists('followers')"><b>${followers.length}</b>يتابعونني</button><button type="button" onclick="Su3rahFriends.lists('following')"><b>${active.length}</b>أتابعهم</button></div></div>
       </div>
+      <div id="fr-stories"></div>
       <div class="fr-search"><svg class="ico"><use href="#i-search"/></svg><input id="fr-q" class="field w-full" type="search" dir="auto" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ابحث باسم حساب صديقك" oninput="Su3rahFriends.search(this.value)" enterkeyhint="search" /></div>
       <div id="fr-results"></div>
       ${sec('طلبات المتابعة', 'bell', reqs)}
       ${sec('أصدقائي', 'user', friends || `<p class="fr-empty">ما تتابع أحداً بعد. ابحث عن صديقك باسم حسابه فوق واطلب متابعته، أو أرسل له اسم حسابك من الزر تحت.</p>`)}
-      ${sec('التحديات', 'trophy', chs)}
+      ${sec('التحديات', 'trophy', groupBtn + chs)}
+      <div id="fr-recipes"></div>
       ${pendingOut.length ? `<button type="button" class="fr-link" onclick="Su3rahFriends.lists('following')">${pendingOut.length === 1 ? 'طلب متابعة واحد' : pendingOut.length + ' طلبات متابعة'} بانتظار الموافقة ‹</button>` : ''}
       <button type="button" class="btn-ghost w-full rounded-2xl py-3 font-bold mt-4 flex items-center justify-center gap-2" onclick="Su3rahFriends.invite()"><svg class="ico"><use href="#i-share"/></svg>أرسل اسم حسابي لصديق</button>
       <p class="fr-small mt-3 text-center">لا يرى أحد شيئاً من يومك إلا بعد أن تقبل طلبه، وتستطيع إيقاف المشاركة متى شئت.</p>`;
     if (keepQ) { const i = $('fr-q'); i.value = keepQ; if (q != null || !keepRes) search(keepQ, true); else $('fr-results').innerHTML = keepRes; }
     if (chs) verdicts();
+    try { if (window.Su3rahSocial) window.Su3rahSocial.paint(); } catch (e) { console.error('[social]', e); }
   }
 
   // ---------------- followers / following lists ----------------
@@ -345,7 +370,7 @@
     if (listTab === 'followers') {
       html = followers.map((f) => {
         const mine = byHandle.get(f.handle);
-        const back = !mine ? `<button type="button" class="btn-primary fr-btn" onclick="Su3rahFriends.request('${esc(f.handle)}', this)">تابِعه</button>`
+        const back = !mine ? `<button type="button" class="btn-primary fr-btn" onclick="Su3rahFriends.request(${jsq(f.handle)}, this)">تابِعه</button>`
           : mine.status === 'pending' ? `<span class="fr-small font-bold">طلبتَ متابعته</span>` : '';
         return `<div class="fr-row">${av(f)}<div class="fr-main"><div class="fr-name">${esc(f.name)}</div>${handleLine(f.handle)}<div class="fr-small">يرى: ${esc(shareSummary(f.share))}</div></div>
           <div class="flex flex-col gap-1.5 items-stretch">${back}<button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.editShare('${esc(f.id)}')">ماذا يرى</button></div></div>`;
@@ -406,6 +431,7 @@
       <p class="fr-small mb-3">حروف إنجليزية وأرقام، ويجوز _ و . — من 3 إلى 20.</p>
       <label class="fr-check"><input id="fr-searchable" type="checkbox" ${P.searchable === false ? '' : 'checked'} /><span><b>يظهر حسابي في البحث</b><small>إن أوقفته، يصل إليك من يعرف اسم حسابك كاملاً فقط.</small></span></label>
       <label class="fr-check"><input type="checkbox" ${p.nudges ? 'checked' : ''} onchange="Su3rahFriends.setNudges(this.checked)" /><span><b>تنبيهات ودّية من أصدقائي</b><small>${p.nudges && !p.device ? 'لتصلك، فعّل التذكيرات في الإعدادات على هذا الجهاز.' : 'تصلك إذا أكمل صديق هدف البروتين أو أخذ نقطة التحدي وأنت لم تكمل بعد. مرتين في اليوم على الأكثر، بين الظهر والتاسعة والنصف مساءً.'}</small></span></label>
+      <label class="fr-check"><input type="checkbox" ${p.captain === false ? '' : 'checked'} onchange="Su3rahFriends.setCaptain(this.checked)" /><span><b>كابتن سُعرة عند أصدقائي يقرأ وجباتي</b><small>${p.captain === false ? 'متوقف: إذا سأل صديقك كابتنه عن أكلك، يعرف سعرات يومك فقط بلا أسماء الوجبات.' : 'إذا سأل صديقك كابتن سُعرة «شو أكل اليوم؟» يعرض له وجباتك بمكوناتها وكمياتها، في حدود ما تشاركه معه فقط.'}</small></span></label>
       <p id="fr-setup-err" class="text-xs font-bold mb-2" style="color:var(--danger)"></p>
       <div class="flex gap-2 mt-3"><button type="submit" class="btn-primary flex-1 rounded-2xl py-3 font-bold">حفظ</button><button type="button" onclick="Su3rahFriends.close('modal-friend-form')" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button></div>`;
     openForm();
@@ -416,6 +442,21 @@
     if (data) data.prefs = { ...(data.prefs || {}), nudges: !!on };
     if (on) { try { localStorage.removeItem(DEVICE_KEY); } catch (_) {} await linkDevice(); await load(true); }
     toast(on ? 'ستصلك تنبيهات الأصدقاء' : 'أوقفت تنبيهات الأصدقاء', { icon: on ? 'bell' : 'check' });
+  }
+  // Open the friends page, then its settings sheet once the profile has loaded (used by the Captain's «افتح»).
+  async function openSettings() {
+    if (!me) return openFriends();
+    await openFriends();
+    for (let i = 0; i < 40 && !meP(); i++) await new Promise((r) => setTimeout(r, 150));
+    if (meP()) editProfile();
+  }
+  // Whether the Captain of people who follow me may read my meal names and items (server: captain_prefs).
+  async function setCaptain(on) {
+    const j = await api('/prefs', { captain: !!on });
+    if (j.error) { notice(errText(j.error)); await load(true); return; }
+    if (data) data.prefs = { ...(data.prefs || {}), captain: !!on };
+    if (form && form.kind === 'profile') { const box = document.querySelector('#frf-body input[onchange*="setCaptain"]'); const sm = box && box.parentElement.querySelector('small'); if (sm) sm.textContent = on ? 'إذا سأل صديقك كابتن سُعرة «شو أكل اليوم؟» يعرض له وجباتك بمكوناتها وكمياتها، في حدود ما تشاركه معه فقط.' : 'متوقف: إذا سأل صديقك كابتنه عن أكلك، يعرف سعرات يومك فقط بلا أسماء الوجبات.'; }
+    toast(on ? 'كابتن أصدقائك يستطيع قراءة وجباتك' : 'أوقفت قراءة كابتن أصدقائك لوجباتك', { icon: 'check' });
   }
   // «غيّر الاسم»: close the friends screens and open الإعدادات ← الحساب, where the name lives.
   function openAccount() {
@@ -536,6 +577,8 @@
     if (!form) return;
     if (form.kind === 'profile') return saveProfile(true);
     if (form.kind === 'challenge') return sendChallenge();
+    if (form.kind === 'group') return sendGroup();
+    if (form.kind === 'custom' && typeof form.submit === 'function') return form.submit();
     const btn = document.querySelector('#frf-body button[type=submit]'); if (btn) btn.disabled = true;
     const j = form.kind === 'accept'
       ? await api('/respond', { id: form.id, accept: true, share: readShare(), follow_back: !!($('frf-back') && $('frf-back').checked) })
@@ -630,7 +673,9 @@
       <div class="fr-sec"><h4><svg class="ico"><use href="#i-utensils"/></svg>الوجبات</h4>${meals || `<p class="fr-empty">لا وجبات مسجّلة في هذا اليوم.</p>`}${s.meals ? '' : `<p class="fr-small mt-1">يشارك السعرات فقط، دون أسماء الوجبات.</p>`}</div>
       ${ex ? `<div class="fr-sec"><h4><svg class="ico"><use href="#i-dumbbell"/></svg>الرياضة</h4>${ex}</div>` : ''}
       ${follower ? `<div class="fr-sec"><div class="fr-row tap" role="button" tabindex="0" onclick="Su3rahFriends.editShare('${esc(follower.id)}')"><svg class="ico text-muted"><use href="#i-eye"/></svg><div class="fr-main"><div class="fr-name" style="font-size:13px">ماذا يرى من يومي</div><div class="fr-small">${esc(shareSummary(follower.share))}</div></div><svg class="ico text-muted"><use href="#i-chev-l"/></svg></div></div>` : ''}
+      <div id="frd-recipes"></div>
       <button type="button" class="w-full mt-4 text-xs font-bold py-2 text-muted" onclick="Su3rahFriends.remove('${esc(v.id)}', 'unfollow')">إلغاء المتابعة</button>`;
+    try { if (window.Su3rahSocial && fr.handle) window.Su3rahSocial.personRecipes(fr.handle, 'frd-recipes'); } catch (_) {}
     document.querySelectorAll('#frd-body [data-photo]').forEach((el) => loadPhoto(v.id, el));
     if (c) verdicts();
   }
@@ -807,6 +852,160 @@
     await load(true); repaint();
   }
 
+  // ---------------- group challenges (v17.8) ----------------
+  // Friends you are connected to either way (you follow them, or they follow you): the people you can invite.
+  function connections() {
+    const m = new Map();
+    for (const f of (data && data.following) || []) if (f.status === 'active' && f.handle) m.set(f.handle, { handle: f.handle, name: f.name, av: f.av });
+    for (const f of (data && data.followers) || []) if (f.handle && !m.has(f.handle)) m.set(f.handle, { handle: f.handle, name: f.name, av: f.av });
+    return [...m.values()];
+  }
+  const selG = {};
+  function gIndex(g) {
+    const p = g.members.find((m) => m.status === 'joined' && m.days.length); const n = p ? p.days.length : 0; if (!n) return -1;
+    const i = selG[g.id]; return i != null && i >= 0 && i < n ? i : n - 1;
+  }
+  function pickGDay(id, i) { selG[id] = i; repaint(); }
+  const who2 = (m) => (m.me ? 'أنت' : m.name || 'صديقك');
+  const gDate = (d) => dayName(d) + ' <span dir="ltr">' + String(d || '').slice(5).replace('-', '/') + '</span>';
+  function groupVerdict(g, i) {
+    const players = g.members.filter((m) => m.status === 'joined' && m.days[i]);
+    if (!players.length) return '';
+    const date = players[0].days[i].date, live = date === (data && data.today) && g.status === 'active';
+    const strict = g.fair === 'strict' || g.fair === 'unfair';
+    const val = (m) => n0(strict ? m.days[i].exact : m.days[i].close);
+    if (!players.some((m) => m.days[i].logged)) return live ? 'ما سجّل أحد شيئاً بعد اليوم.' : 'ما سجّل أحد في هذا اليوم.';
+    const win = players.filter((m) => m.days[i].point), closers = players.filter((m) => m.days[i].closed);
+    if (win.length && closers.length) {
+      const list = joinAr(win.map(who2));
+      if (strict && closers.length > win.length) return 'قفّل ' + joinAr(closers.map(who2)) + '، ونقطة اليوم ' + (win.length === 1 && win[0].me ? 'لك لأنك الأدق في الوصول لهدفك.' : 'لـ' + list + (win.length > 1 ? ' لأنهم الأدق في الوصول لأهدافهم.' : ' لأنه الأدق في الوصول لهدفه.'));
+      return win.length === 1 ? (win[0].me ? 'قفّلت يومك كله، ونقطة اليوم لك.' : list + ' قفّل يومه كله، ونقطة اليوم له.') : 'قفّل يومه كله: ' + list + '، ولكل واحد نقطة.';
+    }
+    if (win.length) return 'ما قفّل أحد، ونقطة اليوم ' + (win[0].me ? 'لك لأنك الأقرب لهدفك' : 'لـ' + win[0].name + ' لأنه الأقرب لهدفه') + ' (' + val(win[0]) + '%).';
+    if (live) { const best = players.slice().sort((a, b) => val(b) - val(a))[0]; return 'ما قفّل أحد حتى الآن، والأقرب ' + (best.me ? 'أنت' : best.name) + ' (' + val(best) + '%). تُحسب النقطة عند نهاية اليوم إن ما قفّل أحد.'; }
+    return 'تعادل في القرب، فلا نقطة لأحد في هذا اليوم.';
+  }
+  function groupHtml(g) {
+    const fairWarn = g.fair === 'unfair' ? `<p class="fr-warn">${FAIR_NOTE.unfair.replace('بين هدفيكما', 'بين أهدافكم')}</p>` : '';
+    const others = g.members.filter((m) => !m.me);
+    const faces = `<span class="fr-faces">${g.members.slice(0, 5).map((m) => av(m)).join('')}</span>`;
+    const end = (d) => '<span dir="ltr">' + esc(String(d || '').slice(5).replace('-', '/')) + '</span>';
+    if (g.my_status === 'invited') return `<div class="tile rounded-2xl p-4 mb-2"><div class="flex items-center gap-3">${faces}<div class="fr-main"><div class="fr-name">${esc(g.owner.name)} يدعوك لتحدٍّ جماعي</div><div class="fr-small">مع ${esc(joinAr(others.map((m) => m.name)))}</div></div></div>
+      <p class="fr-small mt-2">أسبوع «تقفيل اليوم كله»، وكل واحد يُحسب على هدفه هو. يرى المشاركون نسبة قربك من هدفك ونقاطك فقط، لا ما أكلت.</p>
+      <p class="fr-small mt-1">${g.status === 'pending' ? 'يبدأ يوم ينضم أول واحد.' : 'بدأ ' + gDate(g.start_day) + '، ويمكن الانضمام حتى ' + end(g.join_by) + '.'}</p>${fairWarn}
+      <div class="flex gap-2 mt-3"><button type="button" class="btn-primary flex-1 rounded-xl py-2.5 font-bold text-sm" onclick="Su3rahFriends.groupAnswer('${esc(g.id)}', true)">انضم</button><button type="button" class="btn-ghost flex-1 rounded-xl py-2.5 font-bold text-sm" onclick="Su3rahFriends.groupAnswer('${esc(g.id)}', false)">لاحقاً</button></div></div>`;
+    const waiting = g.members.filter((m) => m.status === 'invited');
+    if (g.status === 'pending') return `<div class="fr-row">${faces}<div class="fr-main"><div class="fr-name">تحدٍّ جماعي</div><div class="fr-small">بانتظار انضمام ${esc(joinAr(waiting.map((m) => m.name)))}. يبدأ يوم ينضم أول واحد.</div></div>${g.mine ? `<button type="button" class="btn-ghost fr-btn" onclick="Su3rahFriends.groupLeave('${esc(g.id)}')">إلغاء</button>` : ''}</div>`;
+    const sel = gIndex(g);
+    const players = g.members.filter((m) => m.status === 'joined').sort((a, b) => b.points - a.points || (a.me ? -1 : 1));
+    const strict = g.fair === 'strict' || g.fair === 'unfair';
+    const top = players.length ? players[0].points : 0;
+    const dates = (players.find((m) => m.days.length) || { days: [] }).days.map((x) => x.date);
+    const chips = dates.length > 1 ? `<div class="fr-gdays">${dates.map((d, i) => `<button type="button" class="${i === sel ? 'on' : ''}" onclick="Su3rahFriends.pickGDay('${esc(g.id)}', ${i})">${dayName(d)}</button>`).join('')}</div>` : '';
+    const rows = players.map((m, k) => {
+      const dd = m.days[sel];
+      const dots = Array.from({ length: g.days }, (_, i) => { const x = m.days[i]; return `<i class="${x ? (x.point ? 'on' : x.logged ? 'miss' : '') : ''}${i === sel ? ' sel' : ''}"></i>`; }).join('');
+      return `<div class="fr-grow ${m.me ? 'me' : ''}"><b class="fr-rank">${k + 1}</b>${av(m)}<div class="fr-main"><div class="fr-name" style="font-size:13px">${esc(m.me ? 'أنت' : m.name)}${g.status === 'ended' && m.points === top && top > 0 ? ' <svg class="ico text-primary" style="width:14px;height:14px"><use href="#i-trophy"/></svg>' : ''}</div>
+        <div class="fr-dots" style="justify-content:flex-start">${dots}</div></div><div class="text-left"><div class="pts" dir="ltr">${m.points}</div>${dd && dd.logged ? `<div class="fr-small" dir="ltr">${n0(strict ? dd.exact : dd.close)}%</div>` : ''}</div></div>`;
+    }).join('');
+    const winners = players.filter((m) => m.points === top && top > 0);
+    const head = g.status === 'ended' ? (winners.length === 1 ? (winners[0].me ? 'فزت بالتحدي الجماعي' : 'فاز ' + esc(winners[0].name)) : winners.length ? 'تعادل في الصدارة' : 'انتهى التحدي الجماعي') : 'تحدٍّ جماعي · ' + players.length + ' مشاركين';
+    const line = sel >= 0 ? `<p class="fr-verdict">${esc(groupVerdict(g, sel))}</p>` : '';
+    const mine = g.members.find((m) => m.me) || {};
+    return `<div class="tile rounded-2xl p-4 mb-2"><div class="flex justify-between items-center gap-2"><b class="text-sm text-ink">${head}</b><span class="fr-small text-left">تقفيل اليوم كله</span></div>
+      ${chips}<div class="mt-2">${rows}</div>${line}
+      ${waiting.length && g.status === 'active' ? `<p class="fr-small text-center mt-2">لم ينضم بعد: ${esc(joinAr(waiting.map((m) => m.name)))}</p>` : ''}
+      ${strict ? `<p class="fr-small text-center mt-2">${g.fair === 'strict' ? 'أهدافكم مختلفة بـ500 سعرة أو أكثر، فالحساب أدق: يكسب الأدق في الوصول لهدفه هو، حتى لو قفّل أكثر من واحد.' : ''}</p>` : ''}${fairWarn}
+      <p class="fr-small text-center mt-2">من يقفّل يومه كله يكسب نقطة اليوم، وإن ما قفّل أحد يكسبها الأقرب لهدفه عند نهاية اليوم. ${g.status === 'ended' ? 'انتهى في ' + end(g.end_day) : 'ينتهي ' + end(g.end_day)}</p>
+      ${g.status === 'active' && mine.status === 'joined' ? `<button type="button" class="w-full mt-2 text-[11px] font-bold text-muted" onclick="Su3rahFriends.groupLeave('${esc(g.id)}')">${g.mine ? 'إنهاء التحدي للجميع' : 'الخروج من التحدي'}</button>` : ''}</div>`;
+  }
+  function groupForm(preset) {
+    const list = connections();
+    if (list.length < 2) { notice('التحدي الجماعي يحتاج صديقين على الأقل تتابعهم أو يتابعونك.'); return; }
+    injectUi(); form = { kind: 'group' };
+    const pre = new Set([].concat(preset || []));
+    $('frf-body').innerHTML = `<h3 class="font-bold text-lg text-ink mb-1">تحدٍّ جماعي لأسبوع</h3>
+      <p class="text-xs text-muted mb-3">اختر من 2 إلى 7 أصدقاء. «تقفيل اليوم كله»، وكل واحد يُحسب على هدفه هو. يبدأ الأسبوع يوم ينضم أول واحد، ومن يتأخر ينضم في أول 3 أيام.</p>
+      ${list.map((p) => `<label class="fr-check" style="align-items:center"><input type="checkbox" data-gh="${esc(p.handle)}" ${pre.has(p.handle) ? 'checked' : ''} onchange="Su3rahFriends.groupCount()" />${av(p)}<span class="fr-main"><b>${esc(p.name)}</b><small dir="ltr">@${esc(p.handle)}</small></span></label>`).join('')}
+      <p id="frg-count" class="fr-small mt-2"></p>
+      <div class="fr-check" style="cursor:default"><svg class="ico text-primary"><use href="#i-scale"/></svg><span><b>إن اختلفت أهدافكم كثيراً</b><small>فرق 500 سعرة أو أكثر بين أعلى هدف وأقله: الحساب أدق. ألف أو أكثر: ننبّهك قبل الإرسال أن التحدي غير عادل.</small></span></div>
+      <div class="flex gap-2 mt-4"><button type="submit" class="btn-primary flex-1 rounded-2xl py-3 font-bold">أرسل الدعوات</button><button type="button" onclick="Su3rahFriends.close('modal-friend-form')" class="btn-ghost flex-1 rounded-2xl py-3 font-bold">إلغاء</button></div>`;
+    groupCount(); openForm();
+  }
+  function groupPicked() { return Array.from(document.querySelectorAll('#frf-body [data-gh]')).filter((c) => c.checked).map((c) => c.dataset.gh); }
+  function groupCount() {
+    const n = groupPicked().length, el = $('frg-count'); if (!el) return;
+    el.textContent = n < 2 ? 'اختر صديقين على الأقل.' : n > 7 ? 'حتى 7 أصدقاء فقط.' : 'اخترت ' + n + (n <= 10 ? ' أصدقاء' : ' صديقاً') + '، فتكونون ' + (n + 1) + ' في التحدي.';
+    el.style.color = n < 2 || n > 7 ? 'var(--danger)' : '';
+  }
+  async function sendGroup() {
+    const handles = groupPicked();
+    if (handles.length < 2 || handles.length > 7) { groupCount(); return; }
+    const btn = document.querySelector('#frf-body button[type=submit]'); if (btn) btn.disabled = true;
+    let j = await api('/group', { handles });
+    if (j.error === 'unfair_goals') {
+      let ok = false; try { ok = await Ask.yesno({ title: 'التحدي غير عادل', hint: 'الفرق بين أعلى هدف وأقله بينكم ألف سعرة أو أكثر. نحسب كل واحد بنسبة من هدفه بدقة، لكن الفرق كبير، وسيرى أصدقاؤك هذا التنبيه أيضاً.\nترسله على كل حال؟', ok: 'أرسله', cancel: 'تراجع' }); } catch (_) {}
+      if (!ok) { if (btn) btn.disabled = false; return; }
+      j = await api('/group', { handles, confirm_unfair: true });
+    }
+    if (btn) btn.disabled = false;
+    if (j.error) { const who = j.handle ? ' (@' + j.handle + ')' : ''; notice(errText(j.error) + who); return; }
+    closeForm();
+    toast('أرسلت الدعوات. يبدأ الأسبوع يوم ينضم أول واحد.', { icon: 'trophy' });
+    await load(true); repaint();
+  }
+  async function groupAnswer(id, yes) {
+    const j = await api('/group-respond', { id, accept: !!yes });
+    if (j.error) { notice(errText(j.error)); await load(true); repaint(); return; }
+    toast(yes ? 'انضممت إلى التحدي الجماعي' : 'تركت الدعوة', { icon: yes ? 'trophy' : 'check' });
+    await load(true); repaint();
+  }
+  async function groupLeave(id) {
+    const g = (data && data.groups || []).find((x) => x.id === id); if (!g) return;
+    let ok = true; try { ok = await Ask.yesno(g.mine ? { title: 'إنهاء التحدي للجميع؟', hint: 'يتوقف عدّ النقاط لكل المشاركين.', ok: 'أنهِه', cancel: 'تراجع' } : { title: 'الخروج من التحدي؟', hint: 'تخرج أنت فقط، ويكمل الباقون.', ok: 'اخرج', cancel: 'تراجع' }); } catch (_) {}
+    if (!ok) return;
+    const j = await api('/group-leave', { id });
+    if (j.error) { notice(errText(j.error)); return; }
+    await load(true); repaint();
+  }
+
+  // ---------------- a friend's day for كابتن سُعرة (v17.8) ----------------
+  // Finds someone you follow by @handle or name and reads their day through the same view (only what they share).
+  function findFollowing(q) {
+    const s = String(q || '').trim().replace(/^@+/, '').toLowerCase(); if (!s) return [];
+    const act = ((data && data.following) || []).filter((f) => f.status === 'active');
+    const exact = act.filter((f) => f.handle === s || String(f.name || '').toLowerCase() === s);
+    return exact.length ? exact : act.filter((f) => f.handle.includes(s) || String(f.name || '').toLowerCase().includes(s));
+  }
+  async function friendDay(q, date) {
+    if (!me) return { error: 'unauthorized' };
+    await load(false);
+    const hits = findFollowing(q);
+    if (!hits.length) return { error: 'not_following' };
+    if (hits.length > 1) return { error: 'ambiguous', options: hits.slice(0, 5).map((f) => ({ handle: f.handle, name: f.name })) };
+    const f = hits[0];
+    const t = today(), d = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? date : date === 'yesterday' ? shift(t, -1) : t;
+    if (d > t) return { error: 'future' };
+    const j = await api('/view?id=' + encodeURIComponent(f.id) + '&date=' + d + '&for=captain');
+    if (j.error) return { error: j.error === 'not_found' ? 'not_shared' : j.error };
+    const sh = j.share || {}, D = j.day || {};
+    const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
+    const out = { friend: { handle: f.handle, name: f.name }, date: j.date, shares: { meals: !!sh.meals, macros: !!sh.macros, exercise: !!sh.exercise },
+      day: { kcal: n0(D.kcal), target: n0(D.target), meals_count: (D.meals || []).length } };
+    if (sh.macros) Object.assign(out.day, { protein_g: r1(D.p), carbs_g: r1(D.c), fat_g: r1(D.f), protein_target_g: n0(D.tp), carbs_target_g: n0(D.tc), fat_target_g: n0(D.tf) });
+    if (sh.exercise) { if (D.burn) out.day.exercise_kcal = n0(D.burn); if ((D.exercises || []).length) out.day.exercises = D.exercises.map((e) => ({ kind: e.kind, minutes: e.minutes || undefined, km: e.km || undefined, steps: e.steps || undefined, kcal: e.kcal })); }
+    // The full meal list (name, time, each item with its amount and calories, and macros when shared) only when the friend
+    // shares meals and hasn't turned Captain reading off; otherwise calories per meal and nothing else.
+    out.day.meals = (D.meals || []).map((m, i) => sh.meals
+      ? { title: m.title, time: m.time || '', kcal: n0(m.calories), ...(sh.macros ? { protein_g: r1(m.protein), carbs_g: r1(m.carbs), fat_g: r1(m.fats) } : {}),
+          items: (m.items || []).map((x) => ({ name: x.name, ...(x.grams ? { amount: n0(x.grams), unit: x.unit === 'ml' ? 'مل' : 'جم' } : {}), ...(x.calories ? { kcal: n0(x.calories) } : {}),
+            ...(sh.macros && x.protein != null ? { protein_g: x.protein } : {}), ...(sh.macros && x.carbs != null ? { carbs_g: x.carbs } : {}), ...(sh.macros && x.fats != null ? { fat_g: x.fats } : {}) })) }
+      : { title: 'وجبة ' + (i + 1), time: m.time || '', kcal: n0(m.calories) });
+    if (j.captain_off) out.note = 'captain_off';
+    else if (!sh.meals) out.note = 'meals_not_shared';
+    return out;
+  }
+
   // ---------------- nudges: link this device to the account (used by the server's friend nudges) ----------------
   async function linkDevice() {
     try {
@@ -855,9 +1054,12 @@
   setTimeout(() => { if (pendingQ && !me) { notice('صديقك أرسل لك اسم حسابه ' + pendingQ + ' في سُعرة.\nسجّل الدخول بجوجل، ثم أبحث لك عنه.'); try { window.openSignIn(); } catch (_) {} } }, 2500);
 
   window.Su3rahFriends = {
-    open: (q) => openFriends(q), close, back, lists, listTab: setListTab, setNudges, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
+    open: (q) => openFriends(q), close, back, lists, listTab: setListTab, setNudges, setCaptain, openSettings, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
     view: (id, date, end) => openView(id, date, end), challenge: challengeForm, challengeAnswer, challengeEnd, convertChallenge, pickDay,
     editPhoto, removePhoto, syncName, paintMe, openAccount,
+    groupForm, groupCount, groupAnswer, groupLeave, pickGDay,
+    // v17.8: a friend's day for كابتن سُعرة (only what that friend shares). q = @handle or name; date = YYYY-MM-DD, 'today' or 'yesterday'.
+    friendDay: (q, date) => friendDay(q, date),
     // Plain calls for other parts of the app (e.g. كابتن سُعرة cards). No UI; each resolves to the server's answer or { error }.
     signedIn: () => !!me,
     hasProfile: async () => { const d = await load(false); return !!(d && d.profile); },
@@ -865,5 +1067,8 @@
     sendRequest: async (handle) => { if (!me) return { error: 'unauthorized' }; const j = await api('/request', { handle: String(handle || '').replace(/^@+/, '').toLowerCase() }); if (!j.error) await load(true); return j; },
     errorText: (code) => errText(code),
     _state: () => ({ me, data, view }), _auth: onAuth,
+    // Shared pieces for social.js (stories + recipes). Not for other callers.
+    _kit: { api, esc, av, toast, notice, errText, pageOpen, back, close, popPages, openForm, closeForm, injectUi, load: (f) => load(f), repaint, data: () => data, me: () => me,
+      today, dayName, n0, joinAr, meP, onStack: (id) => stack.includes(id), setForm: (f) => { form = f; }, getForm: () => form, avUrl, initial },
   };
 })();

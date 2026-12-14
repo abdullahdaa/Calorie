@@ -24,8 +24,25 @@ export const FRIEND_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_push_accounts_sub ON push_accounts (google_sub)`,
   // Per-account choice for friend nudges (no row = on), and which nudge was sent to whom on which day (at most once).
   `CREATE TABLE IF NOT EXISTS friend_prefs (google_sub TEXT PRIMARY KEY, nudges INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)`,
+  // Whether the Captain of the people who follow me may read my meal names and items (v17.9). No row = allowed.
+  `CREATE TABLE IF NOT EXISTS captain_prefs (google_sub TEXT PRIMARY KEY, meals INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)`,
   // Profile photo (v17.7): one small image per account, chosen by its owner. Shown to signed-in users next to the @handle.
   `CREATE TABLE IF NOT EXISTS avatars (google_sub TEXT PRIMARY KEY, data TEXT NOT NULL, v INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  // Group challenges (v17.8): one owner invites 2–7 friends; everyone is scored against their own goal, like the two-person kind.
+  `CREATE TABLE IF NOT EXISTS gchallenges (id TEXT PRIMARY KEY, owner_sub TEXT NOT NULL, kind TEXT NOT NULL, start_day TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS gmembers (gid TEXT NOT NULL, sub TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (gid, sub))`,
+  `CREATE INDEX IF NOT EXISTS idx_gmembers_sub ON gmembers (sub, status)`,
+  // Stories (24 h) and recipe posts (v17.8). audience: 'friends' (people the author accepted as followers) or 'public' (everyone signed in).
+  `CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, owner_sub TEXT NOT NULL, audience TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', bg TEXT NOT NULL DEFAULT '', photo TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS idx_stories_owner ON stories (owner_sub, expires_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_stories_public ON stories (audience, expires_at)`,
+  `CREATE TABLE IF NOT EXISTS story_views (story_id TEXT NOT NULL, viewer_sub TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (story_id, viewer_sub))`,
+  `CREATE TABLE IF NOT EXISTS recipe_posts (id TEXT PRIMARY KEY, owner_sub TEXT NOT NULL, audience TEXT NOT NULL, title TEXT NOT NULL, data TEXT NOT NULL, photo TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS idx_recipe_posts_owner ON recipe_posts (owner_sub, deleted, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_recipe_posts_public ON recipe_posts (audience, deleted, created_at)`,
+  // Reports on posts (one per person per post) and people someone chose not to see posts from.
+  `CREATE TABLE IF NOT EXISTS post_reports (kind TEXT NOT NULL, item_id TEXT NOT NULL, reporter_sub TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, PRIMARY KEY (kind, item_id, reporter_sub))`,
+  `CREATE TABLE IF NOT EXISTS post_mutes (sub TEXT NOT NULL, muted_sub TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (sub, muted_sub))`,
   `CREATE TABLE IF NOT EXISTS nudge_log (google_sub TEXT NOT NULL, day TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (google_sub, day, key))`,
 ];
 let ready = false;
@@ -205,4 +222,40 @@ export function pairDay(a, b, isToday, strict) {
   if (x !== y) return x > y ? [true, false] : [false, true];
   if (!strict && ea !== eb) return ea > eb ? [true, false] : [false, true];
   return [false, false];
+}
+
+// Group day (v17.8), the same rule as pairDay for any number of people. Returns one boolean per person.
+// Whoever closed everything gets the point (strict: only the most precise closers, within 2 points of the best).
+// If nobody closed and the day is over, the single best one gets it (closeness, or precise closeness when strict;
+// a tie on that is broken by precise closeness when not strict; a tie that remains gets no point).
+export function groupDay(list, isToday, strict) {
+  const out = list.map(() => false);
+  const closers = list.map((x, i) => (x && x.closed ? i : -1)).filter((i) => i >= 0);
+  if (closers.length) {
+    if (strict) {
+      const best = Math.max(...closers.map((i) => list[i].exact || 0));
+      for (const i of closers) out[i] = (list[i].exact || 0) >= best - 2;
+    } else for (const i of closers) out[i] = true;
+    return out;
+  }
+  if (isToday) return out;
+  if (!list.some((x) => x && x.logged)) return out;
+  // Everyone takes part, someone who logged nothing with 0 (so a logged day at 0% ties with them, as in pairDay).
+  const all = list.map((_, i) => i);
+  const key = (i) => (list[i] && list[i].logged ? (strict ? list[i].exact || 0 : list[i].close || 0) : 0);
+  const top = Math.max(...all.map(key));
+  let tied = all.filter((i) => key(i) === top);
+  if (tied.length > 1 && !strict) {
+    const ex = (i) => (list[i] && list[i].logged ? list[i].exact || 0 : 0);
+    const bestE = Math.max(...tied.map(ex));
+    tied = tied.filter((i) => ex(i) === bestE);
+  }
+  if (tied.length === 1) out[tied[0]] = true;
+  return out;
+}
+// Fairness across a group: the gap between the highest and lowest base goal.
+export function groupFairness(goals) {
+  const cals = goals.map((g) => (g && g.cal) || 0);
+  if (cals.length < 2) return 'ok';
+  return fairness({ cal: Math.max(...cals) }, { cal: Math.min(...cals) });
 }
