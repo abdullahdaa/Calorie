@@ -18,7 +18,6 @@
   button.ghost, .btn.ghost { background:transparent; color:var(--tx); border:1px solid var(--line); font-weight:500; }
   button:disabled { opacity:.5; }
   input { font:inherit; width:100%; background:var(--card2); color:var(--tx); border:1px solid var(--line); border-radius:12px; padding:.6rem .8rem; }
-  input.code { font-size:1.6rem; letter-spacing:.4rem; text-align:center; direction:ltr; }
   .row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
   .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:.5rem; }
   .stat { background:var(--card2); border-radius:12px; padding:.6rem .7rem; } .stat b { display:block; font-size:1.35rem; color:var(--acc); }
@@ -29,7 +28,6 @@
   .bubble { max-width:88%; padding:.55rem .8rem; border-radius:14px; margin:.35rem 0; white-space:pre-wrap; word-wrap:break-word; }
   .b-user { background:var(--acc); color:#190C06; margin-inline-start:auto; border-end-start-radius:4px; }
   .b-model { background:var(--card2); border-end-end-radius:4px; }
-  .secret { direction:ltr; font-family: ui-monospace, Menlo, monospace; background:var(--card2); padding:.5rem .7rem; border-radius:10px; word-break:break-all; user-select:all; }
   .banner { background:#3a2410; border:1px solid var(--acc); border-radius:12px; padding:.5rem .8rem; font-size:.9rem; }
   .hidden { display:none !important; }
   table { width:100%; border-collapse:collapse; font-size:.9rem; } td { padding:.3rem .2rem; border-bottom:1px solid var(--line); vertical-align:top; }
@@ -67,67 +65,27 @@
     show(el('h1', null, 'الصفحة غير موجودة'), el('p', { class: 'mut' }, 'لا يوجد شيء هنا.'), back());
   }
 
+  // Google sign-in is the only check (owner's choice). Opening the page signs in to the developer area for 1 hour;
+  // the server logs it and sends an alert to the developer's phone.
+  async function enter() {
+    const r = await call('enter', { method: 'POST', body: '{}' });
+    if (r.status === 200) return dashboard();
+    if (r.status === 404) return notFound();
+    show(el('h1', null, 'تعذر الدخول'), el('p', { class: 'mut' }, 'أعد فتح الصفحة بعد قليل (' + r.status + ').'), back());
+  }
+
   async function start() {
     let s;
     try { s = await call('status'); } catch (_) { return show(el('h1', null, 'تعذر الاتصال'), el('p', { class: 'mut' }, 'تأكد من الإنترنت ثم أعد فتح الصفحة.'), back()); }
     if (s.status !== 200 || !s.body.admin) return notFound();
-    if (!s.body.enrolled) return enrollScreen(s.body);
-    if (!s.body.unlocked) return codeScreen(s.body);
+    if (!s.body.unlocked) return enter();
     return dashboard();
-  }
-
-  async function enrollScreen(st) {
-    const msg = el('p', { class: 'mut' });
-    const box = el('div');
-    const go = el('button', { onclick: async () => {
-      go.disabled = true; msg.textContent = '';
-      const r = await call('enroll', { method: 'POST', body: '{}' });
-      if (r.status !== 200) { go.disabled = false; msg.textContent = 'تعذر بدء الإعداد (' + r.status + ').'; return; }
-      box.replaceChildren(
-        el('h3', null, '1. أضف سُعرة إلى تطبيق رموز التحقق'),
-        el('p', null, 'على هذا الجوال: اضغط الزر، فيفتح تطبيق الرموز (Google Authenticator أو كلمات السر في الآيفون).'),
-        el('a', { class: 'btn', href: r.body.uri }, 'افتح تطبيق الرموز'),
-        el('p', { class: 'mut' }, 'أو في Google Authenticator: + ← «إدخال مفتاح إعداد»، الاسم: سُعرة، والمفتاح:'),
-        el('div', { class: 'secret' }, r.body.secret),
-        el('p', { class: 'mut' }, 'لا تشارك هذا المفتاح مع أحد، ولا تصوّره في محادثة. بعد هذه الخطوة لن يظهر مرة أخرى.'),
-        el('h3', null, '2. اكتب الرمز المكوّن من 6 أرقام'),
-        codeForm()
-      );
-    } }, 'ابدأ إعداد رمز التحقق');
-    show(el('h1', null, 'حساب المطور'), el('div', { class: 'card' },
-      el('p', null, 'مرحباً ' + (st.email || '') + '. قبل الدخول أول مرة، اربط الحساب بتطبيق رموز التحقق. بعدها كل دخول يحتاج رمزاً جديداً من جوالك، وتنتهي الجلسة بعد ساعة.'),
-      go, msg, box), back());
-  }
-
-  function codeForm() {
-    const inp = el('input', { class: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '••••••' });
-    const msg = el('p', { class: 'mut' });
-    const btn = el('button', { type: 'submit' }, 'دخول');
-    const form = el('form', { onsubmit: async (e) => {
-      e.preventDefault();
-      const code = inp.value.replace(/\D/g, '');
-      if (code.length !== 6) { msg.textContent = 'اكتب 6 أرقام.'; return; }
-      btn.disabled = true; msg.textContent = '';
-      const r = await call('verify', { method: 'POST', body: JSON.stringify({ code }) });
-      btn.disabled = false;
-      if (r.status === 200) return dashboard();
-      if (r.status === 429) msg.textContent = 'محاولات خاطئة كثيرة. انتظر 15 دقيقة.';
-      else msg.textContent = 'الرمز غير صحيح أو انتهى وقته. جرّب الرمز الحالي.';
-      inp.value = ''; inp.focus();
-    } }, inp, el('div', { class: 'row', style: 'margin-top:.6rem' }, btn), msg);
-    setTimeout(() => inp.focus(), 50);
-    return form;
-  }
-
-  function codeScreen(st) {
-    show(el('h1', null, 'حساب المطور'), el('div', { class: 'card' },
-      el('p', null, 'اكتب الرمز الحالي من تطبيق رموز التحقق.'), el('p', { class: 'mut' }, st.email || ''), codeForm()), back());
   }
 
   // ---------- dashboard ----------
   let lastQ = '';
   async function guard(r) {
-    if (r.status === 401) { codeScreen({}); return false; }
+    if (r.status === 401) { enter(); return false; }
     if (r.status === 404 && r.body && !r.body.error) { notFound(); return false; }
     return true;
   }
@@ -142,7 +100,7 @@
     show(
       el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', null, 'حساب المطور'),
         el('div', { class: 'row' }, el('button', { class: 'ghost', onclick: logScreen }, 'سجل الاطلاع'), el('button', { class: 'ghost', onclick: logout }, 'خروج'))),
-      el('p', { class: 'banner' }, 'للقراءة فقط. كل فتح لحساب يُسجَّل مع سببه، ومن أوقف «مراجعة بياناتي» تظهر أعداده فقط.'),
+      el('p', { class: 'banner' }, 'للقراءة فقط. كل دخول وكل فتح لحساب يُسجَّل مع سببه، وتنتهي الجلسة بعد ساعة.'),
       el('h2', null, 'نظرة عامة'), statsBox, note,
       el('h2', null, 'المستخدمون'), q, list, back()
     );
@@ -150,7 +108,7 @@
     const b = r.body;
     const S = [['الحسابات', b.accounts], ['نشطون اليوم', b.active_1d], ['نشطون هذا الأسبوع', b.active_7d], ['نشطون هذا الشهر', b.active_30d], ['جدد هذا الأسبوع', b.new_7d],
       ['يزامنون وجبات', b.synced_users], ['وجبات كلها', b.meals_total], ['وجبات هذا الأسبوع', b.meals_7d], ['محادثات الكابتن', b.chats_total], ['تمارين هذا الأسبوع', b.exercises_7d],
-      ['ملفات أصدقاء', b.profiles], ['متابعات', b.follows], ['تحديات', b.challenges], ['أجهزة إشعارات', b.push_devices], ['وافقوا على الشروط', b.terms_accepted], ['أوقفوا المراجعة', b.review_off]];
+      ['ملفات أصدقاء', b.profiles], ['متابعات', b.follows], ['تحديات', b.challenges], ['أجهزة إشعارات', b.push_devices], ['وافقوا على الشروط', b.terms_accepted], ['وافقوا على آخر نسخة', b.terms_current]];
     if (b.reports != null) S.push(['بلاغات', b.reports]);
     statsBox.replaceChildren(...S.map(([k, v]) => el('div', { class: 'stat' }, el('b', null, num(v)), el('span', { class: 'mut' }, k))));
     note.textContent = b.note_accounts || '';
@@ -163,7 +121,7 @@
       if (!us.length) return list.replaceChildren(el('p', { class: 'mut' }, 'لا أحد.'));
       list.replaceChildren(...us.map((u) => el('div', { class: 'user', onclick: () => askReason(u) },
         el('div', null, el('div', null, u.name || '(بدون اسم)', u.handle ? el('span', { class: 'mut' }, '  @' + u.handle) : null), el('div', { class: 'mut' }, u.email || '')),
-        el('div', { class: 'mut', style: 'text-align:left' }, el('div', null, 'آخر استخدام: ' + fmtTime(u.last_seen)), el('div', null, num(u.meals) + ' وجبة' + (u.review_ok ? '' : ' · أوقف المراجعة'))))));
+        el('div', { class: 'mut', style: 'text-align:left' }, el('div', null, 'آخر استخدام: ' + fmtTime(u.last_seen)), el('div', null, num(u.meals) + ' وجبة')))));
     }
   }
 
@@ -189,7 +147,6 @@
       el('p', { class: 'mut' }, (a.email || '') + ' · انضم ' + fmtTime(a.created_at) + ' · آخر استخدام ' + fmtTime(a.last_seen)),
       el('div', { class: 'grid' }, ...[['وجبات', c.meals], ['محادثات', c.chats], ['أوزان', c.weights], ['تمارين', c.exercises]].map(([k, v]) => el('div', { class: 'stat' }, el('b', null, num(v)), el('span', { class: 'mut' }, k))))
     ];
-    if (d.blocked) return show(...head, el('p', { class: 'banner' }, d.message || 'أوقف هذا المستخدم مراجعة بياناته.'));
     const body = el('div');
     const tabs = el('div', { class: 'tabs' });
     const T = [['الوجبات', () => mealsView(d.meals || [])], ['محادثات الكابتن', () => chatsView(u, qs, body)], ['الوزن والرياضة', () => bodyView(d)], ['الأهداف', () => goalsView(d.settings || {})]];
@@ -218,7 +175,6 @@
     body.replaceChildren(el('p', { class: 'mut' }, 'جارٍ التحميل…'));
     const r = await call('chats?' + qs); if (!(await guard(r))) return;
     const chats = r.body.chats || [];
-    if (r.body.blocked) return body.replaceChildren(el('p', { class: 'banner' }, r.body.message || ''));
     if (!chats.length) return body.replaceChildren(el('p', { class: 'mut' }, 'لا محادثات.'));
     body.replaceChildren(...chats.map((c) => {
       const det = el('details', { class: 'card' }, el('summary', null, (c.title || 'محادثة') + ' · ' + (c.date || fmtTime(c.updated_at)) + ' · ' + c.messages.length + ' رسالة'));
