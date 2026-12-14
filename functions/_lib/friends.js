@@ -142,22 +142,23 @@ function near(x, T, lo, hi) {
 }
 export const CLOSE_BANDS = { cal: [0.9, 1.05], p: [0.95, 1.5], c: [0.85, 1.15], f: [0.85, 1.15] };
 export function closeness(t) {
-  if (!t || !t.meals) return { score: 0, closed: false, parts: null };
+  if (!t || !t.meals) return { score: 0, closed: false, parts: null, pct: null };
   const T = t.target, B = CLOSE_BANDS;
   const parts = { cal: near(t.kcal, T.cal, ...B.cal), p: near(t.p, T.p, ...B.p), c: near(t.c, T.c, ...B.c), f: near(t.f, T.f, ...B.f) };
   const vals = Object.values(parts);
   const score = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-  return { score, closed: vals.every((v) => v >= 100), parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v >= 100])) };
+  return { score, closed: vals.every((v) => v >= 100), parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v >= 100])),
+    pct: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])) };
 }
 export function dayScore(kind, t) {
-  if (!t || !t.meals) return { logged: false, cal: false, protein: false, point: false, close: 0, closed: false };
+  if (!t || !t.meals) return { logged: false, cal: false, protein: false, point: false, close: 0, closed: false, parts: null };
   const T = t.target;
   const cal = t.kcal >= T.cal * 0.85 && t.kcal <= T.cal * 1.05;   // stayed near the goal: not under-eating, not more than 5% over
   const protein = T.p > 0 && t.p >= T.p * 0.95;
   const cl = closeness(t);
   // For 'all', `point` here means «closed everything»; the head-to-head point of a day comes from pairDay.
   const point = kind === 'all' ? cl.closed : kind === 'calories' ? cal : kind === 'protein' ? protein : (cal && protein);
-  return { logged: true, cal, protein, point, close: cl.score, closed: cl.closed };
+  return { logged: true, cal, protein, point, close: cl.score, closed: cl.closed, parts: cl.pct };
 }
 // Head-to-head day for 'all': a person who closed everything gets the point (both can). If nobody closed, the closer one
 // gets it (a tie gets none). A day that is still running (isToday) only counts closed days; «closer» waits for the day to end.

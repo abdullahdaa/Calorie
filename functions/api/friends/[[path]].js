@@ -232,7 +232,7 @@ async function challengeView(db, me, c, P, today) {
       });
     }
     // Only pass/fail and closeness % leave the server, never what anyone ate.
-    for (const side of [o.me, o.other]) side.days = side.days.map((x) => ({ date: x.date, logged: x.logged, point: x.point, cal: x.cal, protein: x.protein, closed: !!x.closed, close: c.kind === 'all' ? x.close : undefined }));
+    for (const side of [o.me, o.other]) side.days = side.days.map((x) => ({ date: x.date, logged: x.logged, point: x.point, cal: x.cal, protein: x.protein, closed: !!x.closed, close: c.kind === 'all' ? x.close : undefined, parts: c.kind === 'all' ? (x.parts || null) : undefined }));
     o.end_day = end;
     if (c.status === 'active' && today > end) {
       o.status = 'ended';
