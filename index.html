@@ -7401,7 +7401,10 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
     }
     function hideSplash() { if (window.__su3rahSplashEnd) window.__su3rahSplashEnd(); else { const s = $id('splash'); if (s) s.classList.add('hide'); } }
     // First launch with no saved name: ask for it once (stored under the existing su3rah_username key, like Settings → الاسم الشخصي).
-    function openNamePrompt() {
+    async function openNamePrompt() {
+      if (state.hasSavedName) return;
+      // Someone who pressed «تخطّي» on the first-run questions chose not to give a name: don't ask again.
+      try { const intro = await StorageEngine.get('su3rah_intro_v2', null); if (intro && intro.skipped) return; } catch (_) {}
       if (state.hasSavedName) return;
       const m = $id('modal-name'); if (!m) return;
       m.classList.remove('hidden'); m.classList.add('flex');
