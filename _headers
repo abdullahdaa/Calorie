@@ -23,9 +23,9 @@
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-keQzo0syE0cxx/g9+cP7epDoCkn3vFyH9YywzfAxlRQ='; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-a+LFhE41ygcTRzb1G5nG3EWrxsEdTi+06fdOH8X7Y5o='; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
 /admin
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-keQzo0syE0cxx/g9+cP7epDoCkn3vFyH9YywzfAxlRQ='; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-a+LFhE41ygcTRzb1G5nG3EWrxsEdTi+06fdOH8X7Y5o='; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
