@@ -28,7 +28,7 @@
     const h = Math.round(m / 60); if (h < 24) return 'قبل ' + h + ' س';
     const d = Math.round(h / 24); return d === 1 ? 'أمس' : 'قبل ' + d + ' أيام';
   };
-  const audChip = (a) => `<span class="soc-aud" title="${esc(AUD_HINT[a] || '')}"><svg class="ico"><use href="#i-${a === 'public' ? 'globe' : 'user'}"/></svg>${a === 'public' ? 'للكل' : 'لأصدقائي'}</span>`;
+  const audChip = (a, mine) => `<span class="soc-aud" title="${esc(mine ? AUD_HINT[a] || '' : a === 'public' ? 'منشورة للكل' : 'يراها أصدقاء الناشر فقط')}"><svg class="ico"><use href="#i-${a === 'public' ? 'globe' : 'user'}"/></svg>${a === 'public' ? 'للكل' : mine ? 'لأصدقائي' : 'للأصدقاء'}</span>`;
   const formOpen = () => { const f = $('modal-friend-form'); return !!(f && !f.classList.contains('hidden')); };
   const askOpen = () => { const a = $('modal-ask'); return !!(a && !a.classList.contains('hidden')); };
   const yesno = async (o) => { try { return await Ask.yesno(o); } catch (_) { return confirm((o.title || '') + '\n' + (o.hint || '')); } };
@@ -146,7 +146,7 @@
     return `<div class="soc-rc" role="button" tabindex="0" onclick="Su3rahSocial.recipe('${esc(r.id)}')" onkeydown="if(event.key==='Enter')this.click()">
       <span class="soc-th"><svg class="ico"><use href="#i-chef"/></svg>${r.photo ? `<img src="${photoUrl('recipe', r.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <div class="fr-main"><div class="fr-name">${esc(r.title)}</div>
-        <div class="fr-small">${showAuthor !== false ? (r.mine ? 'أنت' : esc(r.author.name)) + ' · ' : ''}${ago(r.at)} · ${audChip(r.audience)}${r.hidden ? ' · <span style="color:var(--danger)">مخفية بعد بلاغات</span>' : ''}</div>
+        <div class="fr-small">${showAuthor !== false ? (r.mine ? 'أنت' : esc(r.author.name)) + ' · ' : ''}${ago(r.at)} · ${audChip(r.audience, r.mine)}${r.hidden ? ' · <span style="color:var(--danger)">مخفية بعد بلاغات</span>' : ''}</div>
         <div>${macroLine(r.perServing)} <span class="fr-small">للحصة</span></div></div></div>`;
   }
   function paintFeed() {
@@ -468,7 +468,7 @@
     const saved = ((typeof state !== 'undefined' && state.x && state.x.recipes) || []).some((x) => x.sharedFrom === r.id);
     $('soc-r-body').innerHTML = `${r.photo ? `<div class="soc-hero-img"><img src="${photoUrl('recipe', r.id)}" alt="${esc(r.title)}" onerror="this.parentNode.remove()"></div>` : ''}
       <h3 class="font-bold text-xl text-ink">${esc(r.title)}</h3>
-      <div class="flex items-center gap-2 mt-2">${k.av(r.author)}<div class="fr-main"><div class="fr-name" style="font-size:13px">${r.mine ? 'أنت' : esc(r.author.name)}</div><div class="fr-small">${r.author.handle ? '<span dir="ltr">@' + esc(r.author.handle) + '</span> · ' : ''}${ago(r.at)} · ${audChip(r.audience)}</div></div></div>
+      <div class="flex items-center gap-2 mt-2">${k.av(r.author)}<div class="fr-main"><div class="fr-name" style="font-size:13px">${r.mine ? 'أنت' : esc(r.author.name)}</div><div class="fr-small">${r.author.handle ? '<span dir="ltr">@' + esc(r.author.handle) + '</span> · ' : ''}${ago(r.at)} · ${audChip(r.audience, r.mine)}</div></div></div>
       ${r.mine && r.hidden ? `<p class="fr-warn">أُخفيت هذه الوصفة عن الآخرين بعد بلاغات منهم. يمكنك حذفها.</p>` : ''}
       <div class="tile rounded-2xl p-4 mt-3">
         <div class="flex items-end justify-between gap-2"><div><p class="fr-small mb-1">الحصة الواحدة (<span dir="ltr">${n0(r.servingGrams)}</span> جم تقريباً)</p><span class="fr-big">${n0(s.kcal)}</span> <span class="fr-small">سعرة</span></div>
