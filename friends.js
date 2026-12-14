@@ -862,10 +862,10 @@
     const win = players.filter((m) => m.days[i].point), closers = players.filter((m) => m.days[i].closed);
     if (win.length && closers.length) {
       const list = joinAr(win.map(who2));
-      if (strict && closers.length > win.length) return 'قفّل ' + joinAr(closers.map(who2)) + '، ونقطة اليوم ل' + (win.length === 1 && win[0].me ? 'ك' : 'ـ' + list) + ' لأنه الأدق في الوصول لهدفه.';
+      if (strict && closers.length > win.length) return 'قفّل ' + joinAr(closers.map(who2)) + '، ونقطة اليوم ' + (win.length === 1 && win[0].me ? 'لك لأنك الأدق في الوصول لهدفك.' : 'لـ' + list + (win.length > 1 ? ' لأنهم الأدق في الوصول لأهدافهم.' : ' لأنه الأدق في الوصول لهدفه.'));
       return win.length === 1 ? (win[0].me ? 'قفّلت يومك كله، ونقطة اليوم لك.' : list + ' قفّل يومه كله، ونقطة اليوم له.') : 'قفّل يومه كله: ' + list + '، ولكل واحد نقطة.';
     }
-    if (win.length) return 'ما قفّل أحد، ونقطة اليوم ' + (win[0].me ? 'لك' : 'لـ' + win[0].name) + ' لأنه الأقرب لهدفه (' + val(win[0]) + '%).';
+    if (win.length) return 'ما قفّل أحد، ونقطة اليوم ' + (win[0].me ? 'لك لأنك الأقرب لهدفك' : 'لـ' + win[0].name + ' لأنه الأقرب لهدفه') + ' (' + val(win[0]) + '%).';
     if (live) { const best = players.slice().sort((a, b) => val(b) - val(a))[0]; return 'ما قفّل أحد حتى الآن، والأقرب ' + (best.me ? 'أنت' : best.name) + ' (' + val(best) + '%). تُحسب النقطة عند نهاية اليوم إن ما قفّل أحد.'; }
     return 'تعادل في القرب، فلا نقطة لأحد في هذا اليوم.';
   }
