@@ -19,6 +19,7 @@ const day = (kcal, p, c, f) => ({ kcal, p, c, f, meals: 2, target: T });
 let x = L.closeness(day(1980, 155, 205, 66)); t('everything inside its band → closed, 100', x.closed && x.score === 100, JSON.stringify(x));
 x = L.closeness(day(1980, 120, 205, 66)); t('protein short → not closed, under 100', !x.closed && x.score < 100 && x.score > 90, JSON.stringify(x));
 x = L.closeness(day(1980, 220, 205, 66)); t('extra protein (up to 150%) still closes', x.closed);
+x = L.closeness(day(1980, 10, 20, 205)); t('calories closed but nearly all fat → not closed, low score, fat/protein near 0', !x.closed && x.score < 40 && x.pct.f === 0 && x.pct.p < 15 && x.pct.cal === 100, JSON.stringify(x));
 x = L.closeness(day(2600, 150, 300, 90)); t('far over on calories/carbs/fat → low score', x.score < 70, JSON.stringify(x));
 const s = (k, p, c, f) => L.dayScore('all', day(k, p, c, f));
 let pd = L.pairDay(s(1980, 155, 205, 66), s(1500, 90, 150, 40), false); t('the one who closed wins', pd[0] && !pd[1]);
@@ -48,7 +49,9 @@ t('day 2: B closed, A did not → B gets it', !ch.me.days[1].point && ch.other.d
 t('day 3 (today), nobody closed yet → no point', !ch.me.days[2].point && !ch.other.days[2].point);
 t('score 1–1', ch.me.points === 1 && ch.other.points === 1, ch.me.points + '-' + ch.other.points);
 t('closeness % is shown for today', typeof ch.me.days[2].close === 'number' && ch.me.days[2].close > ch.other.days[2].close, ch.me.days[2].close + ' vs ' + ch.other.days[2].close);
-t('the friend sees no calories or macros in the challenge', !/kcal|"p"|carbs|fats/.test(JSON.stringify(ch.other)));
+t('the friend sees no calories or macros in the challenge', !/kcal|carbs|fats|grams|"meals"/.test(JSON.stringify(ch.other)));
+const pv = ch.other.days.flatMap((d) => d.parts ? Object.values(d.parts) : []);
+t('per-goal parts are only closeness % (0–100)', pv.length > 0 && pv.every((v) => Number.isInteger(v) && v >= 0 && v <= 100), JSON.stringify(ch.other.days[2].parts));
 r = await GET('?today=2026-12-17', ca);
 const ch2 = r.j.challenges[0];
 t('once day 3 is over, the closer one (A) gets it → 2–1', ch2.me.points === 2 && ch2.other.points === 1, ch2.me.points + '-' + ch2.other.points);

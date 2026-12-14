@@ -67,6 +67,7 @@
       @media (min-width: 640px) { .fr-full { height: auto; max-height: 94vh; padding: 1.5rem; } }
       .fr-x { position: absolute; left: 1.25rem; top: calc(env(safe-area-inset-top, 0px) + 1.25rem); }
       @media (min-width: 640px) { .fr-x { top: 1.25rem; } }
+      .fr-verdict { font-size: 12px; line-height: 1.6; color: var(--text); text-align: center; margin: .5rem .25rem 0; }
       .fr-vs { display: flex; justify-content: center; gap: .75rem; font-size: 11px; color: var(--text-muted); margin-top: .35rem; } .fr-vs b { color: var(--text); direction: ltr; display: inline-block; }
       #hdr-friends .fr-dot { position: absolute; top: 5px; left: 5px; width: 9px; height: 9px; border-radius: 99px; background: var(--danger); box-shadow: 0 0 0 2px var(--bg); }
       .fr-sec { margin-top: 1.1rem; }
@@ -203,6 +204,7 @@
       <button type="button" class="btn-ghost w-full rounded-2xl py-3 font-bold mt-4 flex items-center justify-center gap-2" onclick="Su3rahFriends.invite()"><svg class="ico"><use href="#i-share"/></svg>أرسل اسم حسابي لصديق</button>
       <p class="fr-small mt-3 text-center">لا يرى أحد شيئاً من يومك إلا بعد أن تقبل طلبه، وتستطيع إيقاف المشاركة متى شئت.</p>`;
     if (q) { const i = $('fr-q'); i.value = q; search(q, true); }
+    if (chs) verdicts();
   }
   function nudgeHtml() {
     const p = data.prefs || { nudges: true, device: false };
@@ -427,10 +429,56 @@
     const head = c.status === 'ended' ? (a > b ? 'فزت بالتحدي' : a < b ? 'فاز ' + esc(c.them.name) : 'تعادل') : 'تحدٍّ مع ' + esc(c.them.name);
     return `<div class="tile rounded-2xl p-4 mb-2"><div class="flex justify-between items-center"><b class="text-sm text-ink">${head}</b><span class="fr-small">${kind}</span></div>
       <div class="fr-score"><div><div class="pts">${a}</div><div class="fr-small">أنت</div>${dots(c.me)}</div><span class="fr-small">مقابل</span><div><div class="pts">${b}</div><div class="fr-small">${esc(c.them.name)}</div>${dots(c.other)}</div></div>
-      ${live}
+      ${live}${live ? `<p class="fr-verdict" data-cv="${esc(c.id)}">${esc(verdictFallback(c, tm, to))}</p>` : ''}
       <p class="fr-small text-center mt-1">${rule} ${c.status === 'ended' ? 'انتهى في <span dir="ltr">' + esc(String(c.end_day || '').slice(5).replace('-', '/')) + '</span>' : 'ينتهي <span dir="ltr">' + esc(String(c.end_day || '').slice(5).replace('-', '/')) + '</span>'}</p>
       ${c.status === 'active' ? `<button type="button" class="w-full mt-2 text-[11px] font-bold text-muted" onclick="Su3rahFriends.challengeEnd('${esc(c.id)}')">إنهاء التحدي</button>` : ''}</div>`;
   }
+  // Today's verdict on an «all» challenge. The points come only from the score (same for both people); Gemini only words
+  // who is doing better and why, from closeness % per goal (no food amounts). Falls back to the plain sentence below.
+  const GOAL_NAMES = { cal: 'السعرات', p: 'البروتين', c: 'الكربوهيدرات', f: 'الدهون' };
+  const joinAr = (a) => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join('، ') + ' و' + a[a.length - 1];
+  function verdictFallback(c, tm, to) {
+    const name = c.them.name || 'صديقك';
+    if (tm.closed && to.closed) return 'قفّلتم أنتم الاثنين اليوم، ولكل واحد نقطة.';
+    if (tm.closed) return 'قفّلت يومك كله، ونقطة اليوم لك.';
+    if (to.closed) return name + ' قفّل يومه كله، ونقطة اليوم له.';
+    const a = tm.parts, b = to.parts;
+    if (!a && !b) return 'ما سجّل أحد شيئاً بعد اليوم.';
+    if (!a) return name + ' بدأ يومه وأنت ما سجّلت بعد.';
+    if (!b) return 'بدأت يومك و' + name + ' ما سجّل بعد.';
+    const mine = [], theirs = [];
+    for (const k of Object.keys(GOAL_NAMES)) { if (a[k] > b[k] + 4) mine.push(GOAL_NAMES[k]); else if (b[k] > a[k] + 4) theirs.push(GOAL_NAMES[k]); }
+    const lead = tm.close === to.close ? 'متعادلان حتى الآن' : tm.close > to.close ? 'أنت الأقرب حتى الآن' : name + ' الأقرب حتى الآن';
+    const why = [mine.length ? 'أنت أقرب في ' + joinAr(mine) : '', theirs.length ? name + ' أقرب في ' + joinAr(theirs) : ''].filter(Boolean).join('، و');
+    return lead + (why ? '. ' + why : '') + '.';
+  }
+  const VKEY = 'su3rah_friends_verdicts';
+  let verdictBusy = false;
+  async function verdicts() {
+    if (verdictBusy || typeof geminiGenerate !== 'function') return;
+    let key = ''; try { key = state.apiKey; } catch (_) {}
+    if (!key) return;
+    let store = {}; try { store = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (_) {}
+    const els = Array.from(document.querySelectorAll('.fr-verdict[data-cv]'));
+    for (const el of els) {
+      const c = (data.challenges || []).find((x) => x.id === el.dataset.cv); if (!c) continue;
+      const tm = c.me.days[c.me.days.length - 1], to = c.other.days[c.other.days.length - 1];
+      if (!tm || !to || !tm.parts || !to.parts) continue;
+      const sig = [data.today, tm.close, to.close, JSON.stringify(tm.parts), JSON.stringify(to.parts), tm.closed, to.closed].join('|');
+      const hit = store[c.id];
+      if (hit && hit.sig === sig) { el.textContent = hit.text; continue; }
+      verdictBusy = true;
+      try {
+        const g = (x) => Object.keys(GOAL_NAMES).map((k) => `${GOAL_NAMES[k]} ${x.parts[k]}%`).join('، ');
+        const r = await geminiGenerate({ maxTokens: 400, timeout: 25000,
+          messages: [{ role: 'system', content: 'أنت حكم ودّي في تحدٍّ غذائي بين صديقين، كلٌّ على أهدافه هو. الأرقام نسبة قرب كل شخص من هدفه اليوم في كل بند (100% = ضمن الهدف). يوم مليء بالدهون مثلاً يأخذ نسبة منخفضة في الدهون والبروتين حتى لو قفّل السعرات. اكتب جملة أو جملتين بالعربية (30 كلمة على الأكثر): من الأفضل يومه حتى الآن ولماذا، وما البند الذي يحتاجه كل واحد ليقفّل. لا تذكر أرقام سعرات أو غرامات. خاطب المستخدم بـ«أنت» وسمِّ صديقه باسمه. بلا مقدمة ولا رموز.' },
+            { role: 'user', content: `أنا: الإجمالي ${tm.close}%${tm.closed ? ' (قفّلت كل شيء)' : ''}. ${g(tm)}.\n${c.them.name}: الإجمالي ${to.close}%${to.closed ? ' (قفّل كل شيء)' : ''}. ${g(to)}.\nالحكم الحسابي: ${verdictFallback(c, tm, to)}` }] });
+        const text = String(r && r.text || '').replace(/[*#_`>]/g, '').trim().split('\n').filter(Boolean).slice(0, 2).join(' ');
+        if (text) { store[c.id] = { sig, text }; try { localStorage.setItem(VKEY, JSON.stringify(store)); } catch (_) {} if (el.isConnected) el.textContent = text; }
+      } catch (_) { /* keep the plain sentence */ } finally { verdictBusy = false; }
+    }
+  }
+
   function challengeForm(handle, name) {
     injectUi(); form = { kind: 'challenge', handle };
     $('frf-body').innerHTML = `<h3 class="font-bold text-lg text-ink mb-1">تحدَّ ${esc(name)} لأسبوع</h3>
