@@ -1,0 +1,34 @@
+// v17.7 profile photos: node tests/avatar-functions.test.mjs
+import { makeD1 } from './d1-shim.mjs';
+const R = new URL('../functions/', import.meta.url).pathname;
+const A = await import(R + '_lib/auth.js');
+const F = await import(R + 'api/friends/[[path]].js');
+const SECRET = 'z'.repeat(40);
+const DB = makeD1(); const env = { SESSION_SECRET: SECRET, DB };
+let pass = 0, fail = 0; const t = (n, c, x = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? '  — ' + x : '')); };
+const cookieFor = async (sub, name) => 'su3rah_session=' + (await A.signSession({ sub, name, email: sub + '@x' }, SECRET)).value;
+const ca = await cookieFor('sub-A', 'A'), cb = await cookieFor('sub-B', 'B');
+const req = (url, method, body, cookie) => new Request('http://x' + url, { method, headers: { ...(cookie ? { cookie } : {}), 'content-type': 'application/json' }, body: body == null ? undefined : JSON.stringify(body) });
+const raw = (path, method, body, c) => F.onRequest({ request: req('/api/friends' + path, method, body, c), env });
+const call = async (...a) => { const r = await raw(...a); let j = null; try { j = await r.clone().json(); } catch (_) {} return { s: r.status, j, r }; };
+const png = 'data:image/jpeg;base64,' + Buffer.from(new Uint8Array(3000).map((_, i) => i % 251)).toString('base64');
+
+let r = await call('/avatar', 'POST', { data: png }, ca); t('no profile yet → profile_required', r.s === 409);
+await call('/profile', 'POST', { handle: 'aaa_one' }, ca); await call('/profile', 'POST', { handle: 'bbb_two' }, cb);
+r = await call('/avatar', 'POST', { data: 'data:text/html;base64,PGgxPg==' }, ca); t('non-image refused', r.s === 400 && r.j.error === 'photo_invalid');
+r = await call('/avatar', 'POST', { data: 'data:image/jpeg;base64,' + 'A'.repeat(200000) }, ca); t('too large refused', r.s === 413 || r.s === 400, String(r.s));
+r = await call('/avatar', 'POST', { data: png }, ca); t('A sets a photo', r.s === 200 && r.j.av > 0, JSON.stringify(r.j));
+const v = r.j.av;
+r = await call('?today=2026-12-14', 'GET', null, ca); t('own profile carries av', r.j.profile.av === v);
+r = await call('/search?q=aaa', 'GET', null, cb); t('search result carries av', r.j.results[0].av === v && !JSON.stringify(r.j).includes('sub-'));
+r = await call('/search?q=bbb', 'GET', null, ca); t('no photo → av 0', r.j.results[0].av === 0);
+let res = await raw('/avatar?h=aaa_one&v=' + v, 'GET', null, cb);
+const buf = new Uint8Array(await res.arrayBuffer());
+t('B fetches the image bytes', res.status === 200 && res.headers.get('content-type') === 'image/jpeg' && buf.length === 3000 && buf[7] === 7);
+t('cached long', /max-age=31536000/.test(res.headers.get('cache-control') || ''));
+res = await raw('/avatar?h=aaa_one', 'GET', null, null); t('signed out cannot fetch', res.status === 401);
+res = await raw('/avatar?h=bbb_two', 'GET', null, ca); t('no photo → 404', res.status === 404);
+res = await raw('/avatar?h=../x', 'GET', null, ca); t('bad handle → 404', res.status === 404);
+r = await call('/avatar', 'POST', { data: null }, ca); t('A takes the photo off', r.s === 200 && r.j.av === 0);
+res = await raw('/avatar?h=aaa_one', 'GET', null, cb); t('gone after removal', res.status === 404);
+console.log(`\n${pass} passed, ${fail} failed`); if (fail) process.exit(1);

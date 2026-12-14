@@ -10,15 +10,19 @@
 //  POST /api/friends/remove    { id }           → either side ends it (or cancels a pending request)
 //  GET  /api/friends/view?id=&date=             → a followed friend's day (by what they share) + their 7-day week
 //  GET  /api/friends/photo?id=&photo=           → a meal photo of a followed friend who shares photos
-//  POST /api/friends/challenge { handle, kind } → invite to a 7-day challenge (each scored against their own goal)
+//  POST /api/friends/challenge { handle, kind, confirm_unfair } → invite to a 7-day challenge (each scored against their own goal);
+//       goals 1000+ kcal apart answer 409 unfair_goals until confirm_unfair is sent
 //  POST /api/friends/challenge-respond { id, accept }
 //  POST /api/friends/challenge-end     { id }
+//  POST /api/friends/challenge-kind    { id, kind:'all' } → either player moves an older challenge to «تقفيل اليوم كله»; its days are re-scored
 //  POST /api/friends/device    { endpoint, nudges } → link this device's push subscription to the account (friend nudges)
 //  POST /api/friends/prefs     { nudges }       → turn friendly friend nudges on or off for this account
+//  POST /api/friends/avatar    { data | null }  → set (data URL) or take off your own profile photo
+//  GET  /api/friends/avatar?h=handle&v=         → a profile photo (image bytes); v only busts the cache
 import { json } from '../../_lib/auth.js';
 import {
   requireFriendUser, readJson, cleanHandle, handleError, cleanName, getProfile, publicProfile, cleanShare, parseShare,
-  newId, DAY_RE, addDays, riyadhToday, readDays, readGoal, targetsFor, CHALLENGE_KINDS, dayScore, pairDay,
+  newId, DAY_RE, addDays, riyadhToday, readDays, readGoal, targetsFor, CHALLENGE_KINDS, dayScore, pairDay, cleanAvatar, fairness,
 } from '../../_lib/friends.js';
 import { validEndpoint } from '../../_lib/webpush.js';
 
@@ -30,12 +34,12 @@ async function profilesFor(db, subs) {
   const out = new Map(); const list = [...new Set(subs)].slice(0, 500);
   for (let i = 0; i < list.length; i += 50) {
     const part = list.slice(i, i + 50);
-    const { results } = await db.prepare(`SELECT google_sub, handle, name FROM profiles WHERE google_sub IN (${part.map((_, k) => '?' + (k + 1)).join(',')})`).bind(...part).all();
+    const { results } = await db.prepare(`SELECT p.google_sub, p.handle, p.name, a.v AS av FROM profiles p LEFT JOIN avatars a ON a.google_sub = p.google_sub WHERE p.google_sub IN (${part.map((_, k) => '?' + (k + 1)).join(',')})`).bind(...part).all();
     for (const r of results || []) out.set(r.google_sub, r);
   }
   return out;
 }
-const who = (p) => p ? { handle: p.handle, name: p.name || p.handle } : { handle: '', name: 'مستخدم' };
+const who = (p) => p ? { handle: p.handle, name: p.name || p.handle, av: p.av || 0 } : { handle: '', name: 'مستخدم', av: 0 };
 
 // ---------------- overview ----------------
 async function overview(db, me, q) {
@@ -83,7 +87,7 @@ async function saveProfile(db, me, b, sessionName) {
     'INSERT INTO profiles (google_sub, handle, name, searchable, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ' +
     'ON CONFLICT(google_sub) DO UPDATE SET handle = excluded.handle, name = excluded.name, searchable = excluded.searchable, updated_at = excluded.updated_at'
   ).bind(me, handle, name, searchable, now).run();
-  return json({ ok: true, profile: publicProfile({ handle, name, searchable }) });
+  return json({ ok: true, profile: publicProfile({ handle, name, searchable, av: cur && cur.av }) });
 }
 
 // ---------------- search ----------------
@@ -93,7 +97,7 @@ async function search(db, me, q) {
   const h = raw.toLowerCase().replace(/[%_\\]/g, (c) => '\\' + c);
   const nm = raw.replace(/[%_\\]/g, (c) => '\\' + c);
   const { results } = await db.prepare(
-    `SELECT google_sub, handle, name, searchable FROM profiles WHERE google_sub != ?1 AND (handle = ?2 OR (searchable = 1 AND (handle LIKE ?3 ESCAPE '\\' OR name LIKE ?4 ESCAPE '\\'))) ORDER BY (handle = ?2) DESC, length(handle) LIMIT 12`
+    `SELECT p.google_sub, p.handle, p.name, p.searchable, a.v AS av FROM profiles p LEFT JOIN avatars a ON a.google_sub = p.google_sub WHERE p.google_sub != ?1 AND (p.handle = ?2 OR (p.searchable = 1 AND (p.handle LIKE ?3 ESCAPE '\\' OR p.name LIKE ?4 ESCAPE '\\'))) ORDER BY (p.handle = ?2) DESC, length(p.handle) LIMIT 12`
   ).bind(me, raw.toLowerCase(), h + '%', '%' + nm + '%').all();
   const list = results || [];
   const states = new Map();
@@ -102,7 +106,7 @@ async function search(db, me, q) {
     const { results: fr } = await db.prepare(`SELECT owner_sub, status FROM follows WHERE viewer_sub = ?1 AND owner_sub IN (${subs.map((_, k) => '?' + (k + 2)).join(',')})`).bind(me, ...subs).all();
     for (const r of fr || []) states.set(r.owner_sub, r.status);
   }
-  return json({ results: list.map((r) => ({ handle: r.handle, name: r.name || r.handle, state: ['active', 'pending'].includes(states.get(r.google_sub)) ? states.get(r.google_sub) : 'none' })) });
+  return json({ results: list.map((r) => ({ handle: r.handle, name: r.name || r.handle, av: r.av || 0, state: ['active', 'pending'].includes(states.get(r.google_sub)) ? states.get(r.google_sub) : 'none' })) });
 }
 
 // ---------------- follow requests ----------------
@@ -222,23 +226,25 @@ async function challengeView(db, me, c, P, today) {
       return { points: days.filter((x) => x.point).length, days };
     };
     o.me = await score(me); o.other = await score(other);
+    const fair = fairness(await readGoal(db, me), await readGoal(db, other));
+    o.fair = fair;
     if (c.kind === 'all') {
       // Head to head: closing everything wins the day; if nobody closed, the closer one wins it once the day is over.
       o.me.points = 0; o.other.points = 0;
       o.me.days.forEach((x, i) => {
         const y = o.other.days[i]; if (!y) return;
-        const [pa, pb] = pairDay(x, y, x.date === today);
+        const [pa, pb] = pairDay(x, y, x.date === today, fair !== 'ok');
         x.point = pa; y.point = pb; if (pa) o.me.points++; if (pb) o.other.points++;
       });
     }
     // Only pass/fail and closeness % leave the server, never what anyone ate.
-    for (const side of [o.me, o.other]) side.days = side.days.map((x) => ({ date: x.date, logged: x.logged, point: x.point, cal: x.cal, protein: x.protein, closed: !!x.closed, close: c.kind === 'all' ? x.close : undefined, parts: c.kind === 'all' ? (x.parts || null) : undefined }));
+    for (const side of [o.me, o.other]) side.days = side.days.map((x) => ({ date: x.date, logged: x.logged, point: x.point, cal: x.cal, protein: x.protein, closed: !!x.closed, close: c.kind === 'all' ? x.close : undefined, exact: c.kind === 'all' ? x.exact : undefined, parts: c.kind === 'all' ? (x.parts || null) : undefined }));
     o.end_day = end;
     if (c.status === 'active' && today > end) {
       o.status = 'ended';
       await db.prepare(`UPDATE challenges SET status = 'ended', updated_at = ?2 WHERE id = ?1`).bind(c.id, Date.now()).run();
     }
-  }
+  } else if (c.status === 'pending') o.fair = fairness(await readGoal(db, me), await readGoal(db, other));
   return o;
 }
 async function connected(db, a, b) {
@@ -252,9 +258,11 @@ async function challenge(db, me, b, q) {
   if (!(await connected(db, me, t.google_sub))) return err('not_friends', 403);
   const open = await db.prepare(`SELECT id FROM challenges WHERE status IN ('pending','active') AND ((a_sub = ?1 AND b_sub = ?2) OR (a_sub = ?2 AND b_sub = ?1)) LIMIT 1`).bind(me, t.google_sub).first();
   if (open) return err('challenge_open', 409);
+  const fair = fairness(await readGoal(db, me), await readGoal(db, t.google_sub));
+  if (fair === 'unfair' && !b.confirm_unfair) return json({ error: 'unfair_goals', fair }, 409);
   const now = Date.now(), id = newId('ch');
   await db.prepare(`INSERT INTO challenges (id, a_sub, b_sub, kind, start_day, days, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?7)`).bind(id, me, t.google_sub, kind, todayOf(q), CHALLENGE_DAYS, now).run();
-  return json({ ok: true, id, status: 'pending' });
+  return json({ ok: true, id, status: 'pending', fair });
 }
 async function challengeRespond(db, me, b, q) {
   const c = await db.prepare(`SELECT id FROM challenges WHERE id = ?1 AND b_sub = ?2 AND status = 'pending'`).bind(String(b.id || ''), me).first();
@@ -263,6 +271,16 @@ async function challengeRespond(db, me, b, q) {
   if (b.accept) await db.prepare(`UPDATE challenges SET status = 'active', start_day = ?2, updated_at = ?3 WHERE id = ?1`).bind(c.id, todayOf(q), Date.now()).run();
   else await db.prepare(`UPDATE challenges SET status = 'declined', updated_at = ?2 WHERE id = ?1`).bind(c.id, Date.now()).run();
   return json({ ok: true, status: b.accept ? 'active' : 'declined' });
+}
+// Move an older challenge (calories / protein / both) to «all». Nothing is stored per day, so every day of it — past ones
+// included — is scored again by the new rule the next time anyone looks: days nobody won go to whoever did better.
+async function challengeKind(db, me, b) {
+  const kind = b.kind === 'all' ? 'all' : '';
+  if (!kind) return err('invalid_kind');
+  const c = await db.prepare(`SELECT id, kind FROM challenges WHERE id = ?1 AND (a_sub = ?2 OR b_sub = ?2) AND status IN ('active','ended')`).bind(String(b.id || ''), me).first();
+  if (!c) return err('not_found', 404);
+  if (c.kind !== kind) await db.prepare(`UPDATE challenges SET kind = ?2, updated_at = ?3 WHERE id = ?1`).bind(c.id, kind, Date.now()).run();
+  return json({ ok: true, kind });
 }
 async function challengeEnd(db, me, b) {
   const c = await db.prepare(`SELECT id FROM challenges WHERE id = ?1 AND (a_sub = ?2 OR b_sub = ?2) AND status IN ('pending','active')`).bind(String(b.id || ''), me).first();
@@ -290,6 +308,25 @@ async function prefs(db, me, b) {
   return json({ ok: true, nudges: on });
 }
 
+// ---------------- profile photo ----------------
+async function setAvatar(db, me, b) {
+  if (!(await getProfile(db, me))) return err('profile_required', 409);
+  if (b.data === null || b.data === '') { await db.prepare('DELETE FROM avatars WHERE google_sub = ?1').bind(me).run(); return json({ ok: true, av: 0 }); }
+  const a = cleanAvatar(b.data); if (!a) return err('photo_invalid');
+  const v = Date.now();
+  await db.prepare('INSERT INTO avatars (google_sub, data, v, updated_at) VALUES (?1, ?2, ?3, ?3) ON CONFLICT(google_sub) DO UPDATE SET data = excluded.data, v = excluded.v, updated_at = excluded.updated_at')
+    .bind(me, String(b.data), v).run();
+  return json({ ok: true, av: v });
+}
+async function getAvatar(db, me, q) {
+  const h = String(q.get('h') || '').toLowerCase();
+  if (!/^[a-z][a-z0-9_.]{2,19}$/.test(h)) return err('not_found', 404);
+  const row = await db.prepare('SELECT a.data FROM profiles p JOIN avatars a ON a.google_sub = p.google_sub WHERE p.handle = ?1').bind(h).first();
+  const a = row && cleanAvatar(row.data); if (!a) return err('not_found', 404);
+  const bin = Uint8Array.from(atob(a.b64), (c) => c.charCodeAt(0));
+  return new Response(bin, { status: 200, headers: { 'content-type': a.type, 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+}
+
 // ---------------- router ----------------
 export async function handle(request, env) {
   const url = new URL(request.url);
@@ -304,10 +341,11 @@ export async function handle(request, env) {
       if (path === 'search') return await search(db, me, q);
       if (path === 'view') return await view(db, me, q);
       if (path === 'photo') return await photo(db, me, q);
+      if (path === 'avatar') return await getAvatar(db, me, q);
       return err('not_found', 404);
     }
     if (method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { allow: 'GET, POST' });
-    const r = await readJson(request); if (r.error) return r.error;
+    const r = await readJson(request, path === 'avatar' ? 130 * 1024 : undefined); if (r.error) return r.error;
     const b = r.body;
     switch (path) {
       case 'profile': return await saveProfile(db, me, b, u.name);
@@ -318,8 +356,10 @@ export async function handle(request, env) {
       case 'challenge': return await challenge(db, me, b, q);
       case 'challenge-respond': return await challengeRespond(db, me, b, q);
       case 'challenge-end': return await challengeEnd(db, me, b);
+      case 'challenge-kind': return await challengeKind(db, me, b);
       case 'device': return await device(db, me, b);
       case 'prefs': return await prefs(db, me, b);
+      case 'avatar': return await setAvatar(db, me, b);
       default: return err('not_found', 404);
     }
   } catch (e) {

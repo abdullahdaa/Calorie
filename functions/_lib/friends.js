@@ -24,6 +24,8 @@ export const FRIEND_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_push_accounts_sub ON push_accounts (google_sub)`,
   // Per-account choice for friend nudges (no row = on), and which nudge was sent to whom on which day (at most once).
   `CREATE TABLE IF NOT EXISTS friend_prefs (google_sub TEXT PRIMARY KEY, nudges INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)`,
+  // Profile photo (v17.7): one small image per account, chosen by its owner. Shown to signed-in users next to the @handle.
+  `CREATE TABLE IF NOT EXISTS avatars (google_sub TEXT PRIMARY KEY, data TEXT NOT NULL, v INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS nudge_log (google_sub TEXT NOT NULL, day TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (google_sub, day, key))`,
 ];
 let ready = false;
@@ -61,9 +63,16 @@ export function handleError(h) {
 export function cleanName(n) { return String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); }
 
 export async function getProfile(db, sub) {
-  return db.prepare('SELECT google_sub, handle, name, searchable FROM profiles WHERE google_sub = ?1').bind(sub).first();
+  return db.prepare('SELECT p.google_sub, p.handle, p.name, p.searchable, a.v AS av FROM profiles p LEFT JOIN avatars a ON a.google_sub = p.google_sub WHERE p.google_sub = ?1').bind(sub).first();
 }
-export const publicProfile = (p) => p ? { handle: p.handle, name: p.name || p.handle, searchable: !!p.searchable } : null;
+export const publicProfile = (p) => p ? { handle: p.handle, name: p.name || p.handle, searchable: !!p.searchable, av: p.av || 0 } : null;
+// A profile photo as a data URL: JPEG / PNG / WebP, at most AVATAR_MAX characters (the app sends ~256 px, ~20 KB).
+export const AVATAR_MAX = 120000;
+export function cleanAvatar(d) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(d || ''));
+  if (!m || d.length > AVATAR_MAX || m[2].length < 100) return null;
+  return { type: m[1], b64: m[2] };
+}
 
 // ---- sharing ----
 // meals: meal names, times and items · macros: protein / carbs / fat · exercise · photos. Daily calories and goal are always shown.
@@ -150,22 +159,44 @@ export function closeness(t) {
   return { score, closed: vals.every((v) => v >= 100), parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v >= 100])),
     pct: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])) };
 }
+// Precise closeness (v17.7): how far each value is from that person's OWN exact target, as a share of it (protein may run up to
+// 1.5× its target without loss). 100 = spot on. Used to settle a day when the two goals are far apart, and to break ties.
+export function precision(t) {
+  if (!t || !t.meals) return 0;
+  const T = t.target;
+  const off = (x, g, top = 1) => { if (!(g > 0)) return 0; if (x >= g && x <= g * top) return 0; return Math.min(1, (x < g ? g - x : x - g * top) / g); };
+  const offs = [off(t.kcal, T.cal), off(t.p, T.p, 1.5), off(t.c, T.c), off(t.f, T.f)];
+  return Math.round(100 * (1 - offs.reduce((a, b) => a + b, 0) / offs.length));
+}
+// Fairness between two goals (base calories, without exercise). Under 500 kcal apart: the usual rules. 500 or more: «strict»,
+// each day is settled by precise closeness. 1000 or more: also «unfair» (shown when starting the challenge and on its card).
+export const FAIR_GAP = { strict: 500, unfair: 1000 };
+export function fairness(goalA, goalB) {
+  const gap = Math.abs((goalA && goalA.cal || 0) - (goalB && goalB.cal || 0));
+  return gap >= FAIR_GAP.unfair ? 'unfair' : gap >= FAIR_GAP.strict ? 'strict' : 'ok';
+}
 export function dayScore(kind, t) {
-  if (!t || !t.meals) return { logged: false, cal: false, protein: false, point: false, close: 0, closed: false, parts: null };
+  if (!t || !t.meals) return { logged: false, cal: false, protein: false, point: false, close: 0, exact: 0, closed: false, parts: null };
   const T = t.target;
   const cal = t.kcal >= T.cal * 0.85 && t.kcal <= T.cal * 1.05;   // stayed near the goal: not under-eating, not more than 5% over
   const protein = T.p > 0 && t.p >= T.p * 0.95;
   const cl = closeness(t);
   // For 'all', `point` here means «closed everything»; the head-to-head point of a day comes from pairDay.
   const point = kind === 'all' ? cl.closed : kind === 'calories' ? cal : kind === 'protein' ? protein : (cal && protein);
-  return { logged: true, cal, protein, point, close: cl.score, closed: cl.closed, parts: cl.pct };
+  return { logged: true, cal, protein, point, close: cl.score, exact: precision(t), closed: cl.closed, parts: cl.pct };
 }
 // Head-to-head day for 'all': a person who closed everything gets the point (both can). If nobody closed, the closer one
 // gets it (a tie gets none). A day that is still running (isToday) only counts closed days; «closer» waits for the day to end.
-export function pairDay(a, b, isToday) {
+// strict (goals 500+ kcal apart): if both closed, the more precise one takes the day (within 2 points they both do); if nobody
+// closed, precise closeness decides. Otherwise the plain closeness decides and precise closeness only breaks a tie.
+export function pairDay(a, b, isToday, strict) {
+  const ea = a.exact || 0, eb = b.exact || 0;
+  if (a.closed && b.closed && strict && Math.abs(ea - eb) > 2) return ea > eb ? [true, false] : [false, true];
   if (a.closed || b.closed) return [!!a.closed, !!b.closed];
   if (isToday) return [false, false];
   if (!a.logged && !b.logged) return [false, false];
-  if (a.close === b.close) return [false, false];
-  return a.close > b.close ? [true, false] : [false, true];
+  const x = strict ? ea : a.close, y = strict ? eb : b.close;
+  if (x !== y) return x > y ? [true, false] : [false, true];
+  if (!strict && ea !== eb) return ea > eb ? [true, false] : [false, true];
+  return [false, false];
 }
