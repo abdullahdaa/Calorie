@@ -86,7 +86,7 @@
         // Safety net: /version.json names the live version. If this page is older and the worker still has not moved on
         // after a check, the old worker is dropped and the page reloads from the network. Saved meals and settings live in
         // localStorage / IndexedDB, which this never touches.
-        const BUILD = '17.11.2';
+        const BUILD = '17.12.0';
         const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
         const verify = async () => {
           try {
@@ -2426,7 +2426,7 @@
           </div>
         </section>
 
-        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.11.2 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
+        <p class="text-center text-[11px] text-muted pb-2 flex items-center justify-center gap-2"><img src="icon-512.png" alt="" class="w-5 h-5 rounded-md opacity-60" />سُعرة 17.12.0 · بياناتك على جهازك، وفي حسابك عند تفعيل المزامنة</p>
         <p class="text-center text-[10px] text-muted pb-1" dir="ltr" id="app-host"></p>
         <p class="text-center pb-2"><button type="button" class="text-[11px] text-muted underline underline-offset-4" onclick="if (window.su3rahCheckUpdate) su3rahCheckUpdate()">تحقق من التحديث</button></p>
       </div>
@@ -2849,7 +2849,7 @@
   </div>
 
   <!-- سُعرة's own home-dish table (window.SU3RAH_HOME_FOODS). If it fails to load the app works as before. -->
-  <script src="foods/home-dishes.js?v=10" charset="utf-8"></script>
+  <script src="foods/home-dishes.js?v=11" charset="utf-8"></script>
   <!-- ================= CORE APPLICATION ================= -->
   <script>
     // ==========================================
@@ -4101,7 +4101,7 @@
     // ==========================================
     function buildBackupPayload(includeKeys) {
       const payload = {
-        app: 'su3rah', format: 2, appVersion: '17.11.2', exportedAt: new Date().toISOString(),
+        app: 'su3rah', format: 2, appVersion: '17.12.0', exportedAt: new Date().toISOString(),
         data: {
           meals: state.meals, chatSessions: state.chatSessions, activeChatId: state.activeChatId,
           goal: state.goalConfig, userName: state.userName, selectedModel: state.selectedModel, chatModel: state.chatModel, appearance: Appearance.pref(), motionBg: state.motionBg, replyLength: replyLength(), audioMuted: state.audioMuted,
@@ -7795,7 +7795,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
 
     // ---------- سُعرة's own home dishes (foods/home-dishes.js): values per 100 g averaged from many home recipes ----------
     // Data format holds several sources: data.sources[key] + item.source. Longest matching name wins («كبة لبنية» before «كبة»).
-    const SU3RAH_APP_VERSION = '17.11.2';
+    const SU3RAH_APP_VERSION = '17.12.0';
     const HOME_FAT = { olive_oil: { ar: 'زيت زيتون', kcal: 8.84, f: 1, p: 0, c: 0 }, veg_oil: { ar: 'زيت نباتي', kcal: 8.84, f: 1, p: 0, c: 0 },
       ghee: { ar: 'سمنة', kcal: 8.76, f: 0.995, p: 0.003, c: 0 }, butter: { ar: 'زبدة', kcal: 7.17, f: 0.811, p: 0.009, c: 0.001 } };
     const HOME_AMT = { less: { ar: 'قليل', k: 0.5 }, normal: { ar: 'عادي', k: 1 }, more: { ar: 'كثير', k: 1.6 } };
@@ -8090,8 +8090,8 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
       [/برغل/, 'bulgur cooked', null, 'cooked'], [/حمص حب|حمص مسلوق/, 'chickpeas cooked', null, 'cooked']
     ];
     const AR_NUM = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
-    const HOME_DUAL = /(?<![\u0600-\u06FF])(?:صحنين|صحنان|قطعتين|قطعتان|حبتين|حبتان|سيخين|سيخان|قرصين|كبتين|كبتان|شعيبيتين)(?![\u0600-\u06FF])/;
-    const HOME_PIECE_WORD = /(?<![\u0600-\u06FF])(?:قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|أسياخ|اسياخ|حبة|حبه|حبات|حبتين|حبتان|صحنين|صحنان|كبتين|كبتان|شعيبيتين)(?![\u0600-\u06FF])/;
+    const HOME_DUAL = /(?<![\u0600-\u06FF])(?:صحنين|صحنان|قطعتين|قطعتان|حبتين|حبتان|سيخين|سيخان|قرصين|كبتين|كبتان|شعيبيتين|رغيفين|رغيفان)(?![\u0600-\u06FF])/;
+    const HOME_PIECE_WORD = /(?<![\u0600-\u06FF])(?:قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|أسياخ|اسياخ|حبة|حبه|حبات|حبتين|حبتان|صحنين|صحنان|كبتين|كبتان|شعيبيتين|رغيفين|رغيفان)(?![\u0600-\u06FF])/;
     function parseItemsLocally(text) {
       const src = AR_NUM(text || '').replace(/\s+/g, ' ').trim();
       const parts = src.split(/\s*[،,+\n]\s*|\s+مع\s+|\s+و(?=\s*\d)|\s+و(?=\s*(?:ملعق|ملاعق|حب|كوب|نص|نصف|ربع|رغيف|سكوب|شريح|قطع|بيض|زيت|خبز|صحن))/).map((s) => s.trim()).filter(Boolean)
@@ -8106,7 +8106,7 @@ ${recipes ? `- وصفاتي:\n${recipes}\n` : ''}${profile ? profile + '\n' : ''
         const nCount = part.match(/(\d+(?:\.\d+)?)/);
         if (/نص|نصف/.test(part)) mult = 0.5; if (/ربع/.test(part)) mult = 0.25;
         let st = /نيء|ني\b|نيئ|قبل الطبخ|غير مطبوخ/.test(part) ? 'raw' : /مقلي|مقلية/.test(part) ? 'fried' : /مطبوخ|مشوي|مسلوق|مطهو|محمر|مشويه|مشوية|مسلوقة|مطبوخة|فرن/.test(part) ? 'cooked' : 'n/a';
-        const name = part.replace(/(\d+(?:\.\d+)?)\s*(كيلو|كغ|كجم|kg|جرامات|جرام|غرامات|غرام|جم|غم|grams?|g|مل|ملي|ml)?(?![a-z\u0600-\u06FF])/gi, '').replace(/(?<![\u0600-\u06FF])(?:(?:ملعقة|ملاعق|ملعقه)\s*(?:كبيرة|كبيره|صغيرة|صغيره)?|حبات|حبة|حبه|اكواب|أكواب|كوب|كاسة|كاس|علبة|علبه|علب|عبوة|قارورة|رغيف|ارغفة|سكوب|نصف|نص|ربع|من|تقريباً|تقريبا|صحن|صحون|صحنين|صحنان|طبق|قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|أسياخ|اسياخ|حبتين|حبتان)(?![\u0600-\u06FF])/g, ' ').replace(/\s+/g, ' ').trim();
+        const name = part.replace(/(\d+(?:\.\d+)?)\s*(كيلو|كغ|كجم|kg|جرامات|جرام|غرامات|غرام|جم|غم|grams?|g|مل|ملي|ml)?(?![a-z\u0600-\u06FF])/gi, '').replace(/(?<![\u0600-\u06FF])(?:(?:ملعقة|ملاعق|ملعقه)\s*(?:كبيرة|كبيره|صغيرة|صغيره)?|حبات|حبة|حبه|اكواب|أكواب|كوب|كاسة|كاس|علبة|علبه|علب|عبوة|قارورة|رغيفين|رغيفان|رغيف|ارغفة|سكوب|نصف|نص|ربع|من|تقريباً|تقريبا|صحن|صحون|صحنين|صحنان|طبق|قطعة|قطعه|قطع|قطعتين|قطعتان|قرص|أقراص|اقراص|قرصين|سيخ|سيخين|سيخان|أسياخ|اسياخ|حبتين|حبتان)(?![\u0600-\u06FF])/g, ' ').replace(/\s+/g, ' ').trim();
         const table = matchArabic(name);
         const dict = AR_DICT.find(([re]) => re.test(name));
         const en = table ? table.en : dict ? dict[1] : name;
