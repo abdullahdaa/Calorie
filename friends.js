@@ -494,6 +494,12 @@
   window.Su3rahFriends = {
     open: (q) => openFriends(q), close, setNudges, search, request, accept, decline, remove, editShare, submitForm, saveProfile, editProfile, invite,
     view: (id, date, end) => openView(id, date, end), challenge: challengeForm, challengeAnswer, challengeEnd,
+    // Plain calls for other parts of the app (e.g. كابتن سُعرة cards). No UI; each resolves to the server's answer or { error }.
+    signedIn: () => !!me,
+    hasProfile: async () => { const d = await load(false); return !!(d && d.profile); },
+    lookup: async (q) => { if (!me) return { error: 'unauthorized' }; q = String(q || '').trim(); if (q.replace(/^@+/, '').length < 2) return { results: [] }; return api('/search?q=' + encodeURIComponent(q)); },
+    sendRequest: async (handle) => { if (!me) return { error: 'unauthorized' }; const j = await api('/request', { handle: String(handle || '').replace(/^@+/, '').toLowerCase() }); if (!j.error) await load(true); return j; },
+    errorText: (code) => errText(code),
     _state: () => ({ me, data, view }), _auth: onAuth,
   };
 })();
