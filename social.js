@@ -184,7 +184,7 @@
          <button type="button" onclick="Su3rahSocial.delStory()" aria-label="احذف القصة"><svg class="ico"><use href="#i-trash"/></svg>احذف</button>`
       : `<button type="button" onclick="Su3rahSocial.postMenu('story')"><svg class="ico"><use href="#i-more"/></svg>خيارات</button>`;
     $('soc-st').innerHTML = `<div class="soc-bars" id="soc-bars">${bars}</div>
-      <div class="soc-st-head">${k.av(g)}<div class="fr-main"><div class="nm">${own ? 'قصتك' : esc(g.name)}</div><small>${ago(s.at)} · ${s.audience === 'public' ? 'للكل' : 'لأصدقائه'}${own && s.hidden ? ' · مخفية بعد بلاغات' : ''}</small></div>
+      <div class="soc-st-head">${k.av(g)}<div class="fr-main"><div class="nm">${own ? 'قصتك' : esc(g.name)}</div><small>${ago(s.at)} · ${s.audience === 'public' ? 'للكل' : 'للأصدقاء'}${own && s.hidden ? ' · مخفية بعد بلاغات' : ''}</small></div>
         <button type="button" onclick="Su3rahFriends.back()" aria-label="إغلاق"><svg class="ico"><use href="#i-x"/></svg></button></div>
       <div class="soc-st-body ${s.photo ? 'ph' : ''}" id="soc-st-body" style="background:${s.photo ? '#111' : BGS[s.bg] || BGS.sunset}">
         ${s.photo ? `<img id="soc-st-img" src="${photoUrl('story', s.id)}" alt="${esc(s.text || 'صورة القصة')}" draggable="false">` : ''}${s.text ? `<p>${esc(s.text)}</p>` : ''}</div>
@@ -233,14 +233,18 @@
   // Take a story (or a whole person) out of the viewer after a delete, a report or a mute.
   function dropFromViewer(test) {
     if (!V) return;
-    const c = cur(); const keepG = c && c.g;
+    const keepG = V.groups[V.gi];
     V.groups.forEach((g) => { g.items = g.items.filter((x) => !test(x, g)); });
-    const gi = V.groups.indexOf(keepG);
+    if (keepG && keepG.items.length) {
+      V.groups = V.groups.filter((g) => g.items.length);
+      V.gi = V.groups.indexOf(keepG); V.ii = Math.min(V.ii, keepG.items.length - 1);
+      return showItem();
+    }
+    // The person being watched is gone: carry on with the next person, or close at the end.
+    const rest = V.groups.slice(V.gi + 1).filter((g) => g.items.length);
+    if (!rest.length) return closeViewer();
     V.groups = V.groups.filter((g) => g.items.length);
-    if (!V.groups.length) return closeViewer();
-    let ni = V.groups.indexOf(keepG);
-    if (ni < 0) { V.gi = Math.min(gi < 0 ? 0 : gi, V.groups.length - 1); V.ii = firstUnseen(V.groups[V.gi]); }
-    else { V.gi = ni; V.ii = Math.min(V.ii, V.groups[ni].items.length - 1); }
+    V.gi = V.groups.indexOf(rest[0]); V.ii = firstUnseen(rest[0]);
     showItem();
   }
   async function viewers() {
@@ -300,13 +304,13 @@
     if (on === false) {
       const j = await k.api('/mute', { handle: h, on: false });
       if (j.error) { k.notice(k.errText(j.error)); return; }
-      k.toast('سترى منشوراته من جديد', { icon: 'check' }); feedAt = 0; pub = null; mutesPage(); return;
+      k.toast('ستظهر منشورات @' + h + ' من جديد', { icon: 'check' }); feedAt = 0; pub = null; mutesPage(); return;
     }
-    if (!(await yesno({ title: 'إخفاء منشورات ' + name + '؟', hint: 'لن ترى ستورياته ووصفاته في سُعرة. لا يعرف هو بذلك، ومتابعتك له لا تتغير. تستطيع التراجع من «استكشف».', ok: 'أخفِها', cancel: 'تراجع' }))) return;
+    if (!(await yesno({ title: 'إخفاء منشورات ' + name + '؟', hint: 'لن ترى قصصاً ولا وصفات من ' + name + ' في سُعرة. لا يصل أي إشعار بذلك، ومتابعتكما لا تتغير. تستطيع التراجع من «استكشف».', ok: 'أخفِها', cancel: 'تراجع' }))) return;
     const j = await k.api('/mute', { handle: h, on: true });
     if (j.error) { k.notice(k.errText(j.error)); return; }
     k.closeForm(); menuFor = null;
-    k.toast('لن ترى منشوراته بعد الآن', { icon: 'check' });
+    k.toast('لن ترى منشورات ' + name + ' بعد الآن', { icon: 'check' });
     forget((x, g) => (g && g.handle === h) || (x.author && x.author.handle === h));
     if (k.onStack('modal-soc-recipe') && R && R.author && R.author.handle === h) k.back();
   }
